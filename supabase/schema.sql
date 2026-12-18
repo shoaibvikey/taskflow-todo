@@ -27,3 +27,6 @@ create policy "Own projects" on public.projects for all to authenticated using (
 drop policy if exists "Own tasks" on public.tasks;
 create policy "Own tasks" on public.tasks for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 grant select, insert, update, delete on public.projects, public.tasks to authenticated;
+
+-- Server-side reminder functions use the service role.
+grant select, insert, update, delete on public.projects, public.tasks to service_role;
