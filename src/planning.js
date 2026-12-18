@@ -106,3 +106,64 @@ export function planForDay(task, day) {
   }
   return {items,amount:Math.max(0,end-start)};
 }
+
+// Keep video assignments in playlist order. Hour-based plans can split a video
+// across days, while day- and video-based plans keep each video intact.
+export function videoSchedule(task) {
+  const s=courseStats(task), pace=task.course?.pace;
+  const result=[];
+  let position=0;
+  const perDay=pace==='videos'?Math.max(1,Math.ceil(task.course.target||1)):null;
+  const secondsPerDay=pace==='hours'?Math.max(1,Math.round((task.course.target||1)*3600)):null;
+  for(let i=0;i<s.items.length;i++) {
+    const item=s.items[i], duration=Math.max(0,Math.round(item.seconds||0));
+    if(secondsPerDay&&duration) {
+      let start=0;
+      while(start<duration) {
+        const dayIndex=Math.floor((position+start)/secondsPerDay);
+        const end=Math.min(duration,start+secondsPerDay-((position+start)%secondsPerDay));
+        result.push({...item,day:shiftDate(s.start,dayIndex),start,end});
+        start=end;
+      }
+    } else {
+      const dayIndex=perDay?Math.floor(i/perDay):
+        s.items.length>1&&s.items.length<s.days?Math.floor(i*(s.days-1)/(s.items.length-1)):
+        Math.floor(i*s.days/Math.max(1,s.items.length));
+      result.push({...item,day:shiftDate(s.start,dayIndex),start:0,end:duration});
+    }
+    position+=duration;
+  }
+  return result;
+}
+export function assignmentKey(a) { return a.id+':'+a.start+':'+a.end; }
+export function assignmentDone(task, assignment) {
+  return Object.values(logsOf(task)).some(log=>
+    (log.video_ids||[]).includes(assignment.id) || (log.segments||[]).includes(assignmentKey(assignment)));
+}
+export function completeAssignment(task, assignment, day=dateKey()) {
+  if(assignmentDone(task,assignment))return task;
+  const log=logsOf(task)[day]||{};
+  if(task.course?.pace==='hours') {
+    return withLog(task,day,{...log,seconds:(log.seconds||0)+Math.max(0,assignment.end-assignment.start),
+      segments:[...(log.segments||[]),assignmentKey(assignment)]});
+  }
+  return withLog(task,day,{...log,video_ids:[...(log.video_ids||[]),assignment.id]});
+}
+export function toggleAssignment(task, assignment, day=dateKey()) {
+  if(!assignmentDone(task,assignment))return completeAssignment(task,assignment,day);
+  const activity={...logsOf(task)}, key=assignmentKey(assignment);
+  for(const [date,log] of Object.entries(activity)) {
+    const next={...log};
+    if((log.video_ids||[]).includes(assignment.id))
+      next.video_ids=log.video_ids.filter(id=>id!==assignment.id);
+    if((log.segments||[]).includes(key)) {
+      next.segments=log.segments.filter(id=>id!==key);
+      next.seconds=Math.max(0,(log.seconds||0)-(assignment.end-assignment.start));
+    }
+    activity[date]=next;
+  }
+  return {...task,activity};
+}
+export function dueVideoAssignments(task, day=dateKey()) {
+  return videoSchedule(task).filter(a=>a.day===day || a.day<day&&!assignmentDone(task,a));
+}

@@ -4,7 +4,8 @@ import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRig
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote } from './data';
 import { Modal } from './ui';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
-import { kindOf, doneOn, scheduledOn, withLog, logsOf, courseStats } from './planning';
+import { kindOf, doneOn, scheduledOn, withLog, logsOf, courseStats, dueVideoAssignments, assignmentDone, assignmentKey, toggleAssignment } from './planning';
+import { VideoAssignmentRow, VideoWatchModal } from './video-player';
 import { useReminders, removePush } from './reminders';
 import { ReminderPage } from './reminder-page';
 import { Repeat2, Play, Bell, History } from 'lucide-react';
@@ -26,9 +27,15 @@ function Brand() {
   return <div className="brand"><span className="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 16.5l5.4 5.2L24 10.5" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M8 9h8" stroke="white" strokeOpacity=".65" strokeWidth="2.5" strokeLinecap="round"/></svg></span><span>Taskflow<span className="brand-period">.</span></span></div>;
 }
 
+function todayEntries(tasks) {
+  return tasks.flatMap(task=>kindOf(task)==='course'
+    ?dueVideoAssignments(task).map(video=>({task,video}))
+    :scheduledOn(task)?[{task}]:[]);
+}
+function entryDone({task,video}) { return video?assignmentDone(task,video):doneOn(task); }
 function ProgressCard({ tasks }) {
-  const today = tasks.filter(t => scheduledOn(t));
-  const done = today.filter(t => doneOn(t)).length;
+  const today = todayEntries(tasks);
+  const done = today.filter(entryDone).length;
   const percent = today.length ? Math.round(done / today.length * 100) : 0;
   const circumference = 2 * Math.PI * 55;
   return <section className="progress-card" aria-label="Today's progress">
@@ -181,14 +188,18 @@ function App() {
   const title = project?.name || navItems.find(n => n.id === view)?.label || 'All tasks';
   const visible = useMemo(() => {
     let tasks = data.tasks.filter(t => {
-      if (view === 'today' && !scheduledOn(t)) return false;
+      if (view === 'today' && (kindOf(t)==='course'?!dueVideoAssignments(t).length:!scheduledOn(t))) return false;
       if (view === 'upcoming' && (!t.due_date || t.due_date <= dateKey() || t.completed)) return false;
       if (view === 'completed' && !(kindOf(t)==='course'?courseStats(t).done:kindOf(t)==='task'&&t.completed)) return false;
       if (view.startsWith('project:') && t.project_id !== view.slice(8)) return false;
-      if (tab === 'Open' && doneOn(t)) return false;
-      if (tab === 'Completed' && !doneOn(t)) return false;
+      if (!(['today','all'].includes(view)&&kindOf(t)==='course'&&dueVideoAssignments(t).length)) {
+        if (tab === 'Open' && doneOn(t)) return false;
+        if (tab === 'Completed' && !doneOn(t)) return false;
+      }
       const p = data.projects.find(p => p.id === t.project_id);
-      return (t.title + ' ' + (t.notes || '') + ' ' + (p?.name || '')).toLowerCase().includes(search.toLowerCase().trim());
+      const searchable=t.title+' '+(t.notes||'')+' '+(p?.name||'')+
+        (['today','all'].includes(view)&&kindOf(t)==='course'?' '+dueVideoAssignments(t).map(v=>v.title).join(' '):'');
+      return searchable.toLowerCase().includes(search.toLowerCase().trim());
     });
     const ranks = { High: 0, Medium: 1, Low: 2 };
     return tasks.sort((a,b) => {
@@ -197,6 +208,10 @@ function App() {
       return (a.due_date || '9999').localeCompare(b.due_date || '9999') || (a.created_at || '').localeCompare(b.created_at || '');
     });
   }, [data, view, tab, search, sort]);
+  const displayRows=visible.flatMap(task=>{
+    const videos=['today','all'].includes(view)&&kindOf(task)==='course'?dueVideoAssignments(task):[];
+    return videos.length?videos.filter(video=>tab==='All tasks'||(tab==='Completed')===assignmentDone(task,video)).map(video=>({task,video})):[{task}];
+  });
   function navigate(id) { setView(id); setTab('All tasks'); setSearch(''); setDrawer(false); setMenu(null); }
   function newTask() {
     const projectId = project?.id || data.projects[0]?.id || '';
@@ -216,6 +231,12 @@ function App() {
   function openTask(task) {
     const kind=kindOf(task);
     setModal(kind==='course'?{type:'course',taskId:task.id}:kind==='habit'?{type:'habit',task}: {type:'task',task});
+  }
+  function openVideo(task,video,returnToCourse=false) {
+    setModal({type:'video',taskId:task.id,video,returnToCourse});
+  }
+  function toggleVideoAssignment(task,video) {
+    return saveTask(toggleAssignment(task,video),true);
   }
   async function toggleTask(task) {
     if (busy) return;
@@ -269,7 +290,7 @@ function App() {
       <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
       <div className="sidebar-scroll">
         <div className="side-label">WORKSPACE</div>
-        <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span>{id === 'today' && <span className="nav-count">{data.tasks.filter(t => scheduledOn(t) && !doneOn(t)).length}</span>}</button>)}</nav>
+        <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span>{id === 'today' && <span className="nav-count">{todayEntries(data.tasks).filter(e=>!entryDone(e)).length}</span>}</button>)}</nav>
         <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <button key={p.id} className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button>)}</nav>
       </div>
@@ -295,12 +316,13 @@ function App() {
         {!featureView && <>
         <ProgressCard tasks={data.tasks}/>
         <section className="task-panel">
-          <div className="panel-heading"><div className="panel-title"><span className="panel-icon"><ListTodo size={20}/></span><h2>Task list</h2><span className="count-badge">{visible.length}</span></div>
+          <div className="panel-heading"><div className="panel-title"><span className="panel-icon"><ListTodo size={20}/></span><h2>Task list</h2><span className="count-badge">{displayRows.length}</span></div>
             <div className="sort-control"><ArrowDownUp size={15}/><select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort tasks"><option>Due date</option><option>Priority</option><option>Name</option></select><ChevronDown size={14}/></div>
           </div>
           <div className="tabs" role="tablist" aria-label="Task status">{['All tasks','Open','Completed'].map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'selected' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
           <div className="task-list">
-            {!ready ? <div className="empty">Loading your workspace…</div> : visible.length === 0 ? <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong><span>{search ? 'Try a different search.' : 'Add a task or change your filters.'}</span><button className="secondary" onClick={newTask}><Plus size={16}/> Add task</button></div> : visible.map(task => {
+            {!ready ? <div className="empty">Loading your workspace…</div> : displayRows.length === 0 ? <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong><span>{search ? 'Try a different search.' : 'Add a task or change your filters.'}</span><button className="secondary" onClick={newTask}><Plus size={16}/> Add task</button></div> : displayRows.map(({task,video}) => {
+              if(video)return <VideoAssignmentRow key={task.id+':'+assignmentKey(video)} task={task} video={video} onPlay={openVideo} onToggle={toggleVideoAssignment} busy={busy} showCourse/>;
               const p = data.projects.find(p => p.id === task.project_id);
               const complete=doneOn(task), kind=kindOf(task);
               return <div className={'task-row' + (complete ? ' is-complete' : '')} key={task.id}>
@@ -321,7 +343,9 @@ function App() {
     {modal?.type === 'task' && <TaskForm key={modal.task.id || 'new'} task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='habit' && <HabitForm task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='course-form' && <CourseForm projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy} user={user}/>}
-    {modal?.type==='course' && modalTask && <CourseDetail key={modalTask.id} task={modalTask} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'plan-edit',taskId:t.id})} onClose={closeModal} busy={busy}/>}
+    {modal?.type==='course' && modalTask && <CourseDetail key={modalTask.id} task={modalTask} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'plan-edit',taskId:t.id})} onClose={closeModal} onPlay={(t,v)=>openVideo(t,v,true)} onToggle={toggleVideoAssignment} busy={busy}/>}
+    {modal?.type==='video' && modalTask && <VideoWatchModal task={modalTask} video={modal.video} onToggle={toggleVideoAssignment} busy={busy}
+      onClose={()=>modal.returnToCourse?setModal({type:'course',taskId:modalTask.id}):closeModal()}/>}
     {modal?.type==='plan-edit' && modalTask && <PlanForm task={modalTask} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='day' && modalTask && <DayForm key={modal.day} task={modalTask} day={modal.day} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}

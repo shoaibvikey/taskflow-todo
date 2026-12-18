@@ -210,3 +210,14 @@ a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
 .plan-preview{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0}
 .plan-preview summary{cursor:pointer;font-weight:650;color:var(--purple-dark)}
 .modal-actions{flex-wrap:wrap}
+.modal.modal-wide{width:min(100%,850px)}
+.embedded-player{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:#111;border-radius:12px;overflow:hidden}
+.embedded-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video-assignment{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.task-list>.video-assignment{padding:16px 18px}
+.video-assignment-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.video-assignment-copy strong,.video-assignment-copy small{display:block}
+.video-assignment-copy small{color:var(--muted);font-size:12px;margin-top:4px}
+.video-done .video-assignment-copy strong{text-decoration:line-through;color:var(--muted)}
+.video-play-button{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+@media(max-width:480px){.task-list>.video-assignment{padding:12px 10px;gap:8px}.video-play-button{padding:8px}}

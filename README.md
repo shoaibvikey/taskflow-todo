@@ -6,7 +6,7 @@ A React task workspace for daily habits, YouTube course challenges, and reminder
 
 - One-off tasks with priorities, due dates, reminders and activity history.
 - Daily build or quit habits with success/slip logs, streaks and a calendar heatmap. Select a past day to correct its entry.
-- YouTube video and playlist challenges. Choose videos per day, hours per day or a finish-in-days goal. The daily schedule splits the course across the plan. Log videos or minutes watched.
+- YouTube video and playlist challenges. Choose videos per day, hours per day or a finish-in-days goal. Whole-video plans distribute lessons in playlist order, and hour plans can split long videos into segments. Today's and missed assignments appear in the task list. Play opens an embedded YouTube player in Taskflow. Mark each video or segment watched to update progress.
 - Installable web app with an offline shell. Browser notifications can work while the app is open. Supabase-scheduled Web Push can deliver when it is closed.
 - An Android home screen widget companion in `android/` that displays today's tasks. It refreshes on demand and approximately every 30 minutes, subject to Android scheduling.
 
@@ -42,6 +42,8 @@ Only publishable/anon and VAPID **public** keys belong in the web build. Never p
 1. Enable YouTube Data API v3 in a Google Cloud project and create an API key restricted to that API.
 2. Set `YOUTUBE_API_KEY` as a Supabase Edge Function secret.
 3. Deploy `youtube-import` using the Supabase CLI. Signed-in users can then import public videos and playlists of up to 1,000 entries. Unavailable videos are omitted. Manual totals are available without an API key and estimate equal video lengths.
+
+Embedded playback uses YouTube's privacy-enhanced player. Videos that disallow embedding may be unavailable. YouTube may display its own branding, links and ads. Manually entered totals have no video IDs for playback.
 
 ### Background reminders
 

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { CalendarDays, Check, CircleAlert, Clock3, ExternalLink, Flame, History, Play, Plus, Repeat2, Target, X } from 'lucide-react';
+import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Play, Plus, Repeat2, Target, X } from 'lucide-react';
 import { Modal } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
-import { dateKey, shiftDate, dayDiff, heatDays, kindOf, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, planForDay } from './planning';
+import { VideoAssignmentRow } from './video-player';
+import { dateKey, shiftDate, dayDiff, heatDays, kindOf, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
 
 export function Heatmap({ task, onDay }) {
   const days=heatDays(16);
@@ -132,39 +133,38 @@ export function CourseCard({task,onOpen}) {
   return <article className="feature-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div></div>
     <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
     <div className="course-stats"><strong>{s.percent}% complete</strong><span>Finish {s.end}</span></div>
-    <p className="muted"><Target size={15}/> {s.byVideos?Math.ceil(s.target)+' videos/day':formatDuration(s.target)+'/day'}</p>
+    <p className="muted"><Target size={15}/> {task.course?.pace==='hours'?formatDuration(s.target)+'/day':Math.ceil(s.items.length/s.days)+' videos/day'}</p>
     <button className="secondary" onClick={()=>onOpen(task)}>View challenge <Play size={15}/></button>
     <Heatmap task={task}/>
   </article>;
 }
 
-export function CourseDetail({task,onUpdate,onEdit,onClose,busy}) {
+export function CourseDetail({task,onUpdate,onEdit,onClose,onPlay,onToggle,busy}) {
   const s=courseStats(task);
   const [minutes,setMinutes]=useState(30), [day,setDay]=useState(dateKey());
   const [planDay,setPlanDay]=useState(dateKey()<s.start?s.start:dateKey()>s.end?s.end:dateKey());
-  const plan=planForDay(task,planDay);
+  const schedule=videoSchedule(task), plan=schedule.filter(v=>v.day===planDay);
   const dayLog=logsOf(task)[day]||{};
-  function toggleVideo(id) {
-    const existing=Object.entries(logsOf(task)).find(([,l])=>(l.video_ids||[]).includes(id));
-    if(existing) {const [d,l]=existing;onUpdate(withLog(task,d,{...l,video_ids:l.video_ids.filter(v=>v!==id)}));}
-    else onUpdate(withLog(task,day,{...dayLog,video_ids:[...(dayLog.video_ids||[]),id]}));
-  }
   function addMinutes(e) {
     e.preventDefault();const n=Number(minutes)*60;
     if(n>0&&Number.isFinite(n)) onUpdate(withLog(task,day,{...dayLog,seconds:(dayLog.seconds||0)+Math.min(n,Math.max(0,s.totalSeconds-s.seconds))}));
   }
   return <Modal title={task.title} subtitle={'Challenge ends '+s.end} onClose={onClose}>
     <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
-    <div className="course-stats"><strong>{s.percent}% complete</strong><span>{s.byVideos?s.videos+' / '+s.items.length+' videos':formatDuration(s.seconds)+' / '+formatDuration(s.totalSeconds)}</span></div>
-    <p className="muted">Daily target · {s.byVideos?Math.ceil(s.target)+' videos':formatDuration(s.target)}. {s.done?'Challenge complete.':'Remaining pace · '+(s.byVideos?Math.ceil(s.catchUp)+' videos':formatDuration(s.catchUp))+'/day.'}</p>
-    <details className="plan-preview"><summary>Daily schedule</summary>
+    <div className="course-stats"><strong>{s.percent}% complete</strong><span>{task.course?.pace!=='hours'?s.videos+' / '+s.items.length+' videos':formatDuration(s.seconds)+' / '+formatDuration(s.totalSeconds)}</span></div>
+    <p className="muted">{s.done?'Challenge complete.':'Follow the daily video schedule below.'}</p>
+    <details className="plan-preview" open><summary>Daily video schedule</summary>
       <label className="date-field">Plan date<input type="date" value={planDay} min={s.start} max={s.end} onChange={e=>setPlanDay(e.target.value)}/></label>
-      {plan.items.length?<div className="video-list">{plan.items.map(i=><div className="video-row" key={i.id}><span>{i.title}<small>{formatDuration(i.planned)} planned</small></span></div>)}</div>:<p className="muted">No content planned for this date.</p>}
+      {plan.length?<div className="video-list">{plan.map(v=><VideoAssignmentRow key={assignmentKey(v)} task={task} video={v} onPlay={onPlay} onToggle={onToggle} busy={busy}/>)}</div>:<p className="muted">No videos planned for this date.</p>}
     </details>
-    <label className="date-field">Log date<input type="date" value={day} min={s.start} max={dateKey()} onChange={e=>setDay(e.target.value)}/></label>
-    {s.byVideos?<div className="video-list">{s.items.map(i=><label key={i.id} className="video-row"><input type="checkbox" checked={s.watched.has(i.id)} disabled={busy||!day||day<s.start} onChange={()=>toggleVideo(i.id)}/><span>{i.title}<small>{formatDuration(i.seconds)}</small></span>{!task.course.estimated&&<a href={'https://www.youtube.com/watch?v='+i.id} target="_blank" rel="noreferrer" aria-label={'Open '+i.title}><ExternalLink size={15}/></a>}</label>)}</div>:
-      <form onSubmit={addMinutes}><label>Minutes watched<input type="number" min="1" max="1440" value={minutes} onChange={e=>setMinutes(e.target.value)} required/></label><button className="primary" disabled={busy||!day||day<s.start||s.done}><Plus size={16}/> Log time</button></form>}
-    <div className="modal-actions"><button className="secondary" onClick={()=>onEdit(task)}>Edit plan</button><a className="secondary" href={task.course.url} target="_blank" rel="noreferrer">Open YouTube <ExternalLink size={15}/></a><button className="secondary" onClick={onClose}>Close</button></div>
+    {!s.byVideos&&<details className="plan-preview"><summary>Log time manually</summary>
+      <label className="date-field">Log date<input type="date" value={day} min={s.start} max={dateKey()} onChange={e=>setDay(e.target.value)}/></label>
+      <form onSubmit={addMinutes}><label>Minutes watched<input type="number" min="1" max="1440" value={minutes} onChange={e=>setMinutes(e.target.value)} required/></label><button className="primary" disabled={busy||!day||day<s.start||s.done}><Plus size={16}/> Log time</button></form>
+    </details>}
+    {task.course?.pace!=='hours'&&<details className="plan-preview"><summary>All videos</summary>
+      <div className="video-list">{schedule.map(v=><VideoAssignmentRow key={assignmentKey(v)} task={task} video={v} onPlay={onPlay} onToggle={onToggle} busy={busy}/>)}</div>
+    </details>}
+    <div className="modal-actions"><button className="secondary" onClick={()=>onEdit(task)}>Edit plan</button><button className="secondary" onClick={onClose}>Close</button></div>
   </Modal>;
 }
 
