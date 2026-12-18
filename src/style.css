@@ -59,25 +59,24 @@ button{border:0;background:none;color:inherit}
 .search-box button{display:grid;place-items:center;padding:0}
 .header-date{gap:8px;color:#696d83;font-size:14px;white-space:nowrap}
 .content{max-width:1220px;margin:0 auto;padding:35px 42px 26px}
-.topbar.course-topbar{height:auto;min-height:90px;justify-content:flex-start;gap:16px;padding-top:10px;padding-bottom:10px}
-.course-header-title{flex:1;min-width:0}
-.course-header-title .heading-kicker{font-size:9px;letter-spacing:1px;margin-bottom:3px}
-.course-header-title h1{font-size:clamp(22px,2.1vw,30px);letter-spacing:-1px;line-height:1.15}
-.course-header-title p{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
-.course-topbar .topbar-right{gap:12px}
-.course-header-action{white-space:nowrap;flex:none}
-.content.course-content{padding-top:24px}
-@media(max-width:1250px){.course-topbar .header-date{display:none}}
+.topbar.workspace-topbar{height:auto;min-height:90px;justify-content:flex-start;gap:16px;padding-top:10px;padding-bottom:10px}
+.workspace-header-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.workspace-header-title .heading-kicker{font-size:9px;letter-spacing:1px;margin-bottom:3px}
+.workspace-header-title h1{font-size:clamp(22px,2.1vw,30px);letter-spacing:-1px;line-height:1.15}
+.workspace-header-title p{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
+.workspace-topbar .topbar-right{gap:12px}
+.header-action{white-space:nowrap;flex:none}
+.content.workspace-content{padding-top:24px}
+@media(max-width:1250px){.workspace-topbar .header-date{display:none}}
 @media(max-width:760px){
-  .topbar.course-topbar{flex-wrap:wrap;gap:8px;min-height:0;padding:12px 17px}
-  .course-header-title{flex:1}
-  .course-header-title p{display:none}
-  .course-topbar .topbar-right{order:3;width:100%}
-  .course-topbar .search-box{width:100%}
-  .course-topbar .search-box input{flex:1;width:auto}
-  .course-header-action{padding:0 10px;font-size:13px;min-height:36px;height:36px;gap:4px}
-  .course-header-action svg{width:15px}
-  .content.course-content{padding-top:18px}
+  .topbar.workspace-topbar{flex-wrap:wrap;gap:8px;min-height:0;padding:12px 17px}
+  .workspace-header-title p{display:none}
+  .workspace-topbar .topbar-right{order:3;width:100%}
+  .workspace-topbar .search-box{width:100%}
+  .workspace-topbar .search-box input{flex:1;width:auto}
+  .header-action{padding:0 10px;font-size:13px;min-height:36px;height:36px;gap:4px}
+  .header-action svg{width:15px}
+  .content.workspace-content{padding-top:18px}
 }
 .page-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:25px}
 .heading-kicker{display:flex;align-items:center;gap:8px;color:#6554cc;font-size:11px;letter-spacing:1.45px;font-weight:750;margin-bottom:7px}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Clock3, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Search, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ClipboardList, Clock3, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Search, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal } from './ui';
 import { Brand } from './brand';
@@ -260,6 +260,14 @@ function App() {
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const featureView=['habits','courses','reminders'].includes(view);
+  const headingDescription = {
+    habits: 'Build or quit habits one day at a time.',
+    courses: 'Turn YouTube courses into daily challenges.',
+    reminders: 'Manage phone access and task alerts.',
+    today: 'Focus on what’s due today.',
+    upcoming: 'See what’s coming up next.',
+    completed: 'Review the tasks you’ve finished.',
+  }[view] || (project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.');
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind && t.title.toLowerCase().includes(search.toLowerCase().trim()));
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -282,16 +290,14 @@ function App() {
       </div>
     </aside>
     <main className="main-area">
-      <header className={'topbar' + (view==='courses'?' course-topbar':'')}>
+      <header className="topbar workspace-topbar">
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
-        {view==='courses'?<div className="course-header-title"><div className="heading-kicker"><span className="kicker-line"/> PERSONAL WORKSPACE</div><h1>Course challenges</h1><p>Turn YouTube courses into daily challenges.</p></div>:<div className="breadcrumb"><span>Workspace</span><ChevronRight size={15}/><strong>{title}</strong></div>}
+        <div className="workspace-header-title"><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1><p>{headingDescription}</p></div>
         <div className="topbar-right"><div className="search-box"><Search size={17}/><input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tasks" aria-label="Search tasks"/>{search ? <button aria-label="Clear search" onClick={() => setSearch('')}><X size={15}/></button> : <kbd>⌘ K</kbd>}</div><div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div></div>
-        {view==='courses' && <button className="primary add-task course-header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New challenge</button>}
+        {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New challenge</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}
       </header>
-      <div className={'content' + (view==='courses'?' course-content':'')}>
+      <div className="content workspace-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
-        {view!=='courses' && <div className="page-heading"><div><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1><p>{view==='habits'?'Build or quit habits one day at a time.':view==='reminders'?'Manage phone access and task alerts.':view === 'today' ? 'Focus on what’s due today.' : view === 'upcoming' ? 'See what’s coming up next.' : view === 'completed' ? 'Review the tasks you’ve finished.' : project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.'}</p></div>
-        {view==='habits'?<button className="primary add-task" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view!=='reminders'&&<button className="primary add-task" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}</div>}
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'habit',task:t})} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
         {view==='courses' && <div className="feature-stack feature-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} onOpen={openTask}/>):<div className="feature-card empty"><Play size={28}/><strong>No course challenges yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
