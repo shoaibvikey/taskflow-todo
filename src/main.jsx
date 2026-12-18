@@ -272,9 +272,9 @@ function App() {
       </div>
     </aside>
     <main className="main-area">
-      <header className={'topbar workspace-topbar' + (['all','habits'].includes(view)?' compact-topbar':'')}>
+      <header className="topbar workspace-topbar">
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
-        {['all','habits'].includes(view)?<h1 className="sr-only">{title}</h1>:<div className="workspace-header-title"><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1></div>}
+        <div className="workspace-header-title"><h1>{title}</h1></div>
         <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
         {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New course</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}
       </header>
