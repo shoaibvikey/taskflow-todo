@@ -89,6 +89,12 @@ cd android
 
 The APK is at `app/build/outputs/apk/debug/app-debug.apk`. For ongoing distribution, use a stable private release signing key.
 
+### Workspace tools
+
+Apply `supabase/workspace-tools.sql` in the Supabase SQL Editor after the existing schema and feature migrations. It creates account-scoped focus history and scheduling preferences with row-level security.
+
+The right-side workspace navigation provides a task-linked Pomodoro timer, smart scheduling and weekly analytics. Automatic scheduling moves unfinished regular tasks with past due dates to today when the workspace is open or next opened. Habits and courses retain their schedules. Focus timer state and duration preferences are stored on the current device. Completed sessions and the automatic scheduling preference sync through Supabase when the migration is applied. Without it, history and preferences remain on the device.
+
 ## Deployment
 
 Push to `main` to build and deploy GitHub Pages. In repository Settings → Pages, choose GitHub Actions. A custom domain requires updating the Supabase redirect allowlist. Optionally enable GitHub OAuth in Supabase and set `VITE_GITHUB_AUTH_ENABLED=true`.

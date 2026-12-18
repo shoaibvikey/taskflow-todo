@@ -11,7 +11,11 @@ import { VideoAssignmentRow, VideoWatchModal } from './video-player';
 import { useReminders, removePush } from './reminders';
 import { ReminderPage } from './reminder-page';
 import { Repeat2, Play, Bell, History } from 'lucide-react';
+import { useWorkspaceTools } from './use-workspace-tools';
+import { useSmartScheduling } from './use-smart-scheduling';
+import { toolItems, ToolsNavigation, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
 import './style.css';
+import './workspace-tools.css';
 
 const uid = () => crypto.randomUUID();
 const navItems = [
@@ -110,6 +114,8 @@ function App() {
     toastTimer.current=setTimeout(()=>setToast(null),notice.tone==='error'?7000:5000);
   }
   const reminders = useReminders(data.tasks, user, notify);
+  const tools = useWorkspaceTools(user, notify);
+  const scheduling = useSmartScheduling({ tasks: data.tasks, user, ready: ready && tools.loaded, enabled: tools.autoReschedule, setData, notify });
   useEffect(() => {
     if (!ready) return;
     const id = new URLSearchParams(window.location.search).get('task');
@@ -150,7 +156,7 @@ function App() {
     window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler);
   }, []);
   const project = data.projects.find(p => 'project:' + p.id === view);
-  const title = project?.name || navItems.find(n => n.id === view)?.label || 'All tasks';
+  const title = project?.name || (navItems.find(n => n.id === view) || toolItems.find(n => n.id === view))?.label || 'All tasks';
   const visible = useMemo(() => {
     let tasks = data.tasks.filter(t => {
       if (view === 'all' && !matchesTaskPeriod(t,tab)) return false;
@@ -262,7 +268,8 @@ function App() {
     if (error) notify(error.message,'error'); else { navigate('all'); notify({tone:'success',title:'Signed out'}); }
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
-  const featureView=['habits','courses','reminders'].includes(view);
+  const toolView = toolItems.some(item => item.id === view);
+  const featureView=['habits','courses','reminders'].includes(view) || toolView;
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -289,14 +296,18 @@ function App() {
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
         <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
-        {view!=='reminders'&&<button className="secondary header-action edit-mode-button" aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={17}/>:<Pencil size={17}/>} {editMode?'Done':'Edit'}</button>}
-        {view==='courses'?<button className="primary add-task header-action" aria-label="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New</button>:view==='habits'?<button className="primary add-task header-action" aria-label="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> New</button>:view!=='reminders'&&<button className="primary add-task header-action" aria-label="New task" onClick={newTask} disabled={!ready}><Plus size={19}/> New</button>}
+        {view!=='reminders'&&!toolView&&<button className="secondary header-action edit-mode-button" aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={17}/>:<Pencil size={17}/>} {editMode?'Done':'Edit'}</button>}
+        {view==='courses'?<button className="primary add-task header-action" aria-label="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New</button>:view==='habits'?<button className="primary add-task header-action" aria-label="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> New</button>:view!=='reminders'&&!toolView&&<button className="primary add-task header-action" aria-label="New task" onClick={newTask} disabled={!ready}><Plus size={19}/> New</button>}
       </header>
+      <div className="workspace-body">
       <div className="content workspace-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
         {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><Play size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
+        {view==='focus' && <FocusView tools={tools} tasks={data.tasks}/>}
+        {view==='schedule' && <ScheduleView tools={tools} tasks={data.tasks} onMove={scheduling.move} moving={scheduling.moving} lastMove={scheduling.lastMove}/>}
+        {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools}/>}
         {!featureView && <>
         <ProgressCard tasks={data.tasks}/>
         <section className="task-panel">
@@ -324,6 +335,8 @@ function App() {
           </div>
         </section>
         </>}
+      </div>
+      <ToolsNavigation view={view} navigate={navigate}/>
       </div>
     </main>
     {modal?.type === 'task' && <TaskForm key={modal.task.id || 'new'} task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}

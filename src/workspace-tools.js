@@ -1,0 +1,49 @@
+import { dateKey, shiftDate, kindOf, logsOf } from './planning.js';
+
+export const FOCUS_MINUTES = 25;
+export const BREAK_MINUTES = 5;
+export function overdueTasks(tasks, today = dateKey()) {
+  return tasks.filter(t => kindOf(t) === 'task' && !t.completed && /^\d{4}-\d{2}-\d{2}$/.test(t.due_date || '') && t.due_date < today);
+}
+export function remainingMs(timer, now = Date.now()) {
+  return timer?.endsAt ? Math.max(0, timer.endsAt - now) : Math.max(0, timer?.remainingMs || 0);
+}
+export function makeTimer(phase = 'focus', minutes = FOCUS_MINUTES) {
+  return { phase, durationMs: minutes * 60000, remainingMs: minutes * 60000, endsAt: null, taskId: null, taskTitle: '' };
+}
+export function weekDays(end = dateKey(), count = 7) {
+  return Array.from({ length: count }, (_, i) => shiftDate(end, i - count + 1));
+}
+function localDay(timestamp) {
+  const d = new Date(timestamp);
+  if (!Number.isFinite(d.getTime())) return null;
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+}
+export function activitySeries(tasks, sessions, days) {
+  const series = new Map(days.map(day => [day, { day, tasks: 0, habits: 0, slips: 0, videos: 0, focusMinutes: 0 }]));
+  for (const task of tasks) {
+    const logs = logsOf(task);
+    const kind = kindOf(task);
+    if (kind === 'task') {
+      const successes = Object.entries(logs).filter(([, log]) => log?.status === 'success').map(([day]) => day);
+      // Older completed tasks have no completion log. Their due date is the best available estimate.
+      const day = successes.sort().at(-1) || (task.completed ? task.due_date : null);
+      if (task.completed && series.has(day)) series.get(day).tasks++;
+    } else if (kind === 'habit') {
+      for (const [day, log] of Object.entries(logs)) {
+        if (!series.has(day)) continue;
+        if (log?.status === 'success') series.get(day).habits++;
+        if (log?.status === 'slip') series.get(day).slips++;
+      }
+    } else if (kind === 'course') {
+      for (const [day, log] of Object.entries(logs)) {
+        if (series.has(day)) series.get(day).videos += (log?.video_ids || []).length;
+      }
+    }
+  }
+  for (const session of sessions) {
+    const day = localDay(session.completed_at);
+    if (series.has(day)) series.get(day).focusMinutes += (session.duration_seconds || 0) / 60;
+  }
+  return [...series.values()].map(d => ({ ...d, focusMinutes: Math.round(d.focusMinutes) }));
+}
