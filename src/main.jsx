@@ -250,12 +250,6 @@ function App() {
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const featureView=['habits','courses','reminders'].includes(view);
-  const headingDescription = {
-    habits: 'Build or quit habits one day at a time.',
-    courses: 'Turn YouTube courses into daily challenges.',
-    reminders: 'Manage phone access and task alerts.',
-    all: 'View your tasks for today, upcoming, and completed.',
-  }[view] || (project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.');
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -280,7 +274,7 @@ function App() {
     <main className="main-area">
       <header className="topbar workspace-topbar">
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
-        <div className="workspace-header-title"><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1><p>{headingDescription}</p></div>
+        <div className="workspace-header-title"><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1></div>
         <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
         {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New challenge</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}
       </header>
