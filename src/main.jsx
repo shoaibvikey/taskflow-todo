@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Clock3, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Search, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
-import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote } from './data';
+import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal } from './ui';
 import { Brand } from './brand';
 import { AuthScreen } from './auth-screen';
@@ -233,6 +233,20 @@ function App() {
       setData(d => ({ ...d, projects: [...d.projects, item] })); setModal(null); notify('Project added.');
     } catch (error) { notify(error.message || 'Could not save project.'); } finally { setBusy(false); }
   }
+  async function removeProject(projectToRemove) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (user) await removeProjectRemote(projectToRemove.id);
+      setData(d => ({
+        ...d,
+        projects: d.projects.filter(p => p.id !== projectToRemove.id),
+        tasks: d.tasks.map(t => t.project_id === projectToRemove.id ? { ...t, project_id: null } : t),
+      }));
+      if (view === 'project:' + projectToRemove.id) navigate('all');
+      setModal(null); notify('Project removed. Its tasks were kept.');
+    } catch (error) { notify(error.message || 'Could not remove project.'); } finally { setBusy(false); }
+  }
   async function retryLoad() {
     if (!user) return;
     setLoadError(false);
@@ -259,7 +273,7 @@ function App() {
         <div className="side-label">WORKSPACE</div>
         <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span>{id === 'today' && <span className="nav-count">{todayEntries(data.tasks).filter(e=>!entryDone(e)).length}</span>}</button>)}</nav>
         <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
-        <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <button key={p.id} className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button>)}</nav>
+        <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-remove icon-button" aria-label={'Remove project ' + p.name} title={'Remove ' + p.name} onClick={() => setModal({ type: 'remove-project', project: p })}><Trash2 size={16}/></button></div>)}</nav>
       </div>
       <div className="sidebar-footer">
         <div className="account-avatar">{(user.email?.[0] || 'U').toUpperCase()}</div>
@@ -277,8 +291,8 @@ function App() {
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         <div className="page-heading"><div><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1><p>{view==='habits'?'Build or quit habits one day at a time.':view==='courses'?'Turn YouTube courses into daily challenges.':view==='reminders'?'Manage phone access and task alerts.':view === 'today' ? 'Focus on what’s due today.' : view === 'upcoming' ? 'See what’s coming up next.' : view === 'completed' ? 'Review the tasks you’ve finished.' : project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.'}</p></div>
         {view==='habits'?<button className="primary add-task" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view==='courses'?<button className="primary add-task" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New challenge</button>:view!=='reminders'&&<button className="primary add-task" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}</div>
-        {view==='habits' && <div className="feature-stack">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'habit',task:t})} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
-        {view==='courses' && <div className="feature-stack course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} onOpen={openTask}/>):<div className="feature-card empty"><Play size={28}/><strong>No course challenges yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
+        {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'habit',task:t})} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
+        {view==='courses' && <div className="feature-stack feature-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} onOpen={openTask}/>):<div className="feature-card empty"><Play size={28}/><strong>No course challenges yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
         {!featureView && <>
         <ProgressCard tasks={data.tasks}/>
@@ -317,6 +331,7 @@ function App() {
     {modal?.type==='day' && modalTask && <DayForm key={modal.day} task={modalTask} day={modal.day} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}
     {modal?.type === 'project' && <ProjectForm onSave={addProject} onClose={closeModal} busy={busy}/>}
+    {modal?.type === 'remove-project' && <Modal title="Remove project?" subtitle="The project will be removed from your sidebar. Its tasks and activity will be kept without a project." onClose={closeModal}><p className="delete-name">{modal.project.name}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeProject(modal.project)}>Remove project</button></div></Modal>}
     {modal?.type === 'delete' && <Modal title="Delete task?" subtitle="This will permanently remove the task." onClose={closeModal}><p className="delete-name">{modal.task.title}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete task</button></div></Modal>}
     {toast && <div className="toast" role="status">{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16}/></button></div>}
   </div>;

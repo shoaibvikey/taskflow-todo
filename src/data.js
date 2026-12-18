@@ -38,7 +38,7 @@ export async function loadRemote(userId) {
   const seed = await supabase.from('projects').upsert(defaultProjects.map(p => ({ ...p, user_id: userId })), { onConflict: 'user_id,id', ignoreDuplicates: true });
   if (seed.error) throw seed.error;
   const [projects, tasks] = await Promise.all([
-    supabase.from('projects').select('*').eq('user_id', userId).order('created_at'),
+    supabase.from('projects').select('*').eq('user_id', userId).is('archived_at', null).order('created_at'),
     supabase.from('tasks').select('*').eq('user_id', userId).order('created_at'),
   ]);
   if (projects.error) throw projects.error;
@@ -51,5 +51,9 @@ export async function saveRemote(table, item, userId) {
 }
 export async function deleteRemote(id, userId) {
   const { error } = await supabase.from('tasks').delete().eq('id', id).eq('user_id', userId);
+  if (error) throw error;
+}
+export async function removeProjectRemote(id) {
+  const { error } = await supabase.rpc('remove_taskflow_project', { project_id_to_remove: id });
   if (error) throw error;
 }
