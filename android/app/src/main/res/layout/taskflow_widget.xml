@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp" android:background="@drawable/widget_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Taskflow · Today" android:textColor="#5140c2" android:textSize="18sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/widget_refresh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="8dp" android:text="↻" android:textColor="#6554d9" android:textSize="22sp" android:contentDescription="Refresh tasks"/>
+    </LinearLayout>
+    <TextView android:id="@+id/widget_summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#6f7289" android:textSize="13sp" android:text="Open to sign in"/>
+    <TextView android:id="@+id/row1" style="@style/WidgetRow"/>
+    <TextView android:id="@+id/row2" style="@style/WidgetRow"/>
+    <TextView android:id="@+id/row3" style="@style/WidgetRow"/>
+    <TextView android:id="@+id/row4" style="@style/WidgetRow"/>
+    <TextView android:id="@+id/row5" style="@style/WidgetRow"/>
+</LinearLayout>

@@ -166,3 +166,47 @@ fieldset{border:0;padding:0}
 .load-error{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#fff0e9;border:1px solid #f4c9b7;color:#8b422a;border-radius:10px;padding:12px 15px;margin-bottom:18px;font-size:14px}
 .load-error button{font-weight:700;text-decoration:underline}
 @media(max-width:760px){.sidebar{visibility:hidden}.sidebar-open{visibility:visible}}
+.feature-stack{display:grid;gap:18px;max-width:900px}
+.feature-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 3px 10px #28234808;min-width:0}
+.feature-card-head,.feature-title,.feature-actions,.course-stats,.streak,.muted{display:flex;align-items:center}
+.feature-card-head,.course-stats{justify-content:space-between;gap:12px}
+.feature-title{gap:12px;min-width:0}
+.feature-icon{width:39px;height:39px;border-radius:11px;background:#efecff;color:var(--purple);display:grid;place-items:center;flex:none}
+.feature-card h3{margin:0 0 3px;font-size:20px;letter-spacing:-.6px;overflow-wrap:anywhere}
+.feature-card p{margin:14px 0;line-height:1.5}
+.muted{font-size:14px;color:var(--muted);gap:5px;line-height:1.5}
+.streak{gap:6px;color:#7653c3;font-size:14px;font-weight:650;margin:16px 0 8px}
+.heatmap{margin:14px 0;min-width:0}
+.heat-scroll{overflow-x:auto;padding-bottom:3px}
+.heat-inner{min-width:315px;max-width:690px}
+.heat-months{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:0 0 5px 34px;font-size:10px;color:var(--muted)}
+.heat-body{display:flex;gap:6px}
+.heat-weekdays{display:grid;grid-template-rows:repeat(7,1fr);width:28px;flex:none;font-size:10px;color:var(--muted);line-height:1}
+.heat-weekdays span:nth-child(1){grid-row:1}.heat-weekdays span:nth-child(2){grid-row:3}.heat-weekdays span:nth-child(3){grid-row:5}
+.heat-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(16,1fr);grid-auto-flow:column;gap:4px;flex:1}
+.heat-cell{display:block;border:0;border-radius:3px;background:#ebebf3;aspect-ratio:1;min-width:0;padding:0}
+button.heat-cell:hover{outline:2px solid #8b7bea;outline-offset:1px}
+.level-0{background:#ebebf3}.level-1{background:#d7ceff}.level-2{background:#b2a1f8}.level-3{background:#8b76eb}.level-4{background:#6551cf}.level--1{background:#ed9a9d}.future{opacity:.4}
+.heat-legend{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:11px;margin-top:8px}
+.heat-legend .heat-cell{width:12px;height:12px}
+.feature-actions{gap:8px;flex-wrap:wrap;margin-top:14px}
+.feature-actions>.muted{margin-right:auto}
+.slip-active{background:#ffe8e8;color:#a33542;border-radius:10px;padding:10px 14px;font-weight:650;display:inline-flex;align-items:center;gap:6px}
+.course-progress{height:8px;background:#edeaf9;border-radius:12px;overflow:hidden;margin:18px 0 7px}
+.course-progress span{display:block;height:100%;background:var(--purple);border-radius:12px;transition:width .2s}
+.course-stats{font-size:14px;color:var(--muted);margin:6px 0 12px}
+.course-stats strong{color:var(--purple-dark)}
+.date-field{margin:12px 0}
+.video-list{max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.video-row{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}
+.video-row input{width:18px;margin:0}
+.video-row span{flex:1}.video-row small{display:block;color:var(--muted);font-weight:400}
+a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
+.import-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.form-error,.load-error{color:#a2364b;font-size:14px;line-height:1.4}
+.modal .muted{margin:10px 0}
+@media(max-width:480px){.feature-card{padding:15px}.feature-card h3{font-size:18px}.feature-actions .primary,.feature-actions .secondary{font-size:13px;padding:0 10px}.heat-grid{gap:3px}}
+
+.plan-preview{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0}
+.plan-preview summary{cursor:pointer;font-weight:650;color:var(--purple-dark)}
+.modal-actions{flex-wrap:wrap}

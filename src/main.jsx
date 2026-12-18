@@ -2,6 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Clock3, LayoutGrid, LogIn, LogOut, Menu, MoreHorizontal, Plus, Search, Trash2, X, Pencil, ListTodo, PanelLeftClose, UserRound } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote } from './data';
+import { Modal } from './ui';
+import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
+import { kindOf, doneOn, scheduledOn, withLog, logsOf, courseStats } from './planning';
+import { useReminders, removePush } from './reminders';
+import { ReminderPage } from './reminder-page';
+import { Repeat2, Play, Bell, History } from 'lucide-react';
 import './style.css';
 
 const uid = () => crypto.randomUUID();
@@ -10,16 +16,19 @@ const navItems = [
   { id: 'today', label: 'Today', icon: CalendarDays },
   { id: 'upcoming', label: 'Upcoming', icon: Clock3 },
   { id: 'completed', label: 'Completed', icon: CheckCircle2 },
+  { id: 'habits', label: 'Habits', icon: Repeat2 },
+  { id: 'courses', label: 'Course challenges', icon: Play },
+  { id: 'reminders', label: 'Reminders', icon: Bell },
 ];
-const blankTask = () => ({ title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });
+const blankTask = () => ({ kind: 'task', activity: {}, reminder_time: null, reminder_lead: 0, title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });
 
 function Brand() {
   return <div className="brand"><span className="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 16.5l5.4 5.2L24 10.5" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M8 9h8" stroke="white" strokeOpacity=".65" strokeWidth="2.5" strokeLinecap="round"/></svg></span><span>Taskflow<span className="brand-period">.</span></span></div>;
 }
 
 function ProgressCard({ tasks }) {
-  const today = tasks.filter(t => t.due_date === dateKey());
-  const done = today.filter(t => t.completed).length;
+  const today = tasks.filter(t => scheduledOn(t));
+  const done = today.filter(t => doneOn(t)).length;
   const percent = today.length ? Math.round(done / today.length * 100) : 0;
   const circumference = 2 * Math.PI * 55;
   return <section className="progress-card" aria-label="Today's progress">
@@ -41,42 +50,17 @@ function ProgressCard({ tasks }) {
   </section>;
 }
 
-function Modal({ title, subtitle, onClose, children }) {
-  const box = useRef(null);
-  useEffect(() => {
-    const previous = document.activeElement;
-    const el = box.current;
-    const first = el?.querySelector('input, textarea, select, button');
-    first?.focus();
-    const handler = e => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'Tab' && el) {
-        const focusable = [...el.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]')];
-        if (!focusable.length) return;
-        if (e.shiftKey && document.activeElement === focusable[0]) { e.preventDefault(); focusable.at(-1).focus(); }
-        else if (!e.shiftKey && document.activeElement === focusable.at(-1)) { e.preventDefault(); focusable[0].focus(); }
-      }
-    };
-    document.addEventListener('keydown', handler);
-    return () => { document.removeEventListener('keydown', handler); previous?.focus(); };
-  }, [onClose]);
-  return <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className="modal" role="dialog" aria-modal="true" aria-label={title} ref={box}>
-      <div className="modal-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={19}/></button></div>
-      {children}
-    </section>
-  </div>;
-}
-
 function TaskForm({ task, projects, onSave, onClose, busy }) {
   const [form, setForm] = useState(task);
   const change = e => setForm(v => ({ ...v, [e.target.name]: e.target.value }));
   return <Modal title={task.id ? 'Edit task' : 'Add a task'} subtitle="Give your task a few details." onClose={onClose}>
-    <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), project_id: form.project_id || null, due_date: form.due_date || null }); }}>
+    <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), project_id: form.project_id || null, due_date: form.due_date || null, reminder_time: form.reminder_time || null, reminder_lead: Number(form.reminder_lead)||0 }); }}>
       <label>Task name<input name="title" value={form.title} onChange={change} placeholder="What needs to get done?" maxLength={200} required autoFocus/></label>
       <div className="form-grid"><label>Project<select name="project_id" value={form.project_id || ''} onChange={change}><option value="">No project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label>Priority<select name="priority" value={form.priority} onChange={change}>{['Low','Medium','High'].map(p => <option key={p}>{p}</option>)}</select></label></div>
       <label>Due date<input type="date" name="due_date" value={form.due_date || ''} onChange={change}/></label>
+      <div className="form-grid"><label>Reminder time <span className="optional">optional</span><input type="time" name="reminder_time" value={form.reminder_time||''} onChange={change}/></label>
+      <label>Remind before<select name="reminder_lead" value={form.reminder_lead||0} onChange={change}><option value="0">At time</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label></div>
       <label>Notes <span className="optional">optional</span><textarea name="notes" value={form.notes || ''} onChange={change} rows="3" placeholder="Add a note"/></label>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : task.id ? 'Save changes' : 'Add task'}</button></div>
     </form>
@@ -148,6 +132,16 @@ function App() {
   const searchRef = useRef(null);
   const activeUser = useRef(undefined);
   function notify(message) { setToast(message); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 4200); }
+  const reminders = useReminders(data.tasks, user, notify);
+  useEffect(() => {
+    if (!ready) return;
+    const id = new URLSearchParams(window.location.search).get('task');
+    const task = data.tasks.find(t => t.id === id);
+    if (task) {
+      setModal({type: kindOf(task)==='course'?'course':kindOf(task)==='habit'?'habit':'activity', taskId:task.id});
+      const url = new URL(window.location.href); url.searchParams.delete('task'); window.history.replaceState({},'',url);
+    }
+  }, [ready, data.tasks]);
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
@@ -187,12 +181,12 @@ function App() {
   const title = project?.name || navItems.find(n => n.id === view)?.label || 'All tasks';
   const visible = useMemo(() => {
     let tasks = data.tasks.filter(t => {
-      if (view === 'today' && t.due_date !== dateKey()) return false;
+      if (view === 'today' && !scheduledOn(t)) return false;
       if (view === 'upcoming' && (!t.due_date || t.due_date <= dateKey() || t.completed)) return false;
-      if (view === 'completed' && !t.completed) return false;
+      if (view === 'completed' && !(kindOf(t)==='course'?courseStats(t).done:kindOf(t)==='task'&&t.completed)) return false;
       if (view.startsWith('project:') && t.project_id !== view.slice(8)) return false;
-      if (tab === 'Open' && t.completed) return false;
-      if (tab === 'Completed' && !t.completed) return false;
+      if (tab === 'Open' && doneOn(t)) return false;
+      if (tab === 'Completed' && !doneOn(t)) return false;
       const p = data.projects.find(p => p.id === t.project_id);
       return (t.title + ' ' + (t.notes || '') + ' ' + (p?.name || '')).toLowerCase().includes(search.toLowerCase().trim());
     });
@@ -208,25 +202,33 @@ function App() {
     const projectId = project?.id || data.projects[0]?.id || '';
     setModal({ type: 'task', task: { ...blankTask(), project_id: projectId, due_date: view === 'upcoming' ? dateKey(1) : dateKey() } });
   }
-  async function saveTask(form) {
+  async function saveTask(form, keepOpen = false) {
     if (busy) return;
     setBusy(true);
     const item = { ...form, id: form.id || uid(), created_at: form.created_at || new Date().toISOString() };
     try {
       if (user) await saveRemote('tasks', item, user.id);
       setData(d => ({ ...d, tasks: d.tasks.some(t => t.id === item.id) ? d.tasks.map(t => t.id === item.id ? item : t) : [...d.tasks, item] }));
-      setModal(null); notify(form.id ? 'Task updated.' : 'Task added.');
-    } catch (error) { notify(error.message || 'Could not save task.'); } finally { setBusy(false); }
+      if (!keepOpen) setModal(null); notify(form.id ? 'Activity saved.' : 'Task added.');
+      return true;
+    } catch (error) { notify(error.message || 'Could not save task.'); return false; } finally { setBusy(false); }
+  }
+  function openTask(task) {
+    const kind=kindOf(task);
+    setModal(kind==='course'?{type:'course',taskId:task.id}:kind==='habit'?{type:'habit',task}: {type:'task',task});
   }
   async function toggleTask(task) {
     if (busy) return;
-    setBusy(true);
-    const item = { ...task, completed: !task.completed };
-    try {
-      if (user) await saveRemote('tasks', item, user.id);
-      setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === item.id ? item : t) }));
-      notify(item.completed ? 'Task completed.' : 'Task reopened.');
-    } catch (error) { notify(error.message || 'Could not update task.'); } finally { setBusy(false); }
+    const kind=kindOf(task);
+    if (kind==='course') {openTask(task);return;}
+    if (kind==='habit') {
+      if (!scheduledOn(task)) return;
+      await saveTask(withLog(task,dateKey(),logsOf(task)[dateKey()]?.status==='success'?null:{status:'success'}),true);
+      return;
+    }
+    const complete=!task.completed;
+    const item=withLog({...task,completed:complete},dateKey(),complete?{status:'success'}:null);
+    await saveTask(item,true);
   }
   async function removeTask(task) {
     if (busy) return;
@@ -252,9 +254,13 @@ function App() {
     catch { setLoadError(true); }
   }
   async function signOut() {
+    try { await removePush(user); } catch { /* Sign out even if push cleanup fails. */ }
     const { error } = await supabase.auth.signOut();
     if (error) notify(error.message); else { navigate('all'); notify('Signed out.'); }
   }
+  const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
+  const featureView=['habits','courses','reminders'].includes(view);
+  const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind && t.title.toLowerCase().includes(search.toLowerCase().trim()));
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   return <div className="app-shell">
@@ -263,7 +269,7 @@ function App() {
       <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
       <div className="sidebar-scroll">
         <div className="side-label">WORKSPACE</div>
-        <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span>{id === 'today' && <span className="nav-count">{data.tasks.filter(t => t.due_date === dateKey() && !t.completed).length}</span>}</button>)}</nav>
+        <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span>{id === 'today' && <span className="nav-count">{data.tasks.filter(t => scheduledOn(t) && !doneOn(t)).length}</span>}</button>)}</nav>
         <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <button key={p.id} className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button>)}</nav>
       </div>
@@ -281,7 +287,12 @@ function App() {
       </header>
       <div className="content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
-        <div className="page-heading"><div><div className="heading-kicker"><span className="kicker-line"/> TASK WORKSPACE</div><h1>{title}</h1><p>{view === 'today' ? 'Focus on what’s due today.' : view === 'upcoming' ? 'See what’s coming up next.' : view === 'completed' ? 'Review the tasks you’ve finished.' : project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.'}</p></div><button className="primary add-task" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button></div>
+        <div className="page-heading"><div><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1><p>{view==='habits'?'Build or quit habits one day at a time.':view==='courses'?'Turn YouTube courses into daily challenges.':view==='reminders'?'Manage phone access and task alerts.':view === 'today' ? 'Focus on what’s due today.' : view === 'upcoming' ? 'See what’s coming up next.' : view === 'completed' ? 'Review the tasks you’ve finished.' : project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.'}</p></div>
+        {view==='habits'?<button className="primary add-task" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view==='courses'?<button className="primary add-task" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New challenge</button>:view!=='reminders'&&<button className="primary add-task" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}</div>
+        {view==='habits' && <div className="feature-stack">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'habit',task:t})} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
+        {view==='courses' && <div className="feature-stack">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} onOpen={openTask}/>):<div className="feature-card empty"><Play size={28}/><strong>No course challenges yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
+        {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
+        {!featureView && <>
         <ProgressCard tasks={data.tasks}/>
         <section className="task-panel">
           <div className="panel-heading"><div className="panel-title"><span className="panel-icon"><ListTodo size={20}/></span><h2>Task list</h2><span className="count-badge">{visible.length}</span></div>
@@ -291,21 +302,29 @@ function App() {
           <div className="task-list">
             {!ready ? <div className="empty">Loading your workspace…</div> : visible.length === 0 ? <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong><span>{search ? 'Try a different search.' : 'Add a task or change your filters.'}</span><button className="secondary" onClick={newTask}><Plus size={16}/> Add task</button></div> : visible.map(task => {
               const p = data.projects.find(p => p.id === task.project_id);
-              return <div className={'task-row' + (task.completed ? ' is-complete' : '')} key={task.id}>
-                <button className={'check-button' + (task.completed ? ' checked' : '')} onClick={() => toggleTask(task)} disabled={busy} aria-label={(task.completed ? 'Reopen ' : 'Complete ') + task.title}>{task.completed && <Check size={15} strokeWidth={3}/>}</button>
-                <div className="task-details"><button className="task-name" onClick={() => setModal({ type: 'task', task })}>{task.title}</button><div className="task-meta"><CalendarDays size={14}/><span className={task.due_date && task.due_date < dateKey() && !task.completed ? 'overdue' : ''}>{dateLabel(task.due_date)}</span></div></div>
+              const complete=doneOn(task), kind=kindOf(task);
+              return <div className={'task-row' + (complete ? ' is-complete' : '')} key={task.id}>
+                <button className={'check-button' + (complete ? ' checked' : '')} onClick={() => toggleTask(task)} disabled={busy} aria-label={(complete ? 'Reopen ' : 'Complete ') + task.title}>{complete && <Check size={15} strokeWidth={3}/>}</button>
+                <div className="task-details"><button className="task-name" onClick={() => openTask(task)}>{task.title}</button><div className="task-meta"><CalendarDays size={14}/><span className={task.due_date && task.due_date < dateKey() && !task.completed ? 'overdue' : ''}>{kind==='habit'?'Daily · '+(task.habit_mode==='quit'?'Quit':'Build'):kind==='course'?'Course challenge':dateLabel(task.due_date)}</span></div></div>
                 {p && <span className={'project-tag ' + p.color}><span className={'tag-dot ' + p.color}/>{p.name}</span>}
                 <span className={'priority priority-' + task.priority.toLowerCase()}><span/>{task.priority}</span>
                 <div className="menu-wrap"><button className="icon-button more" aria-label={'Actions for ' + task.title} aria-expanded={menu === task.id} onClick={e => { e.stopPropagation(); setMenu(menu === task.id ? null : task.id); }}><MoreHorizontal size={19}/></button>
-                {menu === task.id && <div className="action-menu" onClick={e => e.stopPropagation()}><button onClick={() => { setModal({ type: 'task', task }); setMenu(null); }}><Pencil size={15}/> Edit</button><button className="danger-text" onClick={() => { setModal({ type: 'delete', task }); setMenu(null); }}><Trash2 size={15}/> Delete</button></div>}</div>
+                {menu === task.id && <div className="action-menu" onClick={e => e.stopPropagation()}><button onClick={() => { openTask(task); setMenu(null); }}><Pencil size={15}/> {kind==='course'?'View plan':'Edit'}</button><button onClick={() => { setModal({type:'activity',taskId:task.id}); setMenu(null); }}><History size={15}/> Activity</button><button className="danger-text" onClick={() => { setModal({ type: 'delete', task }); setMenu(null); }}><Trash2 size={15}/> Delete</button></div>}</div>
               </div>;
             })}
           </div>
         </section>
+        </>}
         <div className="content-footer"><span><span className="status-dot"/> {user ? 'Connected to Supabase' : 'Local workspace'}</span><span>Taskflow workspace</span></div>
       </div>
     </main>
     {modal?.type === 'task' && <TaskForm key={modal.task.id || 'new'} task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
+    {modal?.type==='habit' && <HabitForm task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
+    {modal?.type==='course-form' && <CourseForm projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy} user={user}/>}
+    {modal?.type==='course' && modalTask && <CourseDetail key={modalTask.id} task={modalTask} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'plan-edit',taskId:t.id})} onClose={closeModal} busy={busy}/>}
+    {modal?.type==='plan-edit' && modalTask && <PlanForm task={modalTask} onSave={saveTask} onClose={closeModal} busy={busy}/>}
+    {modal?.type==='day' && modalTask && <DayForm key={modal.day} task={modalTask} day={modal.day} onSave={saveTask} onClose={closeModal} busy={busy}/>}
+    {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}
     {modal?.type === 'project' && <ProjectForm onSave={addProject} onClose={closeModal} busy={busy}/>}
     {modal?.type === 'auth' && <AuthForm onClose={closeModal} notify={notify}/>}
     {modal?.type === 'delete' && <Modal title="Delete task?" subtitle="This will permanently remove the task." onClose={closeModal}><p className="delete-name">{modal.task.title}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete task</button></div></Modal>}

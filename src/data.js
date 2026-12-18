@@ -9,18 +9,8 @@ export const defaultProjects = [
   { id: 'personal', name: 'Personal', color: 'blue' },
   { id: 'ideas', name: 'Ideas', color: 'amber' },
 ];
-export function dateKey(offset = 0) {
-  const date = new Date();
-  date.setDate(date.getDate() + offset);
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-}
-export function dateLabel(value) {
-  if (!value) return 'No due date';
-  if (value === dateKey()) return 'Today';
-  if (value === dateKey(1)) return 'Tomorrow';
-  if (value === dateKey(-1)) return 'Yesterday';
-  return new Date(value + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
+import { dateKey } from './planning';
+export { dateKey, dateLabel } from './planning';
 export function initialData() {
   const examples = [
     ['Review project proposal', 'work', 'High', 0, false, 'Review the scope and share feedback with the team.'],

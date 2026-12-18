@@ -1,0 +1,17 @@
+<resources>
+  <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">#6554d9</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:statusBarColor">#f7f7fb</item>
+    <item name="android:windowBackground">#f7f7fb</item>
+  </style>
+  <style name="WidgetRow">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:paddingTop">5dp</item>
+    <item name="android:textColor">#292b43</item>
+    <item name="android:textSize">14sp</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:ellipsize">end</item>
+  </style>
+</resources>

@@ -1,43 +1,103 @@
 # Taskflow
 
-A responsive React to-do workspace with projects, due dates, priorities, search, completion tracking, and Supabase authentication and storage. Without Supabase credentials, the app opens a sample workspace saved in the current browser.
+A React task workspace for daily habits, YouTube course challenges, and reminders. The web app runs on GitHub Pages and uses Supabase Auth and Postgres when configured. Without Supabase it saves data only in the current browser.
+
+## Features
+
+- One-off tasks with priorities, due dates, reminders and activity history.
+- Daily build or quit habits with success/slip logs, streaks and a calendar heatmap. Select a past day to correct its entry.
+- YouTube video and playlist challenges. Choose videos per day, hours per day or a finish-in-days goal. The daily schedule splits the course across the plan. Log videos or minutes watched.
+- Installable web app with an offline shell. Browser notifications can work while the app is open. Supabase-scheduled Web Push can deliver when it is closed.
+- An Android home screen widget companion in `android/` that displays today's tasks. It refreshes on demand and approximately every 30 minutes, subject to Android scheduling.
 
 ## Run locally
 
-Install Node.js 22 or newer, then run
+Use Node.js 22 or newer.
 
 ```sh
 npm ci
 npm run dev
+npm test
 ```
 
-Open the URL printed by Vite. Run `npm run build` to produce the static site in `dist`, and `npm run preview` to preview that build.
+Copy `.env.example` to `.env.local` and set the public values below to connect a project. Restart Vite after changing them.
 
-## Connect Supabase
+```text
+VITE_SUPABASE_URL=https://PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_PUBLISHABLE_OR_ANON_KEY
+VITE_VAPID_PUBLIC_KEY=YOUR_VAPID_PUBLIC_KEY
+```
 
-1. Create a Supabase project.
-2. Run `supabase/schema.sql` in the Supabase SQL Editor. The tables use row-level security to restrict access to each signed-in user's records.
-3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key (or legacy anon key) from your project settings.
-4. In Authentication URL Configuration, add your local URL and deployed site URL to the redirect allowlist. Set the deployed URL as the Site URL for production.
-5. Restart the development server. Use the sign-in icon in the sidebar to create an account or sign in.
+Only publishable/anon and VAPID **public** keys belong in the web build. Never put a service role key, VAPID private key, Google API key or cron secret in Vite variables or Git.
 
-Never put a service-role key or OAuth client secret in a Vite environment variable. Vite variables are included in the browser bundle. Local sample tasks stay in the browser and are separate from the signed-in account.
+## Supabase setup
 
-## GitHub sign-in (optional)
+1. Create or select a Supabase project. In SQL Editor, run `supabase/schema.sql`, then `supabase/features.sql`. Both can be rerun on an existing Taskflow project.
+2. In Authentication settings, enable email sign-in and add your app URL to the redirect allowlist. For this deployment use `https://shoaibvikey.github.io/taskflow-todo/`. Add your local development URL if needed.
+3. Copy the project URL and publishable/anon key into your local environment. For GitHub Pages add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as repository **Actions variables**, then rerun the Pages workflow.
+4. Sign in through the sidebar. Local browser tasks and signed-in account tasks are separate workspaces. Review your local tasks before switching accounts.
 
-Follow the [Supabase GitHub Auth guide](https://supabase.com/docs/guides/auth/social-login/auth-github). Register a GitHub OAuth App with the Supabase callback URL shown in the GitHub provider settings. Enter the GitHub client ID and secret in Supabase Authentication > Providers > GitHub and enable the provider. Set `VITE_GITHUB_AUTH_ENABLED=true` in your environment and rebuild. The app then shows a GitHub sign-in button.
+### Automatic YouTube import
 
-## Deploy on GitHub Pages
+1. Enable YouTube Data API v3 in a Google Cloud project and create an API key restricted to that API.
+2. Set `YOUTUBE_API_KEY` as a Supabase Edge Function secret.
+3. Deploy `youtube-import` using the Supabase CLI. Signed-in users can then import public videos and playlists of up to 1,000 entries. Unavailable videos are omitted. Manual totals are available without an API key and estimate equal video lengths.
 
-1. Push this project to a GitHub repository with a `main` branch.
-2. In repository Settings > Pages, choose GitHub Actions as the source.
-3. In Settings > Secrets and variables > Actions > Variables, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Optionally add `VITE_GITHUB_AUTH_ENABLED` with value `true` after configuring the provider.
-4. Push to `main` or run the Deploy to GitHub Pages workflow manually.
-5. Add the resulting Pages URL to the Supabase redirect allowlist.
+### Background reminders
 
-The workflow builds and publishes `dist`. The app uses relative asset paths and works under a repository subdirectory. Without the variables, the published site runs in local workspace mode.
+Generate a VAPID key pair and a random scheduler secret once:
+
+```sh
+node scripts/generate-push-keys.mjs > .env.push.local
+```
+
+Add `VAPID_SUBJECT=mailto:YOUR_EMAIL` to that local file. Set the values in it as Edge Function secrets. Set `VITE_VAPID_PUBLIC_KEY` to the same public key in GitHub Actions variables and rebuild. Keep the private key and `CRON_SECRET` out of Git.
+
+Deploy `send-reminders`. Enable pg_cron, pg_net and Vault. Create Vault secrets named `taskflow_project_url` and `taskflow_cron_secret` containing the project URL and the same `CRON_SECRET`, then run `supabase/schedule.sql`. The scheduler checks once per minute and sends only within a five-minute window. Sign in on the phone, open **Reminders**, and enable background push. Set a reminder time on each task, habit or challenge. Delivery depends on browser permissions, network access and device power settings.
+
+Example CLI commands after installing and signing in to the Supabase CLI:
+
+```sh
+supabase link --project-ref PROJECT_REF
+supabase secrets set --env-file .env.push.local
+supabase functions deploy youtube-import
+supabase functions deploy send-reminders
+```
+
+Set `YOUTUBE_API_KEY` through the dashboard or a local ignored secrets file as well. The scheduler endpoint authenticates requests using the private cron secret. User data is protected by row-level security. Web Push sends encrypted payloads to the browser's push service.
+
+## Nothing Phone and Android widget
+
+In Chrome, use **Add to Home screen** or **Install app** for the web app. This provides an app icon and offline access after the first successful load.
+
+For a launcher widget, install the Taskflow Widget APK from the repository's releases, open it, and enter your Supabase project URL, publishable/anon key and account email/password. The app stores session tokens encrypted with Android Keystore and does not store the password. Long-press the launcher, choose **Widgets**, and add **Taskflow Today**. Tap its refresh control for an immediate update. The widget requires a configured Supabase account and does not edit tasks.
+
+The distributed APK is a debug-signed build. Review the source and Android's install prompt before installing. To build locally, install Android SDK 35 and JDK 17 or newer, then run:
+
+```sh
+cd android
+./gradlew :app:assembleDebug
+```
+
+The APK is at `app/build/outputs/apk/debug/app-debug.apk`. For ongoing distribution, use a stable private release signing key.
+
+## Deployment
+
+Push to `main` to build and deploy GitHub Pages. In repository Settings → Pages, choose GitHub Actions. A custom domain requires updating the Supabase redirect allowlist. Optionally enable GitHub OAuth in Supabase and set `VITE_GITHUB_AUTH_ENABLED=true`.
+
+## Checks
+
+```sh
+npm test
+npm run build
+deno check --node-modules-dir=none supabase/functions/youtube-import/index.ts supabase/functions/send-reminders/index.ts
+deno test --node-modules-dir=none tests/push.test.ts
+```
+
+The Deno push test uses a simulated push endpoint and checks encryption and signing. Live imports, cloud sync and notification delivery require the configured services above.
 
 ## References
 
-- [GitHub Pages publishing with Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-- [Supabase Auth](https://supabase.com/docs/guides/auth)
+- [Supabase Edge Functions](https://supabase.com/docs/guides/functions)
+- [Scheduling Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
+- [YouTube Data API](https://developers.google.com/youtube/data)

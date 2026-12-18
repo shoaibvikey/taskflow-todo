@@ -4,3 +4,7 @@ dist
 .env.*
 !.env.example
 .DS_Store
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks

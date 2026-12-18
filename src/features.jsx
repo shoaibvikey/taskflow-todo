@@ -1,0 +1,182 @@
+import React, { useState } from 'react';
+import { CalendarDays, Check, CircleAlert, Clock3, ExternalLink, Flame, History, Play, Plus, Repeat2, Target, X } from 'lucide-react';
+import { Modal } from './ui';
+import { supabase } from './data';
+import { dateKey, shiftDate, dayDiff, heatDays, kindOf, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, planForDay } from './planning';
+
+export function Heatmap({ task, onDay }) {
+  const days=heatDays(16);
+  const logs=logsOf(task);
+  const start=task.kind==='course' ? task.course?.start_date : task.due_date;
+  const stats=task.kind==='course'?courseStats(task):null;
+  function level(day) {
+    const log=logs[day];
+    if(!log) return 0;
+    if(log.status==='slip') return -1;
+    if(stats) {
+      const amount=(log.seconds||0)+stats.items.filter(i=>(log.video_ids||[]).includes(i.id)).reduce((n,i)=>n+i.seconds,0);
+      const target=stats.byVideos ? stats.target* (stats.totalSeconds/Math.max(1,stats.items.length)) : stats.target;
+      return amount ? Math.max(1,Math.min(4,Math.ceil(amount/Math.max(1,target)*4))) : 0;
+    }
+    return log.status==='success'?4:0;
+  }
+  const months=Array.from({length:16},(_,i)=>{
+    const d=days[i*7]; const prev=i?days[(i-1)*7]:'';
+    return !prev || d.slice(0,7)!==prev.slice(0,7) ? new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'}) : '';
+  });
+  return <div className="heatmap">
+    <div className="heat-scroll"><div className="heat-inner">
+      <div className="heat-months">{months.map((m,i)=><span key={i}>{m}</span>)}</div>
+      <div className="heat-body"><div className="heat-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+      <div className="heat-grid">{days.map(day=>{
+        const l=level(day), future=day>dateKey(), editable=!!onDay&&!future&&(!start||day>=start);
+        const label=day+' · '+(l===-1?'Slip':l?'Activity':'No activity');
+        return editable ? <button key={day} className={'heat-cell level-'+l} title={label} aria-label={label} onClick={()=>onDay(day)}/> :
+          <span key={day} className={'heat-cell level-'+l+(future?' future':'')} title={label}/>;
+      })}</div></div>
+    </div></div>
+    <div className="heat-legend"><span>Less</span>{[0,1,2,3,4].map(n=><i key={n} className={'heat-cell level-'+n}/>)}<span>More</span>{Object.values(logs).some(l=>l.status==='slip')&&<><i className="heat-cell level--1"/><span>Slip</span></>}</div>
+  </div>;
+}
+
+export function HabitForm({task, projects, onSave, onClose, busy}) {
+  const [f,setF]=useState(task || {title:'',kind:'habit',habit_mode:'build',project_id:projects[0]?.id||'',priority:'Medium',due_date:dateKey(),notes:'',completed:false,activity:{},reminder_time:'',reminder_lead:0});
+  const change=e=>setF(v=>({...v,[e.target.name]:e.target.value}));
+  return <Modal title={task?'Edit habit':'Create daily habit'} subtitle="Track a habit you want to build or quit." onClose={onClose}>
+    <form onSubmit={e=>{e.preventDefault();if(f.title.trim())onSave({...f,title:f.title.trim(),project_id:f.project_id||null,reminder_time:f.reminder_time||null,reminder_lead:0});}}>
+      <label>Habit name<input name="title" value={f.title} onChange={change} required maxLength={200} placeholder="e.g. Avoid cigarettes"/></label>
+      <div className="form-grid"><label>Habit type<select name="habit_mode" value={f.habit_mode} onChange={change}><option value="build">Build a habit</option><option value="quit">Quit a habit</option></select></label>
+      <label>Project<select name="project_id" value={f.project_id||''} onChange={change}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
+      <div className="form-grid"><label>Start date<input type="date" name="due_date" value={f.due_date||''} onChange={change} required/></label>
+      <label>Daily reminder <span className="optional">optional</span><input type="time" name="reminder_time" value={f.reminder_time||''} onChange={change}/></label></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{task?'Save habit':'Create habit'}</button></div>
+    </form>
+  </Modal>;
+}
+
+export function HabitCard({task,onUpdate,onEdit,onDay,busy}) {
+  const log=logsOf(task)[dateKey()];
+  function mark(status) { onUpdate(withLog(task,dateKey(),log?.status===status?null:{status})); }
+  return <article className="feature-card">
+    <div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Repeat2 size={20}/></span><div><h3>{task.title}</h3><span className="muted">{task.habit_mode==='quit'?'Quit habit':'Build habit'} · Daily</span></div></div>
+    <button className="text-button" onClick={()=>onEdit(task)}>Edit</button></div>
+    <div className="streak"><Flame size={16}/>{streak(task)} day streak</div>
+    <Heatmap task={task} onDay={day=>onDay(task,day)}/>
+    <div className="feature-actions"><span className="muted">Today</span><button className={log?.status==='success'?'primary':'secondary'} disabled={busy||!!task.due_date&&task.due_date>dateKey()} onClick={()=>mark('success')}><Check size={16}/>{task.habit_mode==='quit'?'Stayed clear':'Done'}</button>
+    <button className={log?.status==='slip'?'slip-active':'secondary'} disabled={busy||!!task.due_date&&task.due_date>dateKey()} onClick={()=>mark('slip')}><CircleAlert size={16}/>{task.habit_mode==='quit'?'Slip':'Missed'}</button></div>
+  </article>;
+}
+
+export function DayForm({task,day,onSave,onClose,busy}) {
+  const [status,setStatus]=useState(logsOf(task)[day]?.status||'success');
+  return <Modal title="Log habit activity" subtitle={day} onClose={onClose}>
+    <form onSubmit={e=>{e.preventDefault();onSave(withLog(task,day,status==='clear'?null:{status}));}}>
+      <label>Result<select value={status} onChange={e=>setStatus(e.target.value)}><option value="success">{task.habit_mode==='quit'?'Stayed clear':'Done'}</option><option value="slip">{task.habit_mode==='quit'?'Slip':'Missed'}</option><option value="clear">Clear entry</option></select></label>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save entry</button></div>
+    </form>
+  </Modal>;
+}
+
+export function CourseForm({projects,onSave,onClose,busy,user}) {
+  const [url,setUrl]=useState(''), [title,setTitle]=useState(''), [items,setItems]=useState(null);
+  const [manual,setManual]=useState(false), [count,setCount]=useState(10), [hours,setHours]=useState(5);
+  const [pace,setPace]=useState('days'), [target,setTarget]=useState(50), [start,setStart]=useState(dateKey());
+  const [time,setTime]=useState(''), [project,setProject]=useState(projects[0]?.id||''), [error,setError]=useState(''), [loading,setLoading]=useState(false);
+  async function fetchCourse() {
+    setError('');
+    try {
+      parseYoutubeUrl(url);
+      if(!supabase||!user) throw new Error('Sign in to a configured Supabase workspace to import videos automatically, or enter the totals below.');
+      setLoading(true);
+      const {data,error}=await supabase.functions.invoke('youtube-import',{body:{url}});
+      if(error) throw new Error('YouTube import is unavailable. Check the Supabase function setup, or enter totals manually.');
+      if(!data?.items?.length) throw new Error(data?.error||'No accessible videos found.');
+      setTitle(data.title); setItems(data.items); setManual(false);
+    } catch(e) { setError(e.message); } finally {setLoading(false);}
+  }
+  function submit(e) {
+    e.preventDefault(); setError('');
+    try {
+      parseYoutubeUrl(url);
+      const n=Number(count), h=Number(hours), goal=Number(target);
+      if(!title.trim()) throw new Error('Enter a course name.');
+      if(!manual&&!items) throw new Error('Import the link or enter totals manually.');
+      if(manual&&(!Number.isInteger(n)||n<1||n>1000||!Number.isFinite(h)||h<=0)) throw new Error('Enter 1–1,000 videos and a positive number of hours.');
+      if(!Number.isFinite(goal)||goal<=0||pace!=='hours'&&!Number.isInteger(goal)) throw new Error('Enter a valid daily pace or number of days.');
+      const course={url,title:title.trim(),items:manual?manualItems(n,h):items,pace,target:goal,start_date:start,estimated:manual};
+      const stats=courseStats({course,due_date:start});
+      if(stats.days>3650) throw new Error('Choose a plan of ten years or less.');
+      onSave({title:title.trim(),kind:'course',course,project_id:project||null,priority:'Medium',due_date:start,completed:false,activity:{},notes:'',reminder_time:time||null,reminder_lead:0});
+    } catch(e){setError(e.message);}
+  }
+  return <Modal title="New course challenge" subtitle="Turn a YouTube course into a daily plan." onClose={onClose}>
+    <form onSubmit={submit}>
+      <label>YouTube video or playlist URL<input type="url" value={url} onChange={e=>{setUrl(e.target.value);setItems(null);}} required placeholder="https://youtube.com/playlist?list=…"/></label>
+      <div className="import-actions"><button type="button" className="secondary" disabled={loading||!url} onClick={fetchCourse}>{loading?'Importing…':'Import from YouTube'}</button><button type="button" className="text-button" onClick={()=>{setManual(!manual);setItems(null);setError('');}}>{manual?'Use automatic import':'Enter totals manually'}</button></div>
+      {items&&<p className="muted">{items.length} videos · {formatDuration(items.reduce((n,i)=>n+i.seconds,0))}</p>}
+      {(manual||items)&&<label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label>}
+      {manual&&<><div className="form-grid"><label>Video count<input type="number" min="1" max="1000" value={count} onChange={e=>setCount(e.target.value)} required/></label><label>Total hours<input type="number" min=".01" max="100000" step="any" value={hours} onChange={e=>setHours(e.target.value)} required/></label></div><p className="muted">Manual totals estimate equal video lengths.</p></>}
+      <div className="form-grid"><label>Plan by<select value={pace} onChange={e=>{setPace(e.target.value);setTarget(e.target.value==='days'?50:e.target.value==='hours'?1:2);}}><option value="days">Finish in days</option><option value="videos">Videos per day</option><option value="hours">Hours per day</option></select></label>
+      <label>{pace==='days'?'Number of days':pace==='videos'?'Daily videos':'Daily hours'}<input type="number" min={pace==='hours'?'.01':'1'} max={pace==='days'?'3650':pace==='videos'?'1000':'24'} step={pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label></div>
+      <div className="form-grid"><label>Start date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label><label>Daily reminder<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div>
+      <label>Project<select value={project} onChange={e=>setProject(e.target.value)}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      {error&&<p className="form-error" role="alert">{error}</p>}
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy||loading}>Create challenge</button></div>
+    </form>
+  </Modal>;
+}
+
+export function CourseCard({task,onOpen}) {
+  const s=courseStats(task);
+  return <article className="feature-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div></div>
+    <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
+    <div className="course-stats"><strong>{s.percent}% complete</strong><span>Finish {s.end}</span></div>
+    <p className="muted"><Target size={15}/> {s.byVideos?Math.ceil(s.target)+' videos/day':formatDuration(s.target)+'/day'}</p>
+    <button className="secondary" onClick={()=>onOpen(task)}>View challenge <Play size={15}/></button>
+    <Heatmap task={task}/>
+  </article>;
+}
+
+export function CourseDetail({task,onUpdate,onEdit,onClose,busy}) {
+  const s=courseStats(task);
+  const [minutes,setMinutes]=useState(30), [day,setDay]=useState(dateKey());
+  const [planDay,setPlanDay]=useState(dateKey()<s.start?s.start:dateKey()>s.end?s.end:dateKey());
+  const plan=planForDay(task,planDay);
+  const dayLog=logsOf(task)[day]||{};
+  function toggleVideo(id) {
+    const existing=Object.entries(logsOf(task)).find(([,l])=>(l.video_ids||[]).includes(id));
+    if(existing) {const [d,l]=existing;onUpdate(withLog(task,d,{...l,video_ids:l.video_ids.filter(v=>v!==id)}));}
+    else onUpdate(withLog(task,day,{...dayLog,video_ids:[...(dayLog.video_ids||[]),id]}));
+  }
+  function addMinutes(e) {
+    e.preventDefault();const n=Number(minutes)*60;
+    if(n>0&&Number.isFinite(n)) onUpdate(withLog(task,day,{...dayLog,seconds:(dayLog.seconds||0)+Math.min(n,Math.max(0,s.totalSeconds-s.seconds))}));
+  }
+  return <Modal title={task.title} subtitle={'Challenge ends '+s.end} onClose={onClose}>
+    <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
+    <div className="course-stats"><strong>{s.percent}% complete</strong><span>{s.byVideos?s.videos+' / '+s.items.length+' videos':formatDuration(s.seconds)+' / '+formatDuration(s.totalSeconds)}</span></div>
+    <p className="muted">Daily target · {s.byVideos?Math.ceil(s.target)+' videos':formatDuration(s.target)}. {s.done?'Challenge complete.':'Remaining pace · '+(s.byVideos?Math.ceil(s.catchUp)+' videos':formatDuration(s.catchUp))+'/day.'}</p>
+    <details className="plan-preview"><summary>Daily schedule</summary>
+      <label className="date-field">Plan date<input type="date" value={planDay} min={s.start} max={s.end} onChange={e=>setPlanDay(e.target.value)}/></label>
+      {plan.items.length?<div className="video-list">{plan.items.map(i=><div className="video-row" key={i.id}><span>{i.title}<small>{formatDuration(i.planned)} planned</small></span></div>)}</div>:<p className="muted">No content planned for this date.</p>}
+    </details>
+    <label className="date-field">Log date<input type="date" value={day} min={s.start} max={dateKey()} onChange={e=>setDay(e.target.value)}/></label>
+    {s.byVideos?<div className="video-list">{s.items.map(i=><label key={i.id} className="video-row"><input type="checkbox" checked={s.watched.has(i.id)} disabled={busy||!day||day<s.start} onChange={()=>toggleVideo(i.id)}/><span>{i.title}<small>{formatDuration(i.seconds)}</small></span>{!task.course.estimated&&<a href={'https://www.youtube.com/watch?v='+i.id} target="_blank" rel="noreferrer" aria-label={'Open '+i.title}><ExternalLink size={15}/></a>}</label>)}</div>:
+      <form onSubmit={addMinutes}><label>Minutes watched<input type="number" min="1" max="1440" value={minutes} onChange={e=>setMinutes(e.target.value)} required/></label><button className="primary" disabled={busy||!day||day<s.start||s.done}><Plus size={16}/> Log time</button></form>}
+    <div className="modal-actions"><button className="secondary" onClick={()=>onEdit(task)}>Edit plan</button><a className="secondary" href={task.course.url} target="_blank" rel="noreferrer">Open YouTube <ExternalLink size={15}/></a><button className="secondary" onClick={onClose}>Close</button></div>
+  </Modal>;
+}
+
+export function ActivityDetail({task,onClose}) {
+  return <Modal title={task.title} subtitle="Activity over the last 16 weeks" onClose={onClose}><Heatmap task={task}/><div className="modal-actions"><button className="secondary" onClick={onClose}>Close</button></div></Modal>;
+}
+
+export function PlanForm({task,onSave,onClose,busy}) {
+  const [target,setTarget]=useState(task.course.target);
+  return <Modal title="Edit course pace" subtitle="Adjust the remaining schedule without losing activity." onClose={onClose}>
+    <form onSubmit={e=>{e.preventDefault();const n=Number(target);if(n>0)onSave({...task,course:{...task.course,target:n}});}}>
+      <label>{task.course.pace==='days'?'Number of days':task.course.pace==='videos'?'Videos per day':'Hours per day'}<input type="number" min={task.course.pace==='hours'?'.01':'1'} max={task.course.pace==='days'?'3650':task.course.pace==='videos'?'1000':'24'} step={task.course.pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save pace</button></div>
+    </form>
+  </Modal>;
+}
