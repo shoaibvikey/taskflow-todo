@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateKey, shiftDate, dayDiff, heatmapWindow, matchesTaskPeriod, withLog, streak, parseYoutubeUrl, manualItems, courseStats, planForDay, scheduledOn, doneOn } from '../src/planning.js';
+import { dateKey, fullDateLabel, shiftDate, dayDiff, heatmapWindow, matchesTaskPeriod, withLog, streak, parseYoutubeUrl, manualItems, courseStats, planForDay, scheduledOn, doneOn } from '../src/planning.js';
+
+test('finish dates show the day, month and year',()=>{
+  assert.equal(fullDateLabel('2027-02-05'),'5 February 2027');
+  assert.equal(fullDateLabel(''),'');
+});
 
 test('calendar dates remain stable across month and DST boundaries',()=>{
   assert.equal(shiftDate('2026-03-08',1),'2026-03-09');

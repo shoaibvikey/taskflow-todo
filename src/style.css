@@ -248,6 +248,12 @@ a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
 .feature-grid .heat-months{margin-left:28px;gap:2px;font-size:9px}
 .feature-grid .heat-cell{border-radius:2px}
 .feature-grid .heat-legend .heat-cell{width:12px;height:12px}
+@supports (grid-template-rows:subgrid){
+  .course-grid{row-gap:0}
+  .course-grid>.course-card{display:grid;grid-template-rows:subgrid;grid-row:span 6;row-gap:0;margin-bottom:18px}
+  .course-grid>.course-card>.secondary{justify-self:start;align-self:start}
+  .course-grid>.course-card>.heatmap{margin:14px 0 0}
+}
 @media(max-width:1199px){.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:761px) and (max-width:950px){.feature-grid{grid-template-columns:1fr}}
 @media(max-width:599px){.feature-grid{grid-template-columns:1fr}}

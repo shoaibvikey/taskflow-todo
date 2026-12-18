@@ -16,6 +16,10 @@ export function dateLabel(value) {
   if (value === dateKey(-1)) return 'Yesterday';
   return new Date(value+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
 }
+export function fullDateLabel(value) {
+  if (!value) return '';
+  return new Date(value+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+}
 export function kindOf(t) { return t.kind || 'task'; }
 export function logsOf(t) { return t.activity || {}; }
 export function withLog(t, day, log) {

@@ -4,7 +4,7 @@ import { Modal } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
 import { VideoAssignmentRow } from './video-player';
-import { dateKey, heatmapWindow, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
+import { dateKey, fullDateLabel, heatmapWindow, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
 
 export function Heatmap({ task, onDay }) {
   const {days,weeks}=heatmapWindow();
@@ -138,7 +138,7 @@ export function CourseCard({task,onOpen}) {
   const s=courseStats(task);
   return <article className="feature-card course-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div></div>
     <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
-    <div className="course-stats"><strong>{s.percent}% complete</strong><span>Finish {s.end}</span></div>
+    <div className="course-stats"><strong>{s.percent}% complete</strong><span>Finish {fullDateLabel(s.end)}</span></div>
     <p className="muted"><Target size={15}/> {task.course?.pace==='hours'?formatDuration(s.target)+'/day':Math.ceil(s.items.length/s.days)+' videos/day'}</p>
     <button className="secondary" onClick={()=>onOpen(task)}>View challenge <Play size={15}/></button>
     <Heatmap task={task}/>
