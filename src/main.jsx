@@ -307,7 +307,6 @@ function App() {
           </div>
         </section>
         </>}
-        <div className="content-footer"><span><span className="status-dot"/> {user ? 'Connected to Supabase' : 'Local workspace'}</span><span>Taskflow workspace</span></div>
       </div>
     </main>
     {modal?.type === 'task' && <TaskForm key={modal.task.id || 'new'} task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
