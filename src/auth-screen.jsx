@@ -55,7 +55,7 @@ export function AuthScreen({supabase}) {
         <div className="auth-feature-list" aria-hidden="true">
           <div><span><ListTodo size={20}/></span> Tasks and projects <Check size={17}/></div>
           <div><span><Repeat2 size={20}/></span> Daily habits <Check size={17}/></div>
-          <div><span><BookOpen size={20}/></span> Course challenges <Check size={17}/></div>
+          <div><span><BookOpen size={20}/></span> Course <Check size={17}/></div>
         </div>
       </div>
       <div className="auth-story-footer"><Bell size={15}/> Your plans, all in one place.</div>

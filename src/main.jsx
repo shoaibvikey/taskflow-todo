@@ -17,7 +17,7 @@ const uid = () => crypto.randomUUID();
 const navItems = [
   { id: 'all', label: 'All tasks', icon: LayoutGrid },
   { id: 'habits', label: 'Habits', icon: Repeat2 },
-  { id: 'courses', label: 'Course challenges', icon: Play },
+  { id: 'courses', label: 'Course', icon: Play },
   { id: 'reminders', label: 'Reminders', icon: Bell },
 ];
 const blankTask = () => ({ kind: 'task', activity: {}, reminder_time: null, reminder_lead: 0, title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });
@@ -272,16 +272,16 @@ function App() {
       </div>
     </aside>
     <main className="main-area">
-      <header className="topbar workspace-topbar">
+      <header className={'topbar workspace-topbar' + (['all','habits'].includes(view)?' compact-topbar':'')}>
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
-        <div className="workspace-header-title"><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1></div>
+        {['all','habits'].includes(view)?<h1 className="sr-only">{title}</h1>:<div className="workspace-header-title"><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1></div>}
         <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
-        {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New challenge</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}
+        {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New course</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}
       </header>
       <div className="content workspace-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'habit',task:t})} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
-        {view==='courses' && <div className="feature-stack feature-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} onOpen={openTask}/>):<div className="feature-card empty"><Play size={28}/><strong>No course challenges yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
+        {view==='courses' && <div className="feature-stack feature-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} onOpen={openTask}/>):<div className="feature-card empty"><Play size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
         {!featureView && <>
         <ProgressCard tasks={data.tasks}/>
