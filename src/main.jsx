@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Clock3, LayoutGrid, LogIn, LogOut, Menu, MoreHorizontal, Plus, Search, Trash2, X, Pencil, ListTodo, PanelLeftClose, UserRound } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Clock3, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Search, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote } from './data';
 import { Modal } from './ui';
+import { Brand } from './brand';
+import { AuthScreen } from './auth-screen';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
 import { kindOf, doneOn, scheduledOn, withLog, logsOf, courseStats, dueVideoAssignments, assignmentDone, assignmentKey, toggleAssignment } from './planning';
 import { VideoAssignmentRow, VideoWatchModal } from './video-player';
@@ -22,10 +24,6 @@ const navItems = [
   { id: 'reminders', label: 'Reminders', icon: Bell },
 ];
 const blankTask = () => ({ kind: 'task', activity: {}, reminder_time: null, reminder_lead: 0, title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });
-
-function Brand() {
-  return <div className="brand"><span className="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 16.5l5.4 5.2L24 10.5" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M8 9h8" stroke="white" strokeOpacity=".65" strokeWidth="2.5" strokeLinecap="round"/></svg></span><span>Taskflow<span className="brand-period">.</span></span></div>;
-}
 
 function todayEntries(tasks) {
   return tasks.flatMap(task=>kindOf(task)==='course'
@@ -86,44 +84,10 @@ function ProjectForm({ onSave, onClose, busy }) {
   </Modal>;
 }
 
-function AuthForm({ onClose, notify }) {
-  const [mode, setMode] = useState('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function submit(e) {
-    e.preventDefault(); setBusy(true);
-    try {
-      const result = mode === 'signin'
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
-      if (result.error) throw result.error;
-      if (mode === 'signup' && !result.data.session) notify('Check your email to confirm your account.');
-      onClose();
-    } catch (error) { notify(error.message || 'Could not sign in.'); } finally { setBusy(false); }
-  }
-  async function signInWithGithub() {
-    setBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'github',
-      options: { redirectTo: window.location.origin + window.location.pathname },
-    });
-    if (error) { notify(error.message); setBusy(false); }
-  }
-  return <Modal title={supabase ? (mode === 'signin' ? 'Sign in' : 'Create account') : 'Connect Supabase'} subtitle={supabase ? 'Sync your tasks across devices.' : 'Your tasks are currently saved in this browser.'} onClose={onClose}>
-    {supabase ? <form onSubmit={submit}>
-      {import.meta.env.VITE_GITHUB_AUTH_ENABLED === 'true' && <><button type="button" className="secondary github-button" disabled={busy} onClick={signInWithGithub}>Continue with GitHub</button><div className="auth-divider">or use email</div></>}
-      <label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@example.com"/></label>
-      <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} placeholder="At least 6 characters"/></label>
-      <div className="modal-actions"><button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button></div>
-      <button type="button" className="text-button auth-switch" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}>{mode === 'signin' ? 'Create an account instead' : 'Already have an account? Sign in'}</button>
-    </form> : <div className="setup-note"><p>Add your Supabase URL and publishable key to <code>.env.local</code>, then run the SQL in <code>supabase/schema.sql</code>.</p><p>See the README for deployment instructions.</p><div className="modal-actions"><button className="primary" onClick={onClose}>Got it</button></div></div>}
-  </Modal>;
-}
-
 function App() {
   const [data, setData] = useState(readLocal);
   const [user, setUser] = useState(null);
+  const [authResolved, setAuthResolved] = useState(!supabase);
   const [ready, setReady] = useState(!supabase);
   const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState('all');
@@ -154,6 +118,7 @@ function App() {
     let alive = true;
     let generation = 0;
     async function applySession(session) {
+      setAuthResolved(true);
       const next = session?.user || null;
       if (activeUser.current === (next?.id || null)) return;
       const current = ++generation;
@@ -167,7 +132,7 @@ function App() {
         if (alive && current === generation) { setData({ tasks: [], projects: [] }); setLoadError(true); }
       }
     }
-    supabase.auth.getSession().then(({ data: sessionData, error }) => { if (!alive) return; if (error) notify(error.message); applySession(sessionData.session); });
+    supabase.auth.getSession().then(({ data: sessionData, error }) => { if (!alive) return; if (error) notify(error.message); applySession(sessionData.session); }).catch(() => { if (alive) applySession(null); });
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => { setTimeout(() => { if (alive) applySession(session); }, 0); });
     return () => { alive = false; subscription.subscription.unsubscribe(); };
   }, []);
@@ -284,6 +249,8 @@ function App() {
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind && t.title.toLowerCase().includes(search.toLowerCase().trim()));
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  if (!authResolved || (user && !ready && !loadError)) return <div className="auth-loading"><Brand/><p>Loading your workspace…</p></div>;
+  if (!user) return <AuthScreen supabase={supabase}/>;
   return <div className="app-shell">
     {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}/>}
     <aside className={'sidebar' + (drawer ? ' sidebar-open' : '')}>
@@ -295,9 +262,9 @@ function App() {
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <button key={p.id} className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button>)}</nav>
       </div>
       <div className="sidebar-footer">
-        <div className="account-avatar">{user ? (user.email?.[0] || 'U').toUpperCase() : <UserRound size={19}/>}</div>
-        <div className="account-info"><strong>{user ? 'Your account' : 'Local workspace'}</strong><span>{user ? user.email : 'Saved on this device'}</span></div>
-        <button className="icon-button account-action" aria-label={user ? 'Sign out' : 'Sign in'} title={user ? 'Sign out' : 'Sign in'} onClick={() => user ? signOut() : setModal({ type: 'auth' })}>{user ? <LogOut size={19}/> : <LogIn size={19}/>}</button>
+        <div className="account-avatar">{(user.email?.[0] || 'U').toUpperCase()}</div>
+        <div className="account-info"><strong>Your account</strong><span>{user.email}</span></div>
+        <button className="icon-button account-action" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={19}/></button>
       </div>
     </aside>
     <main className="main-area">
@@ -350,10 +317,8 @@ function App() {
     {modal?.type==='day' && modalTask && <DayForm key={modal.day} task={modalTask} day={modal.day} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}
     {modal?.type === 'project' && <ProjectForm onSave={addProject} onClose={closeModal} busy={busy}/>}
-    {modal?.type === 'auth' && <AuthForm onClose={closeModal} notify={notify}/>}
     {modal?.type === 'delete' && <Modal title="Delete task?" subtitle="This will permanently remove the task." onClose={closeModal}><p className="delete-name">{modal.task.title}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete task</button></div></Modal>}
     {toast && <div className="toast" role="status">{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16}/></button></div>}
-    { !user && supabase && ready && <button className="sync-prompt" onClick={() => setModal({ type: 'auth' })}><LogIn size={16}/> Sign in to sync</button> }
   </div>;
 }
 

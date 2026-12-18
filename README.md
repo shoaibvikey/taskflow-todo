@@ -1,6 +1,6 @@
 # Taskflow
 
-A React task workspace for daily habits, YouTube course challenges, and reminders. The web app runs on GitHub Pages and uses Supabase Auth and Postgres when configured. Without Supabase it saves data only in the current browser.
+A React task workspace for daily habits, YouTube course challenges, and reminders. The web app runs on GitHub Pages and requires Supabase Auth and Postgres for sign-in and workspace access.
 
 ## Features
 
@@ -35,7 +35,13 @@ Only publishable/anon and VAPID **public** keys belong in the web build. Never p
 1. Create or select a Supabase project. In SQL Editor, run `supabase/schema.sql`, then `supabase/features.sql`. Both can be rerun on an existing Taskflow project.
 2. In Authentication settings, enable email sign-in and add your app URL to the redirect allowlist. For this deployment use `https://shoaibvikey.github.io/taskflow-todo/`. Add your local development URL if needed.
 3. Copy the project URL and publishable/anon key into your local environment. For GitHub Pages add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as repository **Actions variables**, then rerun the Pages workflow.
-4. Sign in through the sidebar. Local browser tasks and signed-in account tasks are separate workspaces. Review your local tasks before switching accounts.
+4. Sign in on the Taskflow welcome screen. Previously saved local browser tasks remain in browser storage and are separate from signed-in account tasks.
+
+### Branded confirmation email
+
+The HTML template is in `supabase/templates/confirm-signup.html`. In the hosted Supabase dashboard, configure a custom SMTP sender, then open **Authentication → Emails → Confirm sign up** and set the subject to **Confirm your Taskflow account**. Paste the template as HTML. Set the sender name to **Taskflow** in the SMTP configuration.
+
+New Free plan projects using Supabase's built-in email service cannot edit hosted templates. Custom SMTP, a Send Email hook, or a paid plan is required. The template includes a remotely hosted Taskflow logo, so some email clients may hide it until images are enabled.
 
 ### Automatic YouTube import
 
