@@ -1,13 +1,14 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 export function Modal({ title, subtitle, onClose, children, wide=false }) {
   const box = useRef(null);
+  const id=useId();
   useEffect(() => {
     const previous = document.activeElement;
     const el = box.current;
-    const first = el?.querySelector('input, textarea, select, button');
-    first?.focus();
+    const first = el?.querySelector('input:not(:disabled), textarea:not(:disabled), select:not(:disabled)') || el?.querySelector('button');
+    first?.focus({preventScroll:true});
     const handler = e => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'Tab' && el) {
@@ -21,9 +22,13 @@ export function Modal({ title, subtitle, onClose, children, wide=false }) {
     return () => { document.removeEventListener('keydown', handler); previous?.focus(); };
   }, [onClose]);
   return <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className={'modal'+(wide?' modal-wide':'')} role="dialog" aria-modal="true" aria-label={title} ref={box}>
-      <div className="modal-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={19}/></button></div>
+    <section className={'modal'+(wide?' modal-wide':'')} role="dialog" aria-modal="true" aria-labelledby={id+'-title'} aria-describedby={subtitle?id+'-description':undefined} ref={box}>
+      <div className="modal-heading"><div><h2 id={id+'-title'}>{title}</h2>{subtitle && <p id={id+'-description'}>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={19}/></button></div>
       {children}
     </section>
   </div>;
+}
+
+export function FormSection({title,description,children}) {
+  return <section className="form-section"><div className="form-section-heading"><h3>{title}</h3>{description&&<p>{description}</p>}</div>{children}</section>;
 }

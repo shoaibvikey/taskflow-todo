@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
-import { Modal } from './ui';
+import { Modal, FormSection } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
 import { VideoAssignmentRow } from './video-player';
@@ -50,13 +50,17 @@ export function Heatmap({ task, onDay }) {
 export function HabitForm({task, projects, onSave, onClose, busy}) {
   const [f,setF]=useState(task || {title:'',kind:'habit',habit_mode:'build',project_id:projects[0]?.id||'',priority:'Medium',due_date:dateKey(),notes:'',completed:false,activity:{},reminder_time:'',reminder_lead:0});
   const change=e=>setF(v=>({...v,[e.target.name]:e.target.value}));
-  return <Modal title={task?'Edit habit':'Create daily habit'} subtitle="Track a habit you want to build or quit." onClose={onClose}>
+  return <Modal title={task?'Edit habit':'New habit'} subtitle="Choose a daily habit to build or quit." onClose={onClose}>
     <form onSubmit={e=>{e.preventDefault();if(f.title.trim())onSave({...f,title:f.title.trim(),project_id:f.project_id||null,reminder_time:f.reminder_time||null,reminder_lead:0});}}>
+      <FormSection title="Habit details">
       <label>Habit name<input name="title" value={f.title} onChange={change} required maxLength={200} placeholder="e.g. Avoid cigarettes"/></label>
       <div className="form-grid"><label>Habit type<select name="habit_mode" value={f.habit_mode} onChange={change}><option value="build">Build a habit</option><option value="quit">Quit a habit</option></select></label>
       <label>Project<select name="project_id" value={f.project_id||''} onChange={change}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
+      </FormSection>
+      <FormSection title="Daily schedule" description="Choose when to start and when to be reminded.">
       <div className="form-grid"><label>Start date<input type="date" name="due_date" value={f.due_date||''} onChange={change} required/></label>
       <label>Daily reminder <span className="optional">optional</span><input type="time" name="reminder_time" value={f.reminder_time||''} onChange={change}/></label></div>
+      </FormSection>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{task?'Save habit':'Create habit'}</button></div>
     </form>
   </Modal>;
@@ -117,19 +121,23 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
       onSave({title:title.trim(),kind:'course',course,project_id:project||null,priority:'Medium',due_date:start,completed:false,activity:{},notes:'',reminder_time:time||null,reminder_lead:0});
     } catch(e){setError(e.message);}
   }
-  return <Modal title="New course challenge" subtitle="Turn a YouTube course into a daily plan." onClose={onClose}>
+  return <Modal title="New course" subtitle="Create a daily learning plan from a YouTube course." onClose={onClose}>
     <form onSubmit={submit}>
+      <FormSection title="Course source" description="Import a video or playlist, or enter totals manually.">
       <label>YouTube video or playlist URL<input type="url" value={url} onChange={e=>{setUrl(e.target.value);setItems(null);}} required placeholder="https://youtube.com/playlist?list=…"/></label>
       <div className="import-actions"><button type="button" className="secondary" disabled={loading||!url} onClick={fetchCourse}>{loading?'Importing…':'Import from YouTube'}</button><button type="button" className="text-button" onClick={()=>{setManual(!manual);setItems(null);setError('');}}>{manual?'Use automatic import':'Enter totals manually'}</button></div>
       {items&&<p className="muted">{items.length} videos · {formatDuration(items.reduce((n,i)=>n+i.seconds,0))}</p>}
       {(manual||items)&&<label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label>}
       {manual&&<><div className="form-grid"><label>Video count<input type="number" min="1" max="1000" value={count} onChange={e=>setCount(e.target.value)} required/></label><label>Total hours<input type="number" min=".01" max="100000" step="any" value={hours} onChange={e=>setHours(e.target.value)} required/></label></div><p className="muted">Manual totals estimate equal video lengths.</p></>}
+      </FormSection>
+      <FormSection title="Learning schedule">
       <div className="form-grid"><label>Plan by<select value={pace} onChange={e=>{setPace(e.target.value);setTarget(e.target.value==='days'?50:e.target.value==='hours'?1:2);}}><option value="days">Finish in days</option><option value="videos">Videos per day</option><option value="hours">Hours per day</option></select></label>
       <label>{pace==='days'?'Number of days':pace==='videos'?'Daily videos':'Daily hours'}<input type="number" min={pace==='hours'?'.01':'1'} max={pace==='days'?'3650':pace==='videos'?'1000':'24'} step={pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label></div>
-      <div className="form-grid"><label>Start date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label><label>Daily reminder<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div>
+      <div className="form-grid"><label>Start date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label><label>Daily reminder <span className="optional">optional</span><input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div>
       <label>Project<select value={project} onChange={e=>setProject(e.target.value)}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      </FormSection>
       {error&&<p className="form-error" role="alert">{error}</p>}
-      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy||loading}>Create challenge</button></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy||loading}>Create course</button></div>
     </form>
   </Modal>;
 }
@@ -183,8 +191,10 @@ export function PlanForm({task,onSave,onClose,busy}) {
   const [title,setTitle]=useState(task.title);
   return <Modal title="Edit course" subtitle="Update the course name or pace while keeping your activity." onClose={onClose}>
     <form onSubmit={e=>{e.preventDefault();const n=Number(target);if(n>0&&title.trim())onSave({...task,title:title.trim(),course:{...task.course,target:n}});}}>
+      <FormSection title="Course details">
       <label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={200} required/></label>
       <label>{task.course.pace==='days'?'Number of days':task.course.pace==='videos'?'Videos per day':'Hours per day'}<input type="number" min={task.course.pace==='hours'?'.01':'1'} max={task.course.pace==='days'?'3650':task.course.pace==='videos'?'1000':'24'} step={task.course.pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label>
+      </FormSection>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save changes</button></div>
     </form>
   </Modal>;

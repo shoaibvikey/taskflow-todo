@@ -143,9 +143,11 @@ h1{font-size:clamp(34px,3.3vw,48px);letter-spacing:-2.1px;line-height:1.09;font-
 .secondary{background:white;border:1px solid #dedeea;color:#4b4d64;box-shadow:none}
 .secondary:hover{background:#f4f2fc}
 .overlay{position:fixed;inset:0;background:#201c3e66;z-index:20;display:grid;place-items:center;padding:18px;backdrop-filter:blur(2px)}
-.modal{background:white;border-radius:17px;width:min(100%,470px);max-height:calc(100vh - 36px);overflow:auto;padding:25px;box-shadow:0 20px 60px #1d173a38}
-.modal-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:20px}
-.modal-heading h2{font-size:25px;letter-spacing:-.8px}
+.modal{background:white;border:1px solid #e6e3f2;border-radius:18px;width:min(100%,540px);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow:auto;padding:26px 28px;box-shadow:0 20px 60px #1d173a38}
+.modal-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:20px;padding-bottom:17px;border-bottom:1px solid var(--line)}
+.modal-heading h2{font-size:25px;letter-spacing:-.8px;line-height:1.2;overflow-wrap:anywhere}
+.modal-heading>.icon-button{background:#f5f3fb;flex:none}
+.modal-heading>.icon-button:hover{background:#ebe7ff;color:var(--purple-dark)}
 .modal-heading p,.setup-note p{color:var(--muted);font-size:15px;line-height:1.5;margin-top:4px}
 form label,fieldset{display:block;font-size:14px;font-weight:650;color:#393b52;margin-bottom:15px}
 form input,form select,form textarea{display:block;width:100%;border:1px solid #dcddea;background:white;border-radius:8px;padding:10px 11px;margin-top:6px;color:var(--ink);font-size:15px;font-weight:400}
@@ -157,6 +159,30 @@ fieldset{border:0;padding:0}
 .color-option{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:white}
 .color-option.selected{outline:2px solid var(--tag-dot);outline-offset:3px}
 .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+.form-section{min-width:0}
+.form-section+.form-section{border-top:1px solid var(--line);padding-top:17px;margin-top:19px}
+.form-section-heading{margin-bottom:13px}
+.form-section-heading h3{font-size:15px;line-height:1.35;font-weight:700;letter-spacing:-.2px;color:var(--ink)}
+.form-section-heading p{font-size:13px;line-height:1.45;color:var(--muted);margin-top:3px}
+.modal form label,.modal form legend{font-size:13px;font-weight:650;color:#41445c}
+.modal form input,.modal form select,.modal form textarea{min-height:42px;border-radius:9px;border-color:#d9dbea;background:#fcfbff;padding:10px 12px;transition:border-color .15s,background .15s}
+.modal form input:hover,.modal form select:hover,.modal form textarea:hover{border-color:#bcb4df}
+.modal form input:focus,.modal form select:focus,.modal form textarea:focus{border-color:var(--purple);background:white}
+.modal form input::placeholder,.modal form textarea::placeholder{color:#85879b}
+.modal form textarea{min-height:76px}
+.modal form .form-grid>label{min-width:0;margin-bottom:0}
+.modal form .form-grid{margin-bottom:15px}
+.modal form .form-section>label:last-child,.modal form .form-section>.form-grid:last-child,.modal form .form-section>fieldset:last-child{margin-bottom:0}
+.modal form .modal-actions{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+.modal form .optional{margin-left:3px;color:var(--muted);font-weight:500}
+.modal .import-actions{gap:10px;margin-bottom:15px;flex-wrap:wrap}
+.modal .form-error{background:#fff1f3;border:1px solid #f4d3dc;padding:10px 12px;border-radius:9px;margin-top:14px}
+@media(max-width:480px){
+  .modal{padding:20px 18px;border-radius:15px}
+  .modal-heading{margin-bottom:16px;padding-bottom:13px}
+  .modal form .form-grid{grid-template-columns:1fr;gap:12px}
+  .modal form .modal-actions>*{flex:1}
+}
 .danger{background:#b93652;color:white}
 .danger:hover{background:#9b2841}
 .delete-name{font-weight:650}

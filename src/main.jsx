@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownUp, CalendarDays, Check, CheckCircle2, AlertCircle, Info, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
-import { Modal } from './ui';
+import { Modal, FormSection } from './ui';
 import { Brand } from './brand';
 import { AuthScreen } from './auth-screen';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
@@ -55,15 +55,19 @@ function ProgressCard({ tasks }) {
 function TaskForm({ task, projects, onSave, onClose, busy }) {
   const [form, setForm] = useState(task);
   const change = e => setForm(v => ({ ...v, [e.target.name]: e.target.value }));
-  return <Modal title={task.id ? 'Edit task' : 'Add a task'} subtitle="Set the details, due date, and optional reminder." onClose={onClose}>
+  return <Modal title={task.id ? 'Edit task' : 'New task'} subtitle="Organize your task and set its schedule." onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), project_id: form.project_id || null, due_date: form.due_date || null, reminder_time: form.reminder_time || null, reminder_lead: Number(form.reminder_lead)||0 }); }}>
-      <label>Task name<input name="title" value={form.title} onChange={change} placeholder="What needs to get done?" maxLength={200} required autoFocus/></label>
+      <FormSection title="Task details">
+      <label>Task name<input name="title" value={form.title} onChange={change} placeholder="e.g. Review project proposal" maxLength={200} required autoFocus/></label>
       <div className="form-grid"><label>Project<select name="project_id" value={form.project_id || ''} onChange={change}><option value="">No project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label>Priority<select name="priority" value={form.priority} onChange={change}>{['Low','Medium','High'].map(p => <option key={p}>{p}</option>)}</select></label></div>
+      <label>Notes <span className="optional">optional</span><textarea name="notes" value={form.notes || ''} onChange={change} rows="3" placeholder="Add context or next steps"/></label>
+      </FormSection>
+      <FormSection title="Schedule" description="Set a due date and an optional reminder.">
       <label>Due date<input type="date" name="due_date" value={form.due_date || ''} onChange={change}/></label>
       <div className="form-grid"><label>Reminder time <span className="optional">optional</span><input type="time" name="reminder_time" value={form.reminder_time||''} onChange={change}/></label>
       <label>Remind before<select name="reminder_lead" value={form.reminder_lead||0} onChange={change}><option value="0">At time</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label></div>
-      <label>Notes <span className="optional">optional</span><textarea name="notes" value={form.notes || ''} onChange={change} rows="3" placeholder="Add a note"/></label>
+      </FormSection>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : task.id ? 'Save changes' : 'Add task'}</button></div>
     </form>
   </Modal>;
@@ -74,8 +78,10 @@ function ProjectForm({ onSave, onClose, busy }) {
   const [color, setColor] = useState('violet');
   return <Modal title="Add project" subtitle="Group related tasks together." onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); if (name.trim()) onSave({ id: uid(), name: name.trim(), color }); }}>
+      <FormSection title="Project details">
       <label>Project name<input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Home projects" maxLength={80} required autoFocus/></label>
       <fieldset><legend>Color</legend><div className="color-options">{colors.map(c => <button type="button" key={c} className={'color-option ' + c + (color === c ? ' selected' : '')} onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c}>{color === c && <Check size={16}/>}</button>)}</div></fieldset>
+      </FormSection>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Add project'}</button></div>
     </form>
   </Modal>;
