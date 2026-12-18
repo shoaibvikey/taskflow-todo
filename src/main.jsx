@@ -284,7 +284,7 @@ function App() {
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
         <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
         {view!=='reminders'&&<button className="secondary header-action edit-mode-button" aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={17}/>:<Pencil size={17}/>} {editMode?'Done':'Edit'}</button>}
-        {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New course</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> New habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> New task</button>}
+        {view==='courses'?<button className="primary add-task header-action" aria-label="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New</button>:view==='habits'?<button className="primary add-task header-action" aria-label="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> New</button>:view!=='reminders'&&<button className="primary add-task header-action" aria-label="New task" onClick={newTask} disabled={!ready}><Plus size={19}/> New</button>}
       </header>
       <div className="content workspace-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
