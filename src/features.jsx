@@ -130,7 +130,7 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
 
 export function CourseCard({task,onOpen}) {
   const s=courseStats(task);
-  return <article className="feature-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div></div>
+  return <article className="feature-card course-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div></div>
     <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
     <div className="course-stats"><strong>{s.percent}% complete</strong><span>Finish {s.end}</span></div>
     <p className="muted"><Target size={15}/> {task.course?.pace==='hours'?formatDuration(s.target)+'/day':Math.ceil(s.items.length/s.days)+' videos/day'}</p>
