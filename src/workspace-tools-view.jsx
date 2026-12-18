@@ -9,15 +9,6 @@ export const toolItems = [
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
 ];
 
-export function ToolsNavigation({ view, navigate }) {
-  return <aside className="tools-rail">
-    <div className="tools-rail-label">Workspace tools</div>
-    <nav aria-label="Workspace tools">{toolItems.map(({ id, label, icon: Icon }) =>
-      <button key={id} className={'tool-nav-item' + (view === id ? ' active' : '')} aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}>
-        <Icon size={19} strokeWidth={1.9}/><span>{label}</span>
-      </button>)}</nav>
-  </aside>;
-}
 function formatTimer(ms) {
   const seconds = Math.ceil(ms / 1000);
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');

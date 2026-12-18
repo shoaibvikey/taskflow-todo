@@ -93,7 +93,7 @@ The APK is at `app/build/outputs/apk/debug/app-debug.apk`. For ongoing distribut
 
 Apply `supabase/workspace-tools.sql` in the Supabase SQL Editor after the existing schema and feature migrations. It creates account-scoped focus history and scheduling preferences with row-level security.
 
-The right-side workspace navigation provides a task-linked Pomodoro timer, smart scheduling and weekly analytics. Automatic scheduling moves unfinished regular tasks with past due dates to today when the workspace is open or next opened. Habits and courses retain their schedules. Focus timer state and duration preferences are stored on the current device. Completed sessions and the automatic scheduling preference sync through Supabase when the migration is applied. Without it, history and preferences remain on the device.
+The left-side Workspace navigation provides a task-linked Pomodoro timer, smart scheduling and weekly analytics. Automatic scheduling moves unfinished regular tasks with past due dates to today when the workspace is open or next opened. Habits and courses retain their schedules. Focus timer state and duration preferences are stored on the current device. Completed sessions and the automatic scheduling preference sync through Supabase when the migration is applied. Without it, history and preferences remain on the device.
 
 ## Deployment
 

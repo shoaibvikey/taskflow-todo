@@ -13,7 +13,7 @@ import { ReminderPage } from './reminder-page';
 import { Repeat2, Play, Bell, History } from 'lucide-react';
 import { useWorkspaceTools } from './use-workspace-tools';
 import { useSmartScheduling } from './use-smart-scheduling';
-import { toolItems, ToolsNavigation, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
+import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
 import './style.css';
 import './workspace-tools.css';
 
@@ -281,7 +281,7 @@ function App() {
       <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
       <div className="sidebar-scroll">
         <div className="side-label">WORKSPACE</div>
-        <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span></button>)}</nav>
+        <nav aria-label="Workspace navigation" className="nav-list">{[...navItems, ...toolItems].map(({ id, label, icon: Icon }) => <button key={id} aria-current={view === id ? 'page' : undefined} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span></button>)}</nav>
         <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-remove icon-button" aria-label={'Remove project ' + p.name} title={'Remove ' + p.name} onClick={() => setModal({ type: 'remove-project', project: p })}><Trash2 size={16}/></button></div>)}</nav>
       </div>
@@ -299,7 +299,6 @@ function App() {
         {view!=='reminders'&&!toolView&&<button className="secondary header-action edit-mode-button" aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={17}/>:<Pencil size={17}/>} {editMode?'Done':'Edit'}</button>}
         {view==='courses'?<button className="primary add-task header-action" aria-label="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New</button>:view==='habits'?<button className="primary add-task header-action" aria-label="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> New</button>:view!=='reminders'&&!toolView&&<button className="primary add-task header-action" aria-label="New task" onClick={newTask} disabled={!ready}><Plus size={19}/> New</button>}
       </header>
-      <div className="workspace-body">
       <div className="content workspace-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
@@ -335,8 +334,6 @@ function App() {
           </div>
         </section>
         </>}
-      </div>
-      <ToolsNavigation view={view} navigate={navigate}/>
       </div>
     </main>
     {modal?.type === 'task' && <TaskForm key={modal.task.id || 'new'} task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
