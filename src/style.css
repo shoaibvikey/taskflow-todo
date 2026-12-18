@@ -184,11 +184,12 @@ fieldset{border:0;padding:0}
 .heatmap{margin:14px 0;min-width:0}
 .heat-scroll{overflow-x:auto;padding-bottom:3px}
 .heat-inner{min-width:315px;max-width:690px}
-.heat-months{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:0 0 5px 34px;font-size:10px;color:var(--muted)}
+.heat-months{display:grid;grid-template-columns:repeat(var(--heat-weeks),minmax(0,1fr));gap:4px;margin:0 0 5px 34px;font-size:10px;color:var(--muted)}
 .heat-body{display:flex;gap:6px}
 .heat-weekdays{display:grid;grid-template-rows:repeat(7,1fr);width:28px;flex:none;font-size:10px;color:var(--muted);line-height:1}
 .heat-weekdays span:nth-child(1){grid-row:1}.heat-weekdays span:nth-child(2){grid-row:3}.heat-weekdays span:nth-child(3){grid-row:5}
-.heat-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(16,1fr);grid-auto-flow:column;gap:4px;flex:1}
+.heat-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(var(--heat-weeks),minmax(0,1fr));grid-auto-flow:column;gap:4px;flex:1;min-width:0}
+.heat-empty{aspect-ratio:1;visibility:hidden}
 .heat-cell{display:block;border:0;border-radius:3px;background:#ebebf3;aspect-ratio:1;min-width:0;padding:0}
 button.heat-cell:hover{outline:2px solid #8b7bea;outline-offset:1px}
 .level-0{background:#ebebf3}.level-1{background:#d7ceff}.level-2{background:#b2a1f8}.level-3{background:#8b76eb}.level-4{background:#6551cf}.level--1{background:#ed9a9d}.future{opacity:.4}

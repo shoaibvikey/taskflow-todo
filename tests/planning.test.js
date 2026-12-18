@@ -1,13 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateKey, shiftDate, dayDiff, heatDays, withLog, streak, parseYoutubeUrl, manualItems, courseStats, planForDay, scheduledOn, doneOn } from '../src/planning.js';
+import { dateKey, shiftDate, dayDiff, heatmapWindow, withLog, streak, parseYoutubeUrl, manualItems, courseStats, planForDay, scheduledOn, doneOn } from '../src/planning.js';
 
 test('calendar dates remain stable across month and DST boundaries',()=>{
   assert.equal(shiftDate('2026-03-08',1),'2026-03-09');
   assert.equal(dayDiff('2026-04-01','2026-03-30'),2);
-  const days=heatDays(16,'2026-12-18');
-  assert.equal(days.length,112);
-  assert.equal(new Date(days[0]+'T12:00:00Z').getUTCDay(),1);
+});
+test('heatmap shows only the last three calendar months, aligned to weeks',()=>{
+  const {start,end,weeks,days}=heatmapWindow('2026-12-19');
+  assert.equal(start,'2026-09-19');
+  assert.equal(end,'2026-12-19');
+  assert.equal(days.length,weeks*7);
+  assert.equal(days.find(Boolean),start);
+  assert.equal(days.filter(Boolean).at(-1),end);
+  assert.ok(days.filter(Boolean).every(day=>day>=start&&day<=end));
+  assert.equal(days.indexOf(start),5);
+  assert.equal(heatmapWindow('2024-05-31').start,'2024-02-29');
+  assert.equal(heatmapWindow('2026-05-31').start,'2026-02-28');
 });
 test('habit history supports successes, slips and undo',()=>{
   let t={kind:'habit',due_date:dateKey(-5),activity:{}};

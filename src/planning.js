@@ -54,10 +54,22 @@ export function scheduledOn(t, day = dateKey()) {
   if (kindOf(t)==='course') return (!t.due_date || t.due_date <= day) && !courseStats(t).done;
   return t.due_date === day;
 }
-export function heatDays(weeks=16, end=dateKey()) {
-  const weekday = (new Date(end+'T12:00:00Z').getUTCDay()+6)%7;
-  const first = shiftDate(end,-weekday-7*(weeks-1));
-  return Array.from({length:weeks*7},(_,i)=>shiftDate(first,i));
+export function heatmapWindow(end=dateKey()) {
+  const date = new Date(end+'T12:00:00Z');
+  const day = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth()-3);
+  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth()+1, 0)).getUTCDate();
+  date.setUTCDate(Math.min(day, lastDay));
+  const start = date.toISOString().slice(0,10);
+  const weekday = (date.getUTCDay()+6)%7;
+  const first = shiftDate(start,-weekday);
+  const weeks = Math.ceil((dayDiff(end,first)+1)/7);
+  const days = Array.from({length:weeks*7},(_,i)=>{
+    const day = shiftDate(first,i);
+    return day < start || day > end ? null : day;
+  });
+  return {start,end,weeks,days};
 }
 export function streak(t, day=dateKey()) {
   let cursor = logsOf(t)[day]?.status === 'success' ? day : shiftDate(day,-1);

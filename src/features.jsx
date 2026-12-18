@@ -4,10 +4,10 @@ import { Modal } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
 import { VideoAssignmentRow } from './video-player';
-import { dateKey, shiftDate, dayDiff, heatDays, kindOf, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
+import { dateKey, heatmapWindow, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
 
 export function Heatmap({ task, onDay }) {
-  const days=heatDays(16);
+  const {days,weeks}=heatmapWindow();
   const logs=logsOf(task);
   const start=task.kind==='course' ? task.course?.start_date : task.due_date;
   const stats=task.kind==='course'?courseStats(task):null;
@@ -22,22 +22,28 @@ export function Heatmap({ task, onDay }) {
     }
     return log.status==='success'?4:0;
   }
-  const months=Array.from({length:16},(_,i)=>{
-    const d=days[i*7]; const prev=i?days[(i-1)*7]:'';
-    return !prev || d.slice(0,7)!==prev.slice(0,7) ? new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'}) : '';
+  let previousMonth='';
+  const months=Array.from({length:weeks},(_,i)=>{
+    const week=days.slice(i*7,i*7+7).filter(Boolean);
+    const d=(i && week.find(day=>day.endsWith('-01'))) || week[0];
+    const month=d.slice(0,7);
+    if (month===previousMonth) return '';
+    previousMonth=month;
+    return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
   });
-  return <div className="heatmap">
-    <div className="heat-scroll"><div className="heat-inner">
+  return <div className="heatmap" role="group" aria-label="Activity over the past three months">
+    <div className="heat-scroll"><div className="heat-inner" style={{'--heat-weeks':weeks}}>
       <div className="heat-months">{months.map((m,i)=><span key={i}>{m}</span>)}</div>
       <div className="heat-body"><div className="heat-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-      <div className="heat-grid">{days.map(day=>{
+      <div className="heat-grid">{days.map((day,index)=>{
+        if (!day) return <span key={'padding-'+index} className="heat-empty" aria-hidden="true"/>;
         const l=level(day), future=day>dateKey(), editable=!!onDay&&!future&&(!start||day>=start);
         const label=day+' · '+(l===-1?'Slip':l?'Activity':'No activity');
         return editable ? <button key={day} className={'heat-cell level-'+l} title={label} aria-label={label} onClick={()=>onDay(day)}/> :
           <span key={day} className={'heat-cell level-'+l+(future?' future':'')} title={label}/>;
       })}</div></div>
     </div></div>
-    <div className="heat-legend"><span>Less</span>{[0,1,2,3,4].map(n=><i key={n} className={'heat-cell level-'+n}/>)}<span>More</span>{Object.values(logs).some(l=>l.status==='slip')&&<><i className="heat-cell level--1"/><span>Slip</span></>}</div>
+    <div className="heat-legend"><span>Less</span>{[0,1,2,3,4].map(n=><i key={n} className={'heat-cell level-'+n}/>)}<span>More</span>{days.some(day=>day&&logs[day]?.status==='slip')&&<><i className="heat-cell level--1"/><span>Slip</span></>}</div>
   </div>;
 }
 
