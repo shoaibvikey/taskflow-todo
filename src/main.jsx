@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownUp, CalendarDays, Check, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CheckCircle2, AlertCircle, Info, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal } from './ui';
 import { Brand } from './brand';
@@ -55,7 +55,7 @@ function ProgressCard({ tasks }) {
 function TaskForm({ task, projects, onSave, onClose, busy }) {
   const [form, setForm] = useState(task);
   const change = e => setForm(v => ({ ...v, [e.target.name]: e.target.value }));
-  return <Modal title={task.id ? 'Edit task' : 'Add a task'} subtitle="Give your task a few details." onClose={onClose}>
+  return <Modal title={task.id ? 'Edit task' : 'Add a task'} subtitle="Set the details, due date, and optional reminder." onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), project_id: form.project_id || null, due_date: form.due_date || null, reminder_time: form.reminder_time || null, reminder_lead: Number(form.reminder_lead)||0 }); }}>
       <label>Task name<input name="title" value={form.title} onChange={change} placeholder="What needs to get done?" maxLength={200} required autoFocus/></label>
       <div className="form-grid"><label>Project<select name="project_id" value={form.project_id || ''} onChange={change}><option value="">No project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -94,10 +94,15 @@ function App() {
   const [menu, setMenu] = useState(null);
   const [drawer, setDrawer] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
   const activeUser = useRef(undefined);
-  function notify(message) { setToast(message); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 4200); }
+  function notify(message, tone='info') {
+    const notice=typeof message==='string'?{title:message,tone}:message;
+    if (!notice?.title) return;
+    setToast(notice); clearTimeout(toastTimer.current);
+    toastTimer.current=setTimeout(()=>setToast(null),notice.tone==='error'?7000:5000);
+  }
   const reminders = useReminders(data.tasks, user, notify);
   useEffect(() => {
     if (!ready) return;
@@ -179,9 +184,11 @@ function App() {
     try {
       if (user) await saveRemote('tasks', item, user.id);
       setData(d => ({ ...d, tasks: d.tasks.some(t => t.id === item.id) ? d.tasks.map(t => t.id === item.id ? item : t) : [...d.tasks, item] }));
-      if (!keepOpen) setModal(null); notify(form.id ? 'Activity saved.' : 'Task added.');
+      if (!keepOpen) setModal(null);
+      const name=kindOf(item)==='habit'?'Habit':kindOf(item)==='course'?'Course':'Task';
+      notify({tone:'success',title:form.id?(keepOpen?'Activity saved':name+' updated'):name+' created'});
       return true;
-    } catch (error) { notify(error.message || 'Could not save task.'); return false; } finally { setBusy(false); }
+    } catch (error) { notify(error.message || 'Unable to save changes. Please try again.','error'); return false; } finally { setBusy(false); }
   }
   function openTask(task) {
     const kind=kindOf(task);
@@ -212,16 +219,16 @@ function App() {
     try {
       if (user) await deleteRemote(task.id, user.id);
       setData(d => ({ ...d, tasks: d.tasks.filter(t => t.id !== task.id) }));
-      setModal(null); notify('Task deleted.');
-    } catch (error) { notify(error.message || 'Could not delete task.'); } finally { setBusy(false); }
+      setModal(null); notify({tone:'success',title:'Task deleted'});
+    } catch (error) { notify(error.message || 'Unable to delete the task. Please try again.','error'); } finally { setBusy(false); }
   }
   async function addProject(item) {
     if (busy) return;
     setBusy(true);
     try {
       if (user) await saveRemote('projects', item, user.id);
-      setData(d => ({ ...d, projects: [...d.projects, item] })); setModal(null); notify('Project added.');
-    } catch (error) { notify(error.message || 'Could not save project.'); } finally { setBusy(false); }
+      setData(d => ({ ...d, projects: [...d.projects, item] })); setModal(null); notify({tone:'success',title:'Project created'});
+    } catch (error) { notify(error.message || 'Unable to create the project. Please try again.','error'); } finally { setBusy(false); }
   }
   async function removeProject(projectToRemove) {
     if (busy) return;
@@ -234,8 +241,8 @@ function App() {
         tasks: d.tasks.map(t => t.project_id === projectToRemove.id ? { ...t, project_id: null } : t),
       }));
       if (view === 'project:' + projectToRemove.id) navigate('all');
-      setModal(null); notify('Project removed. Its tasks were kept.');
-    } catch (error) { notify(error.message || 'Could not remove project.'); } finally { setBusy(false); }
+      setModal(null); notify({tone:'success',title:'Project removed',description:'Its tasks and activity remain in your workspace.'});
+    } catch (error) { notify(error.message || 'Unable to remove the project. Please try again.','error'); } finally { setBusy(false); }
   }
   async function retryLoad() {
     if (!user) return;
@@ -246,7 +253,7 @@ function App() {
   async function signOut() {
     try { await removePush(user); } catch { /* Sign out even if push cleanup fails. */ }
     const { error } = await supabase.auth.signOut();
-    if (error) notify(error.message); else { navigate('all'); notify('Signed out.'); }
+    if (error) notify(error.message,'error'); else { navigate('all'); notify({tone:'success',title:'Signed out'}); }
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const featureView=['habits','courses','reminders'].includes(view);
@@ -319,9 +326,13 @@ function App() {
     {modal?.type==='day' && modalTask && <DayForm key={modal.day} task={modalTask} day={modal.day} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}
     {modal?.type === 'project' && <ProjectForm onSave={addProject} onClose={closeModal} busy={busy}/>}
-    {modal?.type === 'remove-project' && <Modal title="Remove project?" subtitle="The project will be removed from your sidebar. Its tasks and activity will be kept without a project." onClose={closeModal}><p className="delete-name">{modal.project.name}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeProject(modal.project)}>Remove project</button></div></Modal>}
+    {modal?.type === 'remove-project' && <Modal title="Remove project?" subtitle="This removes the project from your workspace. Its tasks and activity will remain available without a project." onClose={closeModal}><p className="delete-name">{modal.project.name}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeProject(modal.project)}>Remove project</button></div></Modal>}
     {modal?.type === 'delete' && <Modal title="Delete task?" subtitle="This will permanently remove the task." onClose={closeModal}><p className="delete-name">{modal.task.title}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete task</button></div></Modal>}
-    {toast && <div className="toast" role="status">{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16}/></button></div>}
+    {toast && <div className={'toast toast-'+toast.tone} role={toast.tone==='error'?'alert':'status'}>
+      <span className="toast-icon">{toast.tone==='success'?<CheckCircle2 size={20}/>:toast.tone==='error'?<AlertCircle size={20}/>:<Info size={20}/>}</span>
+      <div className="toast-copy"><strong>{toast.title}</strong>{toast.description&&<span>{toast.description}</span>}</div>
+      <button aria-label="Dismiss notification" onClick={()=>setToast(null)}><X size={16}/></button>
+    </div>}
   </div>;
 }
 

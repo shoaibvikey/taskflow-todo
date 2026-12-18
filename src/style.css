@@ -160,8 +160,15 @@ fieldset{border:0;padding:0}
 .text-button{color:var(--purple-dark);font-size:14px;font-weight:650;padding:6px 0}
 .auth-switch{display:block;margin:12px auto 0}
 .setup-note code{font-size:13px;background:#f1effb;padding:2px 4px;border-radius:4px;overflow-wrap:anywhere}
-.toast{position:fixed;bottom:20px;right:20px;z-index:30;background:#292443;color:white;padding:12px 14px;border-radius:10px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 20px #28234830;font-size:14px;max-width:calc(100vw - 40px)}
-.toast button{color:white;display:grid;place-items:center}
+.toast{position:fixed;bottom:20px;right:20px;z-index:30;background:#fff;color:var(--ink);padding:14px 14px 14px 16px;border:1px solid var(--line);border-radius:14px;display:flex;align-items:flex-start;gap:11px;box-shadow:0 8px 28px #28234824;font-size:14px;width:max-content;max-width:min(380px,calc(100vw - 40px))}
+.toast-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;flex:none;background:#eeebff;color:var(--purple-dark)}
+.toast-success .toast-icon{background:#e6f5ee;color:#26734e}
+.toast-error .toast-icon{background:#ffebee;color:#ad3750}
+.toast-copy{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere;align-self:center}
+.toast-copy strong{font-size:14px;font-weight:700;line-height:1.35}
+.toast-copy span{font-size:13px;color:var(--muted);line-height:1.4}
+.toast button{color:var(--muted);display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:7px;margin-left:auto}
+.toast button:hover{background:#f1effa;color:var(--purple-dark)}
 .sync-prompt{position:fixed;bottom:16px;right:16px;display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--purple-dark);font-size:13px;font-weight:650;box-shadow:0 2px 8px #2221}
 .mobile-menu,.drawer-close,.drawer-backdrop{display:none}
 @media(min-width:1450px){.content{padding-top:44px}.task-row{min-height:77px}.progress-card,.progress-art{min-height:205px}.progress-art{height:205px}}
