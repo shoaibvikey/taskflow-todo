@@ -160,7 +160,7 @@ fieldset{border:0;padding:0}
 .text-button{color:var(--purple-dark);font-size:14px;font-weight:650;padding:6px 0}
 .auth-switch{display:block;margin:12px auto 0}
 .setup-note code{font-size:13px;background:#f1effb;padding:2px 4px;border-radius:4px;overflow-wrap:anywhere}
-.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;background:#fff;color:var(--ink);padding:14px 14px 14px 16px;border:1px solid var(--line);border-radius:14px;display:flex;align-items:flex-start;gap:11px;box-shadow:0 8px 28px #28234824;font-size:14px;width:max-content;max-width:min(380px,calc(100vw - 40px))}
+.toast{position:fixed;bottom:20px;right:20px;z-index:30;background:#fff;color:var(--ink);padding:14px 14px 14px 16px;border:1px solid var(--line);border-radius:14px;display:flex;align-items:flex-start;gap:11px;box-shadow:0 8px 28px #28234824;font-size:14px;width:max-content;max-width:min(380px,calc(100vw - 40px))}
 .toast-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;flex:none;background:#eeebff;color:var(--purple-dark)}
 .toast-success .toast-icon{background:#e6f5ee;color:#26734e}
 .toast-error .toast-icon{background:#ffebee;color:#ad3750}
