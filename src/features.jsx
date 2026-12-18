@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CalendarDays, Check, CircleAlert, Clock3, ExternalLink, Flame, History, Play, Plus, Repeat2, Target, X } from 'lucide-react';
 import { Modal } from './ui';
 import { supabase } from './data';
+import { importErrorMessage } from './function-errors';
 import { dateKey, shiftDate, dayDiff, heatDays, kindOf, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, planForDay } from './planning';
 
 export function Heatmap({ task, onDay }) {
@@ -89,7 +90,7 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
       if(!supabase||!user) throw new Error('Sign in to a configured Supabase workspace to import videos automatically, or enter the totals below.');
       setLoading(true);
       const {data,error}=await supabase.functions.invoke('youtube-import',{body:{url}});
-      if(error) throw new Error('YouTube import is unavailable. Check the Supabase function setup, or enter totals manually.');
+      if(error) throw new Error(await importErrorMessage(error));
       if(!data?.items?.length) throw new Error(data?.error||'No accessible videos found.');
       setTitle(data.title); setItems(data.items); setManual(false);
     } catch(e) { setError(e.message); } finally {setLoading(false);}

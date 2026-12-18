@@ -33,8 +33,18 @@ Deno.serve(async req=>{
   async function api(resource:string,params:Record<string,string>) {
     const url=new URL('https://www.googleapis.com/youtube/v3/'+resource);
     for(const [k,v] of Object.entries({...params,key:key!}))url.searchParams.set(k,v);
-    const res=await fetch(url,{signal:AbortSignal.timeout(15000)});
-    if(!res.ok)throw new Error('YouTube API request failed. Check the API key, quota, and link visibility.');
+    let res:Response;
+    try { res=await fetch(url,{signal:AbortSignal.timeout(15000)}); }
+    catch { throw new Error('Could not reach YouTube. Please retry.'); }
+    if(!res.ok) {
+      const details=await res.json().catch(()=>null);
+      const reasons=(details?.error?.errors||[]).map((e:any)=>e.reason);
+      if(reasons.some((r:string)=>['quotaExceeded','dailyLimitExceeded','rateLimitExceeded'].includes(r)))
+        throw new Error('YouTube API quota was reached. Try again later.');
+      if(res.status===400||res.status===403)
+        throw new Error('YouTube rejected the API request. Check the API key and YouTube Data API settings.');
+      throw new Error('YouTube is unavailable. Please retry.');
+    }
     return await res.json();
   }
   try {
