@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Play, Plus, Repeat2, Target, Trash2, X } from 'lucide-react';
+import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
 import { Modal } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
@@ -62,12 +62,12 @@ export function HabitForm({task, projects, onSave, onClose, busy}) {
   </Modal>;
 }
 
-export function HabitCard({task,onUpdate,onEdit,onDelete,onDay,busy}) {
+export function HabitCard({task,onUpdate,onEdit,onDelete,onDay,busy,editMode}) {
   const log=logsOf(task)[dateKey()];
   function mark(status) { onUpdate(withLog(task,dateKey(),log?.status===status?null:{status})); }
   return <article className="feature-card">
     <div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Repeat2 size={20}/></span><div><h3>{task.title}</h3><span className="muted">{task.habit_mode==='quit'?'Quit habit':'Build habit'} · Daily</span></div></div>
-    <div className="card-tools"><button className="text-button" onClick={()=>onEdit(task)}>Edit</button><button className="icon-button card-delete" aria-label={'Delete habit: '+task.title} title="Delete habit" onClick={()=>onDelete(task)}><Trash2 size={17}/></button></div></div>
+    {editMode&&<div className="card-tools"><button className="icon-button" aria-label={'Edit habit: '+task.title} title="Edit habit" onClick={()=>onEdit(task)}><Pencil size={17}/></button><button className="icon-button card-delete" aria-label={'Delete habit: '+task.title} title="Delete habit" onClick={()=>onDelete(task)}><Trash2 size={17}/></button></div>}</div>
     <div className="streak"><Flame size={16}/>{streak(task)} day streak</div>
     <Heatmap task={task} onDay={day=>onDay(task,day)}/>
     <div className="feature-actions"><span className="muted">Today</span><button className={log?.status==='success'?'primary':'secondary'} disabled={busy||!!task.due_date&&task.due_date>dateKey()} onClick={()=>mark('success')}><Check size={16}/>{task.habit_mode==='quit'?'Stayed clear':'Done'}</button>
@@ -134,9 +134,9 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
   </Modal>;
 }
 
-export function CourseCard({task,onOpen,onDelete}) {
+export function CourseCard({task,onOpen,onEdit,onDelete,editMode}) {
   const s=courseStats(task);
-  return <article className="feature-card course-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div><button className="icon-button card-delete" aria-label={'Delete course: '+task.title} title="Delete course" onClick={()=>onDelete(task)}><Trash2 size={17}/></button></div>
+  return <article className="feature-card course-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div>{editMode&&<div className="card-tools"><button className="icon-button" aria-label={'Edit course: '+task.title} title="Edit course" onClick={()=>onEdit(task)}><Pencil size={17}/></button><button className="icon-button card-delete" aria-label={'Delete course: '+task.title} title="Delete course" onClick={()=>onDelete(task)}><Trash2 size={17}/></button></div>}</div>
     <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
     <div className="course-stats"><strong>{s.percent}% complete</strong><span>Finish {fullDateLabel(s.end)}</span></div>
     <p className="muted"><Target size={15}/> {task.course?.pace==='hours'?formatDuration(s.target)+'/day':Math.ceil(s.items.length/s.days)+' videos/day'}</p>
@@ -180,10 +180,12 @@ export function ActivityDetail({task,onClose}) {
 
 export function PlanForm({task,onSave,onClose,busy}) {
   const [target,setTarget]=useState(task.course.target);
-  return <Modal title="Edit course pace" subtitle="Adjust the remaining schedule without losing activity." onClose={onClose}>
-    <form onSubmit={e=>{e.preventDefault();const n=Number(target);if(n>0)onSave({...task,course:{...task.course,target:n}});}}>
+  const [title,setTitle]=useState(task.title);
+  return <Modal title="Edit course" subtitle="Update the course name or pace while keeping your activity." onClose={onClose}>
+    <form onSubmit={e=>{e.preventDefault();const n=Number(target);if(n>0&&title.trim())onSave({...task,title:title.trim(),course:{...task.course,target:n}});}}>
+      <label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={200} required/></label>
       <label>{task.course.pace==='days'?'Number of days':task.course.pace==='videos'?'Videos per day':'Hours per day'}<input type="number" min={task.course.pace==='hours'?'.01':'1'} max={task.course.pace==='days'?'3650':task.course.pace==='videos'?'1000':'24'} step={task.course.pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label>
-      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save pace</button></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save changes</button></div>
     </form>
   </Modal>;
 }

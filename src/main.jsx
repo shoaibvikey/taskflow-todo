@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownUp, CalendarDays, Check, CheckCircle2, AlertCircle, Info, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CheckCircle2, AlertCircle, Info, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal } from './ui';
 import { Brand } from './brand';
@@ -91,7 +91,7 @@ function App() {
   const [tab, setTab] = useState('Today');
   const [sort, setSort] = useState('Due date');
   const [modal, setModal] = useState(null);
-  const [menu, setMenu] = useState(null);
+  const [editMode, setEditMode] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
@@ -139,15 +139,10 @@ function App() {
   useEffect(() => { if (!user && ready) writeLocal(data); }, [data, user, ready]);
   useEffect(() => {
     const handler = e => {
-      if (e.key === 'Escape') { setMenu(null); setDrawer(false); }
+      if (e.key === 'Escape') { setDrawer(false); }
     };
     window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler);
   }, []);
-  useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(null);
-    window.addEventListener('click', close); return () => window.removeEventListener('click', close);
-  }, [menu]);
   const project = data.projects.find(p => 'project:' + p.id === view);
   const title = project?.name || navItems.find(n => n.id === view)?.label || 'All tasks';
   const visible = useMemo(() => {
@@ -169,10 +164,10 @@ function App() {
     });
   }, [data, view, tab, sort]);
   const displayRows=visible.flatMap(task=>{
-    const videos=view==='all'&&['Today','All tasks'].includes(tab)&&kindOf(task)==='course'?dueVideoAssignments(task):[];
+    const videos=!editMode&&view==='all'&&['Today','All tasks'].includes(tab)&&kindOf(task)==='course'?dueVideoAssignments(task):[];
     return videos.length?videos.map(video=>({task,video})):[{task}];
   });
-  function navigate(id) { setView(id); setTab(id==='all'?'Today':'All tasks'); setDrawer(false); setMenu(null); }
+  function navigate(id) { setView(id); setTab(id==='all'?'Today':'All tasks'); setDrawer(false); setEditMode(false); }
   function newTask() {
     const projectId = project?.id || data.projects[0]?.id || '';
     setModal({ type: 'task', task: { ...blankTask(), project_id: projectId, due_date: view === 'all' && tab === 'Upcoming' ? dateKey(1) : dateKey() } });
@@ -194,6 +189,11 @@ function App() {
     const kind=kindOf(task);
     setModal(kind==='course'?{type:'course',taskId:task.id}:kind==='habit'?{type:'habit',task}: {type:'task',task});
   }
+  function editItem(task) {
+    if(kindOf(task)==='course')setModal({type:'plan-edit',taskId:task.id});
+    else openTask(task);
+  }
+  function deleteItem(task) { setModal({type:'delete',task}); }
   function openVideo(task,video,returnToCourse=false) {
     setModal({type:'video',taskId:task.id,video,returnToCourse});
   }
@@ -283,12 +283,13 @@ function App() {
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
         <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
-        {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New course</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}
+        {view!=='reminders'&&<button className="secondary header-action edit-mode-button" aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={17}/>:<Pencil size={17}/>} {editMode?'Done':'Edit'}</button>}
+        {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New course</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> New habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> New task</button>}
       </header>
       <div className="content workspace-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
-        {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} onUpdate={t=>saveTask(t,true)} onEdit={t=>setModal({type:'habit',task:t})} onDelete={t=>setModal({type:'delete',task:t})} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
-        {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} onOpen={openTask} onDelete={t=>setModal({type:'delete',task:t})}/>):<div className="feature-card empty"><Play size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
+        {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
+        {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><Play size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
         {!featureView && <>
         <ProgressCard tasks={data.tasks}/>
@@ -304,11 +305,14 @@ function App() {
               const complete=doneOn(task), kind=kindOf(task);
               return <div className={'task-row' + (complete ? ' is-complete' : '')} key={task.id}>
                 <button className={'check-button' + (complete ? ' checked' : '')} onClick={() => toggleTask(task)} disabled={busy} aria-label={(complete ? 'Reopen ' : 'Complete ') + task.title}>{complete && <Check size={15} strokeWidth={3}/>}</button>
-                <div className="task-details"><button className="task-name" onClick={() => openTask(task)}>{task.title}</button><div className="task-meta"><CalendarDays size={14}/><span className={task.due_date && task.due_date < dateKey() && !task.completed ? 'overdue' : ''}>{kind==='habit'?'Daily · '+(task.habit_mode==='quit'?'Quit':'Build'):kind==='course'?'Course challenge':dateLabel(task.due_date)}</span></div></div>
+                <div className="task-details">{editMode?<button className="task-name" onClick={()=>editItem(task)}>{task.title}</button>:<span className="task-name">{task.title}</span>}<div className="task-meta"><CalendarDays size={14}/><span className={task.due_date && task.due_date < dateKey() && !task.completed ? 'overdue' : ''}>{kind==='habit'?'Daily · '+(task.habit_mode==='quit'?'Quit':'Build'):kind==='course'?'Course challenge':dateLabel(task.due_date)}</span></div></div>
                 {p && <span className={'project-tag ' + p.color}><span className={'tag-dot ' + p.color}/>{p.name}</span>}
                 <span className={'priority priority-' + task.priority.toLowerCase()}><span/>{task.priority}</span>
-                <div className="menu-wrap"><button className="icon-button more" aria-label={'Actions for ' + task.title} aria-expanded={menu === task.id} onClick={e => { e.stopPropagation(); setMenu(menu === task.id ? null : task.id); }}><MoreHorizontal size={19}/></button>
-                {menu === task.id && <div className="action-menu" onClick={e => e.stopPropagation()}><button onClick={() => { openTask(task); setMenu(null); }}><Pencil size={15}/> {kind==='course'?'View plan':'Edit'}</button><button onClick={() => { setModal({type:'activity',taskId:task.id}); setMenu(null); }}><History size={15}/> Activity</button><button className="danger-text" onClick={() => { setModal({ type: 'delete', task }); setMenu(null); }}><Trash2 size={15}/> Delete</button></div>}</div>
+                {editMode&&<div className="card-tools">
+                  <button className="icon-button" aria-label={'Edit '+task.title} title="Edit" onClick={()=>editItem(task)}><Pencil size={16}/></button>
+                  <button className="icon-button" aria-label={'Activity for '+task.title} title="Activity" onClick={()=>setModal({type:'activity',taskId:task.id})}><History size={16}/></button>
+                  <button className="icon-button card-delete" aria-label={'Delete '+task.title} title="Delete" onClick={()=>deleteItem(task)}><Trash2 size={16}/></button>
+                </div>}
               </div>;
             })}
           </div>
