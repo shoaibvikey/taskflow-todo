@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { videoSchedule, dueVideoAssignments, assignmentDone, completeAssignment, toggleAssignment, shiftDate, courseStats } from '../src/planning.js';
-import { isPlayable, videoEmbedUrl } from '../src/video-utils.js';
+import { isPlayable, videoEmbedUrl, playerErrorMessage } from '../src/video-utils.js';
 
 function course(count, pace, target) {
   return {kind:'course',course:{pace,target,start_date:'2026-01-01',
@@ -61,4 +61,14 @@ test('embeds only validated IDs on the privacy-enhanced HTTPS host',()=>{
   assert.equal(url.searchParams.get('end'),'90');
   assert.equal(videoEmbedUrl('../evil'),null);
   assert.equal(isPlayable({course:{estimated:true}},{id:'RJ733wzbNoA'}),false);
+  const apiUrl=new URL(videoEmbedUrl('RJ733wzbNoA',0,0,0,'https://example.com'));
+  assert.equal(apiUrl.searchParams.get('enablejsapi'),'1');
+  assert.equal(apiUrl.searchParams.get('origin'),'https://example.com');
+});
+
+test('player errors explain unavailable and embedding-restricted videos',()=>{
+  assert.match(playerErrorMessage(101),/does not allow/);
+  assert.equal(playerErrorMessage(150),playerErrorMessage(101));
+  assert.match(playerErrorMessage(100),/unavailable or private/);
+  assert.match(playerErrorMessage(153),/verify/);
 });

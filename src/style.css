@@ -228,6 +228,16 @@ a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
 .modal.modal-wide{width:min(100%,850px)}
 .embedded-player{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:#111;border-radius:12px;overflow:hidden}
 .embedded-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.embedded-player-host{position:absolute;inset:0}
+.player-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;background:#171522;color:#eeeaff;font-size:14px;padding:20px;text-align:center;pointer-events:none}
+.player-spinner{animation:player-spin 1s linear infinite}
+@keyframes player-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.player-spinner{animation:none}}
+.player-message{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:var(--muted);font-size:14px}
+.player-message .secondary{flex:none}
+.card-tools{display:flex;align-items:center;gap:4px;flex:none}
+.card-delete{flex:none}
+.card-delete:hover{background:#ffebee;color:#ad3750}
 .video-assignment{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .task-list>.video-assignment{min-height:72px;padding:10px 0;gap:14px;border-bottom:1px solid #eeeef4}
 .task-list>.video-assignment:last-child{border-bottom:0}

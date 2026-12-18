@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Play, Plus, Repeat2, Target, X } from 'lucide-react';
+import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Play, Plus, Repeat2, Target, Trash2, X } from 'lucide-react';
 import { Modal } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
@@ -62,12 +62,12 @@ export function HabitForm({task, projects, onSave, onClose, busy}) {
   </Modal>;
 }
 
-export function HabitCard({task,onUpdate,onEdit,onDay,busy}) {
+export function HabitCard({task,onUpdate,onEdit,onDelete,onDay,busy}) {
   const log=logsOf(task)[dateKey()];
   function mark(status) { onUpdate(withLog(task,dateKey(),log?.status===status?null:{status})); }
   return <article className="feature-card">
     <div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Repeat2 size={20}/></span><div><h3>{task.title}</h3><span className="muted">{task.habit_mode==='quit'?'Quit habit':'Build habit'} · Daily</span></div></div>
-    <button className="text-button" onClick={()=>onEdit(task)}>Edit</button></div>
+    <div className="card-tools"><button className="text-button" onClick={()=>onEdit(task)}>Edit</button><button className="icon-button card-delete" aria-label={'Delete habit: '+task.title} title="Delete habit" onClick={()=>onDelete(task)}><Trash2 size={17}/></button></div></div>
     <div className="streak"><Flame size={16}/>{streak(task)} day streak</div>
     <Heatmap task={task} onDay={day=>onDay(task,day)}/>
     <div className="feature-actions"><span className="muted">Today</span><button className={log?.status==='success'?'primary':'secondary'} disabled={busy||!!task.due_date&&task.due_date>dateKey()} onClick={()=>mark('success')}><Check size={16}/>{task.habit_mode==='quit'?'Stayed clear':'Done'}</button>
@@ -134,9 +134,9 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
   </Modal>;
 }
 
-export function CourseCard({task,onOpen}) {
+export function CourseCard({task,onOpen,onDelete}) {
   const s=courseStats(task);
-  return <article className="feature-card course-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div></div>
+  return <article className="feature-card course-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div><button className="icon-button card-delete" aria-label={'Delete course: '+task.title} title="Delete course" onClick={()=>onDelete(task)}><Trash2 size={17}/></button></div>
     <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
     <div className="course-stats"><strong>{s.percent}% complete</strong><span>Finish {fullDateLabel(s.end)}</span></div>
     <p className="muted"><Target size={15}/> {task.course?.pace==='hours'?formatDuration(s.target)+'/day':Math.ceil(s.items.length/s.days)+' videos/day'}</p>
