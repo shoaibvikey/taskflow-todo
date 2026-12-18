@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ClipboardList, Clock3, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal } from './ui';
 import { Brand } from './brand';
 import { AuthScreen } from './auth-screen';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
-import { kindOf, doneOn, scheduledOn, withLog, logsOf, courseStats, dueVideoAssignments, assignmentDone, assignmentKey, toggleAssignment } from './planning';
+import { kindOf, doneOn, scheduledOn, matchesTaskPeriod, withLog, logsOf, courseStats, dueVideoAssignments, assignmentDone, assignmentKey, toggleAssignment } from './planning';
 import { VideoAssignmentRow, VideoWatchModal } from './video-player';
 import { useReminders, removePush } from './reminders';
 import { ReminderPage } from './reminder-page';
@@ -16,9 +16,6 @@ import './style.css';
 const uid = () => crypto.randomUUID();
 const navItems = [
   { id: 'all', label: 'All tasks', icon: LayoutGrid },
-  { id: 'today', label: 'Today', icon: CalendarDays },
-  { id: 'upcoming', label: 'Upcoming', icon: Clock3 },
-  { id: 'completed', label: 'Completed', icon: CheckCircle2 },
   { id: 'habits', label: 'Habits', icon: Repeat2 },
   { id: 'courses', label: 'Course challenges', icon: Play },
   { id: 'reminders', label: 'Reminders', icon: Bell },
@@ -91,7 +88,7 @@ function App() {
   const [ready, setReady] = useState(!supabase);
   const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState('all');
-  const [tab, setTab] = useState('All tasks');
+  const [tab, setTab] = useState('Today');
   const [sort, setSort] = useState('Due date');
   const [modal, setModal] = useState(null);
   const [menu, setMenu] = useState(null);
@@ -150,13 +147,12 @@ function App() {
   const title = project?.name || navItems.find(n => n.id === view)?.label || 'All tasks';
   const visible = useMemo(() => {
     let tasks = data.tasks.filter(t => {
-      if (view === 'today' && (kindOf(t)==='course'?!dueVideoAssignments(t).length:!scheduledOn(t))) return false;
-      if (view === 'upcoming' && (!t.due_date || t.due_date <= dateKey() || t.completed)) return false;
-      if (view === 'completed' && !(kindOf(t)==='course'?courseStats(t).done:kindOf(t)==='task'&&t.completed)) return false;
+      if (view === 'all' && !matchesTaskPeriod(t,tab)) return false;
       if (view.startsWith('project:') && t.project_id !== view.slice(8)) return false;
-      if (!(['today','all'].includes(view)&&kindOf(t)==='course'&&dueVideoAssignments(t).length)) {
-        if (tab === 'Open' && doneOn(t)) return false;
-        if (tab === 'Completed' && !doneOn(t)) return false;
+      if (view.startsWith('project:')) {
+        const complete=kindOf(t)==='course'?courseStats(t).done:doneOn(t);
+        if (tab === 'Open' && complete) return false;
+        if (tab === 'Completed' && !complete) return false;
       }
       return true;
     });
@@ -168,13 +164,13 @@ function App() {
     });
   }, [data, view, tab, sort]);
   const displayRows=visible.flatMap(task=>{
-    const videos=['today','all'].includes(view)&&kindOf(task)==='course'?dueVideoAssignments(task):[];
-    return videos.length?videos.filter(video=>tab==='All tasks'||(tab==='Completed')===assignmentDone(task,video)).map(video=>({task,video})):[{task}];
+    const videos=view==='all'&&['Today','All tasks'].includes(tab)&&kindOf(task)==='course'?dueVideoAssignments(task):[];
+    return videos.length?videos.map(video=>({task,video})):[{task}];
   });
-  function navigate(id) { setView(id); setTab('All tasks'); setDrawer(false); setMenu(null); }
+  function navigate(id) { setView(id); setTab(id==='all'?'Today':'All tasks'); setDrawer(false); setMenu(null); }
   function newTask() {
     const projectId = project?.id || data.projects[0]?.id || '';
-    setModal({ type: 'task', task: { ...blankTask(), project_id: projectId, due_date: view === 'upcoming' ? dateKey(1) : dateKey() } });
+    setModal({ type: 'task', task: { ...blankTask(), project_id: projectId, due_date: view === 'all' && tab === 'Upcoming' ? dateKey(1) : dateKey() } });
   }
   async function saveTask(form, keepOpen = false) {
     if (busy) return;
@@ -258,9 +254,7 @@ function App() {
     habits: 'Build or quit habits one day at a time.',
     courses: 'Turn YouTube courses into daily challenges.',
     reminders: 'Manage phone access and task alerts.',
-    today: 'Focus on what’s due today.',
-    upcoming: 'See what’s coming up next.',
-    completed: 'Review the tasks you’ve finished.',
+    all: 'View your tasks for today, upcoming, and completed.',
   }[view] || (project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.');
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
@@ -273,7 +267,7 @@ function App() {
       <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
       <div className="sidebar-scroll">
         <div className="side-label">WORKSPACE</div>
-        <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span>{id === 'today' && <span className="nav-count">{todayEntries(data.tasks).filter(e=>!entryDone(e)).length}</span>}</button>)}</nav>
+        <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span></button>)}</nav>
         <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-remove icon-button" aria-label={'Remove project ' + p.name} title={'Remove ' + p.name} onClick={() => setModal({ type: 'remove-project', project: p })}><Trash2 size={16}/></button></div>)}</nav>
       </div>
@@ -301,7 +295,7 @@ function App() {
           <div className="panel-heading"><div className="panel-title"><span className="panel-icon"><ListTodo size={20}/></span><h2>Task list</h2><span className="count-badge">{displayRows.length}</span></div>
             <div className="sort-control"><ArrowDownUp size={15}/><select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort tasks"><option>Due date</option><option>Priority</option><option>Name</option></select><ChevronDown size={14}/></div>
           </div>
-          <div className="tabs" role="tablist" aria-label="Task status">{['All tasks','Open','Completed'].map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'selected' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+          <div className="tabs" role="tablist" aria-label={view==='all'?'Task period':'Task status'}>{(view==='all'?['Today','Upcoming','Completed','All tasks']:['All tasks','Open','Completed']).map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'selected' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
           <div className="task-list">
             {!ready ? <div className="empty">Loading your workspace…</div> : displayRows.length === 0 ? <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong><span>Add a task or change your filters.</span><button className="secondary" onClick={newTask}><Plus size={16}/> Add task</button></div> : displayRows.map(({task,video}) => {
               if(video)return <VideoAssignmentRow key={task.id+':'+assignmentKey(video)} task={task} video={video} onPlay={openVideo} onToggle={toggleVideoAssignment} busy={busy} showCourse/>;

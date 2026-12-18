@@ -54,6 +54,16 @@ export function scheduledOn(t, day = dateKey()) {
   if (kindOf(t)==='course') return (!t.due_date || t.due_date <= day) && !courseStats(t).done;
   return t.due_date === day;
 }
+export function matchesTaskPeriod(t, period, day=dateKey()) {
+  const kind=kindOf(t);
+  if (period==='Today') return kind==='course' ? dueVideoAssignments(t,day).length>0 : scheduledOn(t,day);
+  if (period==='Upcoming') {
+    if (kind==='course') return videoSchedule(t).some(a=>a.day>day&&!assignmentDone(t,a));
+    return !!t.due_date && t.due_date>day && !t.completed;
+  }
+  if (period==='Completed') return kind==='course' ? courseStats(t).done : kind==='task' && !!t.completed;
+  return true;
+}
 export function heatmapWindow(end=dateKey()) {
   const date = new Date(end+'T12:00:00Z');
   const day = date.getUTCDate();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateKey, shiftDate, dayDiff, heatmapWindow, withLog, streak, parseYoutubeUrl, manualItems, courseStats, planForDay, scheduledOn, doneOn } from '../src/planning.js';
+import { dateKey, shiftDate, dayDiff, heatmapWindow, matchesTaskPeriod, withLog, streak, parseYoutubeUrl, manualItems, courseStats, planForDay, scheduledOn, doneOn } from '../src/planning.js';
 
 test('calendar dates remain stable across month and DST boundaries',()=>{
   assert.equal(shiftDate('2026-03-08',1),'2026-03-09');
@@ -25,6 +25,19 @@ test('habit history supports successes, slips and undo',()=>{
   assert.equal(streak(t),2);assert.equal(doneOn(t),true);assert.equal(scheduledOn(t),true);
   t=withLog(t,dateKey(),{status:'slip'});assert.equal(doneOn(t),false);
   t=withLog(t,dateKey(),null);assert.equal(t.activity[dateKey()],undefined);
+});
+test('task periods include today, future, and completed work',()=>{
+  const day='2026-12-19';
+  const task={kind:'task',due_date:day,completed:false};
+  assert.equal(matchesTaskPeriod(task,'Today',day),true);
+  assert.equal(matchesTaskPeriod({...task,completed:true},'Completed',day),true);
+  assert.equal(matchesTaskPeriod({...task,due_date:'2026-12-20'},'Upcoming',day),true);
+  assert.equal(matchesTaskPeriod({...task,due_date:null},'All tasks',day),true);
+  assert.equal(matchesTaskPeriod({...task,kind:'habit'},'Today',day),true);
+  const course={kind:'course',course:{pace:'days',target:2,start_date:day,items:manualItems(2,2)},activity:{}};
+  assert.equal(matchesTaskPeriod(course,'Today',day),true);
+  assert.equal(matchesTaskPeriod(course,'Upcoming',day),true);
+  assert.equal(matchesTaskPeriod(course,'Completed',day),false);
 });
 test('YouTube parser validates hosts and supports playlist and short links',()=>{
   assert.deepEqual(parseYoutubeUrl('https://youtu.be/dQw4w9WgXcQ'),{type:'video',id:'dQw4w9WgXcQ'});
