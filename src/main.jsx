@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ClipboardList, Clock3, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Search, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ClipboardList, Clock3, LayoutGrid, LogOut, Menu, MoreHorizontal, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal } from './ui';
 import { Brand } from './brand';
@@ -92,7 +92,6 @@ function App() {
   const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState('all');
   const [tab, setTab] = useState('All tasks');
-  const [search, setSearch] = useState('');
   const [sort, setSort] = useState('Due date');
   const [modal, setModal] = useState(null);
   const [menu, setMenu] = useState(null);
@@ -100,7 +99,6 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
   const toastTimer = useRef(null);
-  const searchRef = useRef(null);
   const activeUser = useRef(undefined);
   function notify(message) { setToast(message); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 4200); }
   const reminders = useReminders(data.tasks, user, notify);
@@ -139,7 +137,6 @@ function App() {
   useEffect(() => { if (!user && ready) writeLocal(data); }, [data, user, ready]);
   useEffect(() => {
     const handler = e => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchRef.current?.focus(); }
       if (e.key === 'Escape') { setMenu(null); setDrawer(false); }
     };
     window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler);
@@ -161,10 +158,7 @@ function App() {
         if (tab === 'Open' && doneOn(t)) return false;
         if (tab === 'Completed' && !doneOn(t)) return false;
       }
-      const p = data.projects.find(p => p.id === t.project_id);
-      const searchable=t.title+' '+(t.notes||'')+' '+(p?.name||'')+
-        (['today','all'].includes(view)&&kindOf(t)==='course'?' '+dueVideoAssignments(t).map(v=>v.title).join(' '):'');
-      return searchable.toLowerCase().includes(search.toLowerCase().trim());
+      return true;
     });
     const ranks = { High: 0, Medium: 1, Low: 2 };
     return tasks.sort((a,b) => {
@@ -172,12 +166,12 @@ function App() {
       if (sort === 'Name') return a.title.localeCompare(b.title);
       return (a.due_date || '9999').localeCompare(b.due_date || '9999') || (a.created_at || '').localeCompare(b.created_at || '');
     });
-  }, [data, view, tab, search, sort]);
+  }, [data, view, tab, sort]);
   const displayRows=visible.flatMap(task=>{
     const videos=['today','all'].includes(view)&&kindOf(task)==='course'?dueVideoAssignments(task):[];
     return videos.length?videos.filter(video=>tab==='All tasks'||(tab==='Completed')===assignmentDone(task,video)).map(video=>({task,video})):[{task}];
   });
-  function navigate(id) { setView(id); setTab('All tasks'); setSearch(''); setDrawer(false); setMenu(null); }
+  function navigate(id) { setView(id); setTab('All tasks'); setDrawer(false); setMenu(null); }
   function newTask() {
     const projectId = project?.id || data.projects[0]?.id || '';
     setModal({ type: 'task', task: { ...blankTask(), project_id: projectId, due_date: view === 'upcoming' ? dateKey(1) : dateKey() } });
@@ -268,7 +262,7 @@ function App() {
     upcoming: 'See what’s coming up next.',
     completed: 'Review the tasks you’ve finished.',
   }[view] || (project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.');
-  const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind && t.title.toLowerCase().includes(search.toLowerCase().trim()));
+  const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   if (!authResolved || (user && !ready && !loadError)) return <div className="auth-loading"><Brand/><p>Loading your workspace…</p></div>;
@@ -293,7 +287,7 @@ function App() {
       <header className="topbar workspace-topbar">
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className="workspace-header-title"><div className="heading-kicker"><span className="kicker-line"/> {featureView?'PERSONAL WORKSPACE':'TASK WORKSPACE'}</div><h1>{title}</h1><p>{headingDescription}</p></div>
-        <div className="topbar-right"><div className="search-box"><Search size={17}/><input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tasks" aria-label="Search tasks"/>{search ? <button aria-label="Clear search" onClick={() => setSearch('')}><X size={15}/></button> : <kbd>⌘ K</kbd>}</div><div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div></div>
+        <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
         {view==='courses'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New challenge</button>:view==='habits'?<button className="primary add-task header-action" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> Create habit</button>:view!=='reminders'&&<button className="primary add-task header-action" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button>}
       </header>
       <div className="content workspace-content">
@@ -309,7 +303,7 @@ function App() {
           </div>
           <div className="tabs" role="tablist" aria-label="Task status">{['All tasks','Open','Completed'].map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'selected' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
           <div className="task-list">
-            {!ready ? <div className="empty">Loading your workspace…</div> : displayRows.length === 0 ? <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong><span>{search ? 'Try a different search.' : 'Add a task or change your filters.'}</span><button className="secondary" onClick={newTask}><Plus size={16}/> Add task</button></div> : displayRows.map(({task,video}) => {
+            {!ready ? <div className="empty">Loading your workspace…</div> : displayRows.length === 0 ? <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong><span>Add a task or change your filters.</span><button className="secondary" onClick={newTask}><Plus size={16}/> Add task</button></div> : displayRows.map(({task,video}) => {
               if(video)return <VideoAssignmentRow key={task.id+':'+assignmentKey(video)} task={task} video={video} onPlay={openVideo} onToggle={toggleVideoAssignment} busy={busy} showCourse/>;
               const p = data.projects.find(p => p.id === task.project_id);
               const complete=doneOn(task), kind=kindOf(task);
