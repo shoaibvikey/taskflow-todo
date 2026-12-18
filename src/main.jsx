@@ -1,0 +1,317 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ArrowDownUp, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Clock3, LayoutGrid, LogIn, LogOut, Menu, MoreHorizontal, Plus, Search, Trash2, X, Pencil, ListTodo, PanelLeftClose, UserRound } from 'lucide-react';
+import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote } from './data';
+import './style.css';
+
+const uid = () => crypto.randomUUID();
+const navItems = [
+  { id: 'all', label: 'All tasks', icon: LayoutGrid },
+  { id: 'today', label: 'Today', icon: CalendarDays },
+  { id: 'upcoming', label: 'Upcoming', icon: Clock3 },
+  { id: 'completed', label: 'Completed', icon: CheckCircle2 },
+];
+const blankTask = () => ({ title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });
+
+function Brand() {
+  return <div className="brand"><span className="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 16.5l5.4 5.2L24 10.5" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M8 9h8" stroke="white" strokeOpacity=".65" strokeWidth="2.5" strokeLinecap="round"/></svg></span><span>Taskflow<span className="brand-period">.</span></span></div>;
+}
+
+function ProgressCard({ tasks }) {
+  const today = tasks.filter(t => t.due_date === dateKey());
+  const done = today.filter(t => t.completed).length;
+  const percent = today.length ? Math.round(done / today.length * 100) : 0;
+  const circumference = 2 * Math.PI * 55;
+  return <section className="progress-card" aria-label="Today's progress">
+    <div className="progress-copy">
+      <div className="eyebrow"><span className="eyebrow-dot"/> DAILY OVERVIEW</div>
+      <h2>Today's progress</h2>
+      <p>{today.length ? <><strong>{done} of {today.length}</strong> tasks completed today</> : 'No tasks scheduled for today yet'}</p>
+      <div className="progress-track"><span style={{ width: percent + '%' }}/></div>
+    </div>
+    <div className="progress-art" aria-hidden="true">
+      <svg className="orbit-art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+        <ellipse cx="177" cy="101" rx="145" ry="82" transform="rotate(-23 177 101)" />
+        <ellipse cx="177" cy="101" rx="119" ry="69" transform="rotate(-23 177 101)" />
+        <circle cx="57" cy="49" r="2.5" className="orbit-dot"/><circle cx="274" cy="148" r="3" className="orbit-dot"/>
+        <path d="M278 32v12m-6-6h12M65 143v9m-4.5-4.5h9" className="orbit-star"/>
+      </svg>
+      <div className="ring-wrap"><svg viewBox="0 0 128 128" className="ring"><circle cx="64" cy="64" r="55" className="ring-base"/><circle cx="64" cy="64" r="55" className="ring-fill" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)}/></svg><div className="ring-text"><strong>{percent}%</strong><span>complete</span></div></div>
+    </div>
+  </section>;
+}
+
+function Modal({ title, subtitle, onClose, children }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    const el = box.current;
+    const first = el?.querySelector('input, textarea, select, button');
+    first?.focus();
+    const handler = e => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab' && el) {
+        const focusable = [...el.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]')];
+        if (!focusable.length) return;
+        if (e.shiftKey && document.activeElement === focusable[0]) { e.preventDefault(); focusable.at(-1).focus(); }
+        else if (!e.shiftKey && document.activeElement === focusable.at(-1)) { e.preventDefault(); focusable[0].focus(); }
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => { document.removeEventListener('keydown', handler); previous?.focus(); };
+  }, [onClose]);
+  return <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <section className="modal" role="dialog" aria-modal="true" aria-label={title} ref={box}>
+      <div className="modal-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={19}/></button></div>
+      {children}
+    </section>
+  </div>;
+}
+
+function TaskForm({ task, projects, onSave, onClose, busy }) {
+  const [form, setForm] = useState(task);
+  const change = e => setForm(v => ({ ...v, [e.target.name]: e.target.value }));
+  return <Modal title={task.id ? 'Edit task' : 'Add a task'} subtitle="Give your task a few details." onClose={onClose}>
+    <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), project_id: form.project_id || null, due_date: form.due_date || null }); }}>
+      <label>Task name<input name="title" value={form.title} onChange={change} placeholder="What needs to get done?" maxLength={200} required autoFocus/></label>
+      <div className="form-grid"><label>Project<select name="project_id" value={form.project_id || ''} onChange={change}><option value="">No project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <label>Priority<select name="priority" value={form.priority} onChange={change}>{['Low','Medium','High'].map(p => <option key={p}>{p}</option>)}</select></label></div>
+      <label>Due date<input type="date" name="due_date" value={form.due_date || ''} onChange={change}/></label>
+      <label>Notes <span className="optional">optional</span><textarea name="notes" value={form.notes || ''} onChange={change} rows="3" placeholder="Add a note"/></label>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : task.id ? 'Save changes' : 'Add task'}</button></div>
+    </form>
+  </Modal>;
+}
+
+function ProjectForm({ onSave, onClose, busy }) {
+  const [name, setName] = useState('');
+  const [color, setColor] = useState('violet');
+  return <Modal title="Add project" subtitle="Group related tasks together." onClose={onClose}>
+    <form onSubmit={e => { e.preventDefault(); if (name.trim()) onSave({ id: uid(), name: name.trim(), color }); }}>
+      <label>Project name<input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Home projects" maxLength={80} required autoFocus/></label>
+      <fieldset><legend>Color</legend><div className="color-options">{colors.map(c => <button type="button" key={c} className={'color-option ' + c + (color === c ? ' selected' : '')} onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c}>{color === c && <Check size={16}/>}</button>)}</div></fieldset>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Add project'}</button></div>
+    </form>
+  </Modal>;
+}
+
+function AuthForm({ onClose, notify }) {
+  const [mode, setMode] = useState('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault(); setBusy(true);
+    try {
+      const result = mode === 'signin'
+        ? await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
+      if (result.error) throw result.error;
+      if (mode === 'signup' && !result.data.session) notify('Check your email to confirm your account.');
+      onClose();
+    } catch (error) { notify(error.message || 'Could not sign in.'); } finally { setBusy(false); }
+  }
+  async function signInWithGithub() {
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      options: { redirectTo: window.location.origin + window.location.pathname },
+    });
+    if (error) { notify(error.message); setBusy(false); }
+  }
+  return <Modal title={supabase ? (mode === 'signin' ? 'Sign in' : 'Create account') : 'Connect Supabase'} subtitle={supabase ? 'Sync your tasks across devices.' : 'Your tasks are currently saved in this browser.'} onClose={onClose}>
+    {supabase ? <form onSubmit={submit}>
+      {import.meta.env.VITE_GITHUB_AUTH_ENABLED === 'true' && <><button type="button" className="secondary github-button" disabled={busy} onClick={signInWithGithub}>Continue with GitHub</button><div className="auth-divider">or use email</div></>}
+      <label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@example.com"/></label>
+      <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} placeholder="At least 6 characters"/></label>
+      <div className="modal-actions"><button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button></div>
+      <button type="button" className="text-button auth-switch" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}>{mode === 'signin' ? 'Create an account instead' : 'Already have an account? Sign in'}</button>
+    </form> : <div className="setup-note"><p>Add your Supabase URL and publishable key to <code>.env.local</code>, then run the SQL in <code>supabase/schema.sql</code>.</p><p>See the README for deployment instructions.</p><div className="modal-actions"><button className="primary" onClick={onClose}>Got it</button></div></div>}
+  </Modal>;
+}
+
+function App() {
+  const [data, setData] = useState(readLocal);
+  const [user, setUser] = useState(null);
+  const [ready, setReady] = useState(!supabase);
+  const [loadError, setLoadError] = useState(false);
+  const [view, setView] = useState('all');
+  const [tab, setTab] = useState('All tasks');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('Due date');
+  const [modal, setModal] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [drawer, setDrawer] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState('');
+  const toastTimer = useRef(null);
+  const searchRef = useRef(null);
+  const activeUser = useRef(undefined);
+  function notify(message) { setToast(message); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 4200); }
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+    let generation = 0;
+    async function applySession(session) {
+      const next = session?.user || null;
+      if (activeUser.current === (next?.id || null)) return;
+      const current = ++generation;
+      activeUser.current = next?.id || null;
+      setUser(next); setReady(false); setLoadError(false);
+      if (!next) { setData(readLocal()); setReady(true); return; }
+      try {
+        const remote = await loadRemote(next.id);
+        if (alive && current === generation) { setData(remote); setReady(true); }
+      } catch (error) {
+        if (alive && current === generation) { setData({ tasks: [], projects: [] }); setLoadError(true); }
+      }
+    }
+    supabase.auth.getSession().then(({ data: sessionData, error }) => { if (!alive) return; if (error) notify(error.message); applySession(sessionData.session); });
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => { setTimeout(() => { if (alive) applySession(session); }, 0); });
+    return () => { alive = false; subscription.subscription.unsubscribe(); };
+  }, []);
+  useEffect(() => { if (!user && ready) writeLocal(data); }, [data, user, ready]);
+  useEffect(() => {
+    const handler = e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchRef.current?.focus(); }
+      if (e.key === 'Escape') { setMenu(null); setDrawer(false); }
+    };
+    window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler);
+  }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    window.addEventListener('click', close); return () => window.removeEventListener('click', close);
+  }, [menu]);
+  const project = data.projects.find(p => 'project:' + p.id === view);
+  const title = project?.name || navItems.find(n => n.id === view)?.label || 'All tasks';
+  const visible = useMemo(() => {
+    let tasks = data.tasks.filter(t => {
+      if (view === 'today' && t.due_date !== dateKey()) return false;
+      if (view === 'upcoming' && (!t.due_date || t.due_date <= dateKey() || t.completed)) return false;
+      if (view === 'completed' && !t.completed) return false;
+      if (view.startsWith('project:') && t.project_id !== view.slice(8)) return false;
+      if (tab === 'Open' && t.completed) return false;
+      if (tab === 'Completed' && !t.completed) return false;
+      const p = data.projects.find(p => p.id === t.project_id);
+      return (t.title + ' ' + (t.notes || '') + ' ' + (p?.name || '')).toLowerCase().includes(search.toLowerCase().trim());
+    });
+    const ranks = { High: 0, Medium: 1, Low: 2 };
+    return tasks.sort((a,b) => {
+      if (sort === 'Priority') return ranks[a.priority] - ranks[b.priority] || (a.due_date || '9999').localeCompare(b.due_date || '9999');
+      if (sort === 'Name') return a.title.localeCompare(b.title);
+      return (a.due_date || '9999').localeCompare(b.due_date || '9999') || (a.created_at || '').localeCompare(b.created_at || '');
+    });
+  }, [data, view, tab, search, sort]);
+  function navigate(id) { setView(id); setTab('All tasks'); setSearch(''); setDrawer(false); setMenu(null); }
+  function newTask() {
+    const projectId = project?.id || data.projects[0]?.id || '';
+    setModal({ type: 'task', task: { ...blankTask(), project_id: projectId, due_date: view === 'upcoming' ? dateKey(1) : dateKey() } });
+  }
+  async function saveTask(form) {
+    if (busy) return;
+    setBusy(true);
+    const item = { ...form, id: form.id || uid(), created_at: form.created_at || new Date().toISOString() };
+    try {
+      if (user) await saveRemote('tasks', item, user.id);
+      setData(d => ({ ...d, tasks: d.tasks.some(t => t.id === item.id) ? d.tasks.map(t => t.id === item.id ? item : t) : [...d.tasks, item] }));
+      setModal(null); notify(form.id ? 'Task updated.' : 'Task added.');
+    } catch (error) { notify(error.message || 'Could not save task.'); } finally { setBusy(false); }
+  }
+  async function toggleTask(task) {
+    if (busy) return;
+    setBusy(true);
+    const item = { ...task, completed: !task.completed };
+    try {
+      if (user) await saveRemote('tasks', item, user.id);
+      setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === item.id ? item : t) }));
+      notify(item.completed ? 'Task completed.' : 'Task reopened.');
+    } catch (error) { notify(error.message || 'Could not update task.'); } finally { setBusy(false); }
+  }
+  async function removeTask(task) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (user) await deleteRemote(task.id, user.id);
+      setData(d => ({ ...d, tasks: d.tasks.filter(t => t.id !== task.id) }));
+      setModal(null); notify('Task deleted.');
+    } catch (error) { notify(error.message || 'Could not delete task.'); } finally { setBusy(false); }
+  }
+  async function addProject(item) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (user) await saveRemote('projects', item, user.id);
+      setData(d => ({ ...d, projects: [...d.projects, item] })); setModal(null); notify('Project added.');
+    } catch (error) { notify(error.message || 'Could not save project.'); } finally { setBusy(false); }
+  }
+  async function retryLoad() {
+    if (!user) return;
+    setLoadError(false);
+    try { setData(await loadRemote(user.id)); setReady(true); }
+    catch { setLoadError(true); }
+  }
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) notify(error.message); else { navigate('all'); notify('Signed out.'); }
+  }
+  const closeModal = React.useCallback(() => setModal(null), []);
+  const displayDate = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  return <div className="app-shell">
+    {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}/>}
+    <aside className={'sidebar' + (drawer ? ' sidebar-open' : '')}>
+      <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
+      <div className="sidebar-scroll">
+        <div className="side-label">WORKSPACE</div>
+        <nav aria-label="Workspace navigation" className="nav-list">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span>{id === 'today' && <span className="nav-count">{data.tasks.filter(t => t.due_date === dateKey() && !t.completed).length}</span>}</button>)}</nav>
+        <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
+        <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <button key={p.id} className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button>)}</nav>
+      </div>
+      <div className="sidebar-footer">
+        <div className="account-avatar">{user ? (user.email?.[0] || 'U').toUpperCase() : <UserRound size={19}/>}</div>
+        <div className="account-info"><strong>{user ? 'Your account' : 'Local workspace'}</strong><span>{user ? user.email : 'Saved on this device'}</span></div>
+        <button className="icon-button account-action" aria-label={user ? 'Sign out' : 'Sign in'} title={user ? 'Sign out' : 'Sign in'} onClick={() => user ? signOut() : setModal({ type: 'auth' })}>{user ? <LogOut size={19}/> : <LogIn size={19}/>}</button>
+      </div>
+    </aside>
+    <main className="main-area">
+      <header className="topbar">
+        <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
+        <div className="breadcrumb"><span>Workspace</span><ChevronRight size={15}/><strong>{title}</strong></div>
+        <div className="topbar-right"><div className="search-box"><Search size={17}/><input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tasks" aria-label="Search tasks"/>{search ? <button aria-label="Clear search" onClick={() => setSearch('')}><X size={15}/></button> : <kbd>⌘ K</kbd>}</div><div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div></div>
+      </header>
+      <div className="content">
+        {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
+        <div className="page-heading"><div><div className="heading-kicker"><span className="kicker-line"/> TASK WORKSPACE</div><h1>{title}</h1><p>{view === 'today' ? 'Focus on what’s due today.' : view === 'upcoming' ? 'See what’s coming up next.' : view === 'completed' ? 'Review the tasks you’ve finished.' : project ? 'Tasks organized in this project.' : 'Organize your work and keep track of what matters.'}</p></div><button className="primary add-task" onClick={newTask} disabled={!ready}><Plus size={19}/> Add task</button></div>
+        <ProgressCard tasks={data.tasks}/>
+        <section className="task-panel">
+          <div className="panel-heading"><div className="panel-title"><span className="panel-icon"><ListTodo size={20}/></span><h2>Task list</h2><span className="count-badge">{visible.length}</span></div>
+            <div className="sort-control"><ArrowDownUp size={15}/><select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort tasks"><option>Due date</option><option>Priority</option><option>Name</option></select><ChevronDown size={14}/></div>
+          </div>
+          <div className="tabs" role="tablist" aria-label="Task status">{['All tasks','Open','Completed'].map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'selected' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+          <div className="task-list">
+            {!ready ? <div className="empty">Loading your workspace…</div> : visible.length === 0 ? <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong><span>{search ? 'Try a different search.' : 'Add a task or change your filters.'}</span><button className="secondary" onClick={newTask}><Plus size={16}/> Add task</button></div> : visible.map(task => {
+              const p = data.projects.find(p => p.id === task.project_id);
+              return <div className={'task-row' + (task.completed ? ' is-complete' : '')} key={task.id}>
+                <button className={'check-button' + (task.completed ? ' checked' : '')} onClick={() => toggleTask(task)} disabled={busy} aria-label={(task.completed ? 'Reopen ' : 'Complete ') + task.title}>{task.completed && <Check size={15} strokeWidth={3}/>}</button>
+                <div className="task-details"><button className="task-name" onClick={() => setModal({ type: 'task', task })}>{task.title}</button><div className="task-meta"><CalendarDays size={14}/><span className={task.due_date && task.due_date < dateKey() && !task.completed ? 'overdue' : ''}>{dateLabel(task.due_date)}</span></div></div>
+                {p && <span className={'project-tag ' + p.color}><span className={'tag-dot ' + p.color}/>{p.name}</span>}
+                <span className={'priority priority-' + task.priority.toLowerCase()}><span/>{task.priority}</span>
+                <div className="menu-wrap"><button className="icon-button more" aria-label={'Actions for ' + task.title} aria-expanded={menu === task.id} onClick={e => { e.stopPropagation(); setMenu(menu === task.id ? null : task.id); }}><MoreHorizontal size={19}/></button>
+                {menu === task.id && <div className="action-menu" onClick={e => e.stopPropagation()}><button onClick={() => { setModal({ type: 'task', task }); setMenu(null); }}><Pencil size={15}/> Edit</button><button className="danger-text" onClick={() => { setModal({ type: 'delete', task }); setMenu(null); }}><Trash2 size={15}/> Delete</button></div>}</div>
+              </div>;
+            })}
+          </div>
+        </section>
+        <div className="content-footer"><span><span className="status-dot"/> {user ? 'Connected to Supabase' : 'Local workspace'}</span><span>Taskflow workspace</span></div>
+      </div>
+    </main>
+    {modal?.type === 'task' && <TaskForm key={modal.task.id || 'new'} task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
+    {modal?.type === 'project' && <ProjectForm onSave={addProject} onClose={closeModal} busy={busy}/>}
+    {modal?.type === 'auth' && <AuthForm onClose={closeModal} notify={notify}/>}
+    {modal?.type === 'delete' && <Modal title="Delete task?" subtitle="This will permanently remove the task." onClose={closeModal}><p className="delete-name">{modal.task.title}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete task</button></div></Modal>}
+    {toast && <div className="toast" role="status">{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={16}/></button></div>}
+    { !user && supabase && ready && <button className="sync-prompt" onClick={() => setModal({ type: 'auth' })}><LogIn size={16}/> Sign in to sync</button> }
+  </div>;
+}
+
+createRoot(document.getElementById('root')).render(<App/>);
