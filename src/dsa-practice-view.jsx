@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, CalendarDays, CheckCircle2, ExternalLink, Flame, Link2, LoaderCircle, Plus, RefreshCw, Target, Trash2, Trophy } from 'lucide-react';
 import { supabase } from './data';
+import { dsaSyncErrorMessage } from './dsa-sync-errors';
 import { activityDays, calendarDays, localDay, platforms, safeProblemUrl, streak, validDay, validHandle } from './dsa-practice';
 import './dsa-practice.css';
 
@@ -95,12 +96,7 @@ export function DsaPracticeView({ practice }) {
     setBusy(s => ({ ...s, [id]: true })); setErrors(s => ({ ...s, [id]: '' }));
     try {
       const { data, error } = await supabase.functions.invoke('dsa-sync', { body: { platform: id, username } });
-      if (error) {
-        let message = 'Could not sync. Check the connection and try again.';
-        try { const body = await error.context?.json(); if (body?.error) message = body.error; } catch { /* Gateway response. */ }
-        if (error.context?.status === 404) message = 'Platform sync is not configured on the server yet. You can log problems manually.';
-        throw new Error(message);
-      }
+      if (error) throw new Error(await dsaSyncErrorMessage(error, supabase.supabaseUrl));
       if (!data?.snapshot) throw new Error(data?.error || 'The platform returned no activity data.');
       update(s => s.profiles[id]?.username !== username ? s : ({ ...s, profiles: { ...s.profiles, [id]: { username, snapshot: data.snapshot } } }));
     } catch (e) { setErrors(s => ({ ...s, [id]: e.message || 'Sync failed.' })); }
