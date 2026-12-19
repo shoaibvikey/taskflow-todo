@@ -96,7 +96,7 @@ function DsaAnalytics({ practice, dsaSync, days, weekday }) {
   const total = id => series.reduce((sum,d) => sum + d[id], 0);
   const active = id => series.filter(d => d[id] > 0).length;
   return <section className="tool-card dsa-analytics">
-    <div className="tool-card-heading"><span className="tool-icon"><BarChart3 size={21}/></span><div><h2>DSA practice analytics</h2><p>CodeChef and LeetCode activity for the selected week.</p></div></div>
+    <div className="tool-card-heading"><span className="tool-icon"><BarChart3 size={21}/></span><div><h2>Coding platform analytics</h2><p>CodeChef and LeetCode activity for the selected week.</p></div></div>
     {practice.status === 'loading' ? <p className="tool-muted" role="status">Loading practice data…</p> : <>
       <div className="dsa-analytics-metrics">{platforms.map(p => <div className={'dsa-analytics-platform dsa-platform-' + p.id} key={p.id}>
         <strong><i className={'chart-color ' + p.id}/>{p.name}</strong>
@@ -110,9 +110,9 @@ function DsaAnalytics({ practice, dsaSync, days, weekday }) {
           {platforms.map(p => <span key={p.id} className={'chart-color ' + p.id} style={{ height: (d[p.id] / max * 100) + '%' }} title={d.day + ' · ' + p.name + ': ' + d[p.id]}/>)}
         </div><small>{weekday(d.day)}</small></div>)}
       </div>
-      {refreshErrors.length > 0 && <p className="tool-muted" role="status">Could not refresh {refreshErrors.join(' and ')}. Open DSA practice to retry.</p>}
+      {refreshErrors.length > 0 && <p className="tool-muted" role="status">Could not refresh {refreshErrors.join(' and ')}. Open Coding platform to retry.</p>}
       <p className="tool-muted">Activity includes platform submissions and manual logs. Platform calendars may include code runs.</p>
-      <details className="analytics-details"><summary>DSA daily breakdown</summary><div className="tool-list">{series.map(d => <div className="tool-list-row" key={d.day}><strong>{fullDateLabel(d.day)}</strong><small>{d.codechef} CodeChef · {d.leetcode} LeetCode</small></div>)}</div></details>
+      <details className="analytics-details"><summary>Coding daily breakdown</summary><div className="tool-list">{series.map(d => <div className="tool-list-row" key={d.day}><strong>{fullDateLabel(d.day)}</strong><small>{d.codechef} CodeChef · {d.leetcode} LeetCode</small></div>)}</div></details>
     </>}
   </section>;
 }

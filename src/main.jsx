@@ -25,7 +25,7 @@ const navItems = [
   { id: 'all', label: 'All tasks', icon: LayoutGrid },
   { id: 'habits', label: 'Habits', icon: Repeat2 },
   { id: 'courses', label: 'Course', icon: Play },
-  { id: 'dsa', label: 'DSA practice', icon: Code2 },
+  { id: 'dsa', label: 'Coding platform', icon: Code2 },
   { id: 'reminders', label: 'Reminders', icon: Bell },
 ];
 const blankTask = () => ({ kind: 'task', activity: {}, reminder_time: null, reminder_lead: 0, title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });

@@ -94,27 +94,22 @@ export function DsaPracticeView({ practice, dsaSync }) {
   const { busy, errors, sync, clearError } = dsaSync;
   const [goal, setGoal] = useState(String(state.goal));
   const today = localDay();
-  const allDays = activityDays(state, 'all');
-  const total = allDays[today] || 0;
   function saveProfile(id, username) {
     clearError(id);
     update(s => ({ ...s, profiles: { ...s.profiles, [id]: username ? { username, snapshot: s.profiles[id]?.username === username ? s.profiles[id].snapshot : null } : null } }));
   }
   return <div className="tools-page dsa-page">
-    <div className="dsa-overview">
-      <div className="dsa-overview-copy"><strong>Combined overview</strong><span>{streak(allDays,today)} day streak · {total} activity today</span></div>
+    <div className="dsa-goal-bar">
       <form className="dsa-goal" onSubmit={e => { e.preventDefault(); const n = Number(goal); if (Number.isInteger(n) && n >= 1 && n <= 100) update(s => ({ ...s, goal: n })); }}>
-        <label className="tool-field">Daily activity goal<input type="number" min="1" max="100" value={goal} onChange={e => setGoal(e.target.value)} required/></label>
+        <label className="dsa-goal-label">Daily activity goal<input type="number" min="1" max="100" value={goal} onChange={e => setGoal(e.target.value)} required/></label>
         <button className="secondary">Save</button>
       </form>
-      <p className="tool-muted">Goal progress {total} / {state.goal}. Activity includes submissions and manual logs.</p>
     </div>
     <div className="dsa-platform-cards">{platforms.map(p => <ProfileCard key={p.id + ':' + (state.profiles[p.id]?.username || '')}
       platform={p} profile={state.profiles[p.id]} state={state} today={today}
       onSave={name => saveProfile(p.id,name)} onSync={name => sync(p.id,name)} busy={busy[p.id]} error={errors[p.id]}
       onAdd={entry => update(s => ({ ...s, entries: [entry, ...s.entries] }))}
       onDelete={id => update(s => ({ ...s, entries: s.entries.filter(x => x.id !== id) }))}/>)}</div>
-    <p className="tool-muted dsa-note">Link public usernames to sync activity. Platform calendars may include unsuccessful submissions or code runs. Manual logs are counted without duplicating synced activity on the same day.</p>
     {status !== 'cloud' && <div className="tool-muted" role="status">{status === 'saving' ? 'Saving…' : status === 'error' ? 'Cloud save failed. Changes are saved on this device.' : 'Practice data is saved on this device until cloud storage is available.'} {status !== 'saving' && <button className="secondary" onClick={practice.retry}>Retry sync</button>}</div>}
   </div>;
 }
