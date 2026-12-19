@@ -49,16 +49,15 @@ function EmbeddedVideo({video}) {
   </>;
 }
 
-export function VideoAssignmentRow({task,video,onPlay,onToggle,busy,showCourse=false}) {
+export function VideoAssignmentRow({task,video,onPlay,onToggle,busy}) {
   const done=assignmentDone(task,video), playable=isPlayable(task,video);
-  return <div className={'video-assignment'+(showCourse?' toggle-row':'')+(done?' video-done':'')}
-    onClick={showCourse?e=>{if(!busy&&!e.target.closest('button, a, input, select, textarea, [role="button"]')) onToggle(task,video);}:undefined}>
+  return <div className={'video-assignment'+(done?' video-done':'')}>
     <button className={'check-button'+(done?' checked':'')} disabled={busy}
       aria-label={(done?'Mark unwatched: ':'Mark watched: ')+video.title} onClick={()=>onToggle(task,video)}>
       {done&&<Check size={15} strokeWidth={3}/>}
     </button>
     <div className="video-assignment-copy"><strong>{video.title}</strong>
-      <small>{showCourse&&task.title+' · '}{video.day} · {formatDuration(video.end-video.start)}
+      <small>{video.day} · {formatDuration(video.end-video.start)}
         {video.start>0||video.end<video.seconds?' segment':''}</small>
     </div>
     {playable&&<button className="secondary video-play-button" onClick={()=>onPlay(task,video)}><Play size={15}/> Play</button>}

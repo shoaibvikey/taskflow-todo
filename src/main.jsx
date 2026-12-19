@@ -1,16 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownUp, CalendarDays, Check, CheckCircle2, AlertCircle, Info, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
-import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
+import {
+  AlertCircle, Bell, Check, CheckCircle2, CirclePlay, Code2, Info, ListChecks, LogOut,
+  Menu, PanelLeftClose, Pencil, Plus, Repeat2, Trash2, X,
+} from 'lucide-react';
+import { supabase, colors, dateKey, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal, FormSection, OptionalMark } from './ui';
 import { Brand, BrandLoader } from './brand';
 import { AuthScreen } from './auth-screen';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
-import { kindOf, doneOn, scheduledOn, matchesTaskPeriod, withLog, logsOf, courseStats, dueVideoAssignments, assignmentDone, assignmentKey, toggleAssignment } from './planning';
-import { VideoAssignmentRow, VideoWatchModal } from './video-player';
+import { kindOf, scheduledOn, withLog, logsOf, toggleAssignment } from './planning';
+import { taskListModel } from './task-list';
+import { TaskPanel, QuickAdd } from './task-panel';
+import { VideoWatchModal } from './video-player';
 import { useReminders, removePush } from './reminders';
 import { ReminderPage } from './reminder-page';
-import { Repeat2, Play, Bell, History, Code2 } from 'lucide-react';
 import { useWorkspaceTools } from './use-workspace-tools';
 import { useDsaPractice } from './use-dsa-practice';
 import { useDsaSync } from './use-dsa-sync';
@@ -20,45 +24,31 @@ import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-t
 import './style.css';
 import './workspace-tools.css';
 import './mobile.css';
+import './task-panel.css';
 
 const uid = () => crypto.randomUUID();
 const navItems = [
-  { id: 'all', label: 'All tasks', icon: LayoutGrid },
+  { id: 'all', label: 'All tasks', icon: ListChecks },
   { id: 'habits', label: 'Habits', icon: Repeat2 },
-  { id: 'courses', label: 'Course', icon: Play },
+  { id: 'courses', label: 'Courses', icon: CirclePlay },
   { id: 'dsa', label: 'Coding platform', icon: Code2 },
-  { id: 'reminders', label: 'Reminders', icon: Bell },
 ];
+const toolsNav = [{ id: 'reminders', label: 'Reminders', icon: Bell }, ...toolItems];
+const navigation = [...navItems, ...toolsNav];
 const blankTask = () => ({ kind: 'task', activity: {}, reminder_time: null, reminder_lead: 0, title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });
 
-function todayEntries(tasks) {
-  return tasks.flatMap(task=>kindOf(task)==='course'
-    ?dueVideoAssignments(task).map(video=>({task,video}))
-    :scheduledOn(task)?[{task}]:[]);
-}
-function entryDone({task,video}) { return video?assignmentDone(task,video):doneOn(task); }
-function ProgressCard({ tasks }) {
-  const today = todayEntries(tasks);
-  const done = today.filter(entryDone).length;
-  const percent = today.length ? Math.round(done / today.length * 100) : 0;
-  const circumference = 2 * Math.PI * 55;
-  return <section className="progress-card" aria-label="Today's progress">
-    <div className="progress-copy">
-      <div className="eyebrow"><span className="eyebrow-dot"/> DAILY OVERVIEW</div>
-      <h2>Today's progress</h2>
-      <p>{today.length ? <><strong>{done} of {today.length}</strong> tasks completed today</> : 'No tasks scheduled for today yet'}</p>
-      <div className="progress-track"><span style={{ width: percent + '%' }}/></div>
-    </div>
-    <div className="progress-art" aria-hidden="true">
-      <svg className="orbit-art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
-        <ellipse cx="177" cy="101" rx="145" ry="82" transform="rotate(-23 177 101)" />
-        <ellipse cx="177" cy="101" rx="119" ry="69" transform="rotate(-23 177 101)" />
-        <circle cx="57" cy="49" r="2.5" className="orbit-dot"/><circle cx="274" cy="148" r="3" className="orbit-dot"/>
-        <path d="M278 32v12m-6-6h12M65 143v9m-4.5-4.5h9" className="orbit-star"/>
-      </svg>
-      <div className="ring-wrap"><svg viewBox="0 0 128 128" className="ring"><circle cx="64" cy="64" r="55" className="ring-base"/><circle cx="64" cy="64" r="55" className="ring-fill" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)}/></svg><div className="ring-text"><strong>{percent}%</strong><span>complete</span></div></div>
-    </div>
-  </section>;
+function NavGroup({ label, items, view, navigate, remaining }) {
+  return <>
+    <div className="side-label">{label}</div>
+    <nav className="nav-list" aria-label={label}>
+      {items.map(({id, label, icon: Icon}) =>
+        <button key={id} aria-current={view === id ? 'page' : undefined}
+          className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}>
+          <Icon size={17}/><span>{label}</span>
+          {id === 'all' && <span className="nav-count" aria-label={remaining + ' remaining today'}>{remaining}</span>}
+        </button>)}
+    </nav>
+  </>;
 }
 
 function TaskForm({ task, projects, onSave, onClose, busy }) {
@@ -102,6 +92,7 @@ function App() {
   const [tab, setTab] = useState('Today');
   const [sort, setSort] = useState('Due date');
   const [modal, setModal] = useState(null);
+  const [adding, setAdding] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -159,35 +150,33 @@ function App() {
     window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler);
   }, []);
   const project = data.projects.find(p => 'project:' + p.id === view);
-  const title = project?.name || (navItems.find(n => n.id === view) || toolItems.find(n => n.id === view))?.label || 'All tasks';
-  const visible = useMemo(() => {
-    let tasks = data.tasks.filter(t => {
-      if (view === 'all' && !matchesTaskPeriod(t,tab)) return false;
-      if (view.startsWith('project:') && t.project_id !== view.slice(8)) return false;
-      if (view.startsWith('project:')) {
-        const complete=kindOf(t)==='course'?courseStats(t).done:doneOn(t);
-        if (tab === 'Open' && complete) return false;
-        if (tab === 'Completed' && !complete) return false;
-      }
-      return true;
-    });
-    const ranks = { High: 0, Medium: 1, Low: 2 };
-    return tasks.sort((a,b) => {
-      if (sort === 'Priority') return ranks[a.priority] - ranks[b.priority] || (a.due_date || '9999').localeCompare(b.due_date || '9999');
-      if (sort === 'Name') return a.title.localeCompare(b.title);
-      return (a.due_date || '9999').localeCompare(b.due_date || '9999') || (a.created_at || '').localeCompare(b.created_at || '');
-    });
-  }, [data, view, tab, sort]);
-  const displayRows=visible.flatMap(task=>{
-    const videos=!editMode&&view==='all'&&['Today','All tasks'].includes(tab)&&kindOf(task)==='course'?dueVideoAssignments(task):[];
-    return videos.length?videos.map(video=>({task,video})):[{task}];
-  });
-  function navigate(id) { setView(id); setTab(id==='all'?'Today':'All tasks'); setDrawer(false); setEditMode(false); }
-  function newTask() {
-    const projectId = project?.id || data.projects[0]?.id || '';
-    setModal({ type: 'task', task: { ...blankTask(), project_id: projectId, due_date: view === 'all' && tab === 'Upcoming' ? dateKey(1) : dateKey() } });
+  const title = project?.name || navigation.find(item => item.id === view)?.label || 'All tasks';
+  const day = dateKey();
+  const model = useMemo(() => taskListModel(data.tasks, {view, tab, sort, editMode, day}),
+    [data.tasks, view, tab, sort, editMode, day]);
+
+  function navigate(id) {
+    setView(id);
+    setTab(id === 'all' ? 'Today' : 'All tasks');
+    setDrawer(false);
+    setEditMode(false);
+    setAdding(false);
   }
-  async function saveTask(form, keepOpen = false) {
+  function taskDraft(title = '') {
+    return { ...blankTask(), title, project_id: project?.id || data.projects[0]?.id || null,
+      due_date: view === 'all' && tab === 'Upcoming' ? dateKey(1) : day };
+  }
+  function newTask(title) {
+    setAdding(false);
+    setModal({ type: 'task', task: taskDraft(title) });
+  }
+  async function quickAdd(title) {
+    if (await saveTask(taskDraft(title))) {
+      setAdding(false);
+      if (tab === 'Completed') setTab(project ? 'Open' : 'Today');
+    }
+  }
+  async function saveTask(form, keepOpen = false, previous = null) {
     if (busy) return;
     setBusy(true);
     const item = { ...form, id: form.id || uid(), created_at: form.created_at || new Date().toISOString() };
@@ -196,7 +185,12 @@ function App() {
       setData(d => ({ ...d, tasks: d.tasks.some(t => t.id === item.id) ? d.tasks.map(t => t.id === item.id ? item : t) : [...d.tasks, item] }));
       if (!keepOpen) setModal(null);
       const name=kindOf(item)==='habit'?'Habit':kindOf(item)==='course'?'Course':'Task';
-      notify({tone:'success',title:form.id?(keepOpen?'Activity saved':name+' updated'):name+' created'});
+      if (previous) {
+        notify({tone: 'success', title: name === 'Task' ? (item.completed ? 'Task completed' : 'Task reopened') : 'Activity saved',
+          undo: { before: previous, after: item, owner: user?.id }});
+      } else {
+        notify({tone:'success',title:form.id?(keepOpen?'Activity saved':name+' updated'):name+' created'});
+      }
       return true;
     } catch (error) { notify(error.message || 'Unable to save changes. Please try again.','error'); return false; } finally { setBusy(false); }
   }
@@ -215,18 +209,18 @@ function App() {
   function toggleVideoAssignment(task,video) {
     return saveTask(toggleAssignment(task,video),true);
   }
-  async function toggleTask(task) {
+  async function toggleTask(task, video) {
     if (busy) return;
-    const kind=kindOf(task);
-    if (kind==='course') {openTask(task);return;}
-    if (kind==='habit') {
+    if (video) return saveTask(toggleAssignment(task, video), true, task);
+    const kind = kindOf(task);
+    if (kind === 'course') return openTask(task);
+    if (kind === 'habit') {
       if (!scheduledOn(task)) return;
-      await saveTask(withLog(task,dateKey(),logsOf(task)[dateKey()]?.status==='success'?null:{status:'success'}),true);
-      return;
+      const log = logsOf(task)[day]?.status === 'success' ? null : { status: 'success' };
+      return saveTask(withLog(task, day, log), true, task);
     }
-    const complete=!task.completed;
-    const item=withLog({...task,completed:complete},dateKey(),complete?{status:'success'}:null);
-    await saveTask(item,true);
+    const completed = !task.completed;
+    return saveTask(withLog({...task, completed}, day, completed ? {status: 'success'} : null), true, task);
   }
   async function removeTask(task) {
     if (busy) return;
@@ -277,72 +271,69 @@ function App() {
   const featureView=['habits','courses','reminders','dsa'].includes(view) || toolView;
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
-  const today = new Date();
-  const displayWeekday = today.toLocaleDateString('en-US', { weekday: 'long' });
-  const displayDate = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const displayDate = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   if (!authResolved || (user && !ready && !loadError)) return <BrandLoader/>;
   if (!user) return <AuthScreen supabase={supabase}/>;
+  const profileName = [user.user_metadata?.full_name, user.user_metadata?.name, user.email]
+    .find(value => typeof value === 'string' && value.trim()) || 'Your account';
+  const initials = profileName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  // Only offer Undo until another change replaces this exact saved item.
+  const undo = toast?.undo;
+  const canUndo = undo && undo.owner === user.id && data.tasks.includes(undo.after);
+  const menu = <button className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={drawer}
+    aria-controls="workspace-navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>;
   return <div className="app-shell">
     {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}/>}
     <aside id="workspace-navigation" className={'sidebar' + (drawer ? ' sidebar-open' : '')}>
       <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
       <div className="sidebar-scroll">
-        <div className="side-label">WORKSPACE</div>
-        <nav aria-label="Workspace navigation" className="nav-list">{[...navItems, ...toolItems].map(({ id, label, icon: Icon }) => <button key={id} aria-current={view === id ? 'page' : undefined} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span></button>)}</nav>
+        <NavGroup label="Workspace" items={navItems} view={view} navigate={navigate} remaining={model.total - model.done}/>
+        <NavGroup label="Tools" items={toolsNav} view={view} navigate={navigate}/>
         <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-edit icon-button" aria-label={'Edit project ' + p.name} title={'Edit ' + p.name} onClick={() => setModal({ type: 'project', project: p })}><Pencil size={16}/></button></div>)}</nav>
       </div>
       <div className="sidebar-footer">
-        <div className="account-avatar">{(user.email?.[0] || 'U').toUpperCase()}</div>
-        <div className="account-info"><strong>Your account</strong><span>{user.email}</span></div>
+        <div className="account-avatar">{initials}</div>
+        <div className="account-info"><strong>{profileName}</strong>{profileName !== user.email && <span>{user.email}</span>}</div>
         <button className="icon-button account-action" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={19}/></button>
       </div>
     </aside>
     <main className="main-area">
-      <header className={'topbar workspace-topbar' + (view === 'dsa' ? ' dsa-topbar' : '') + (wideToolsView ? ' workspace-tools-topbar' : '')}>
-        <button className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={drawer} aria-controls="workspace-navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
-        <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
-        <time className="header-date" dateTime={dateKey()}><span className="header-weekday">{displayWeekday}</span><span className="header-month-day">{displayDate}</span></time>
+      {!featureView && <div className="mobile-list-header">
+        {menu}<Brand/><span className="account-avatar">{initials}</span>
+      </div>}
+      <header className={'topbar workspace-topbar' + (!featureView ? ' list-topbar' : '') + (view === 'dsa' ? ' dsa-topbar' : '') + (wideToolsView ? ' workspace-tools-topbar' : '')}>
+        {featureView && menu}
+        <div className="workspace-header-title">
+          {!featureView && <time dateTime={day}>{displayDate}</time>}
+          <h1>{title}</h1>
+        </div>
+        {featureView && <time className="header-date" dateTime={day}>
+          <span className="header-weekday">{new Date().toLocaleDateString('en-US', {weekday:'long'})}</span>
+          <span className="header-month-day">{new Date().toLocaleDateString('en-US', {month:'short', day:'numeric'})}</span>
+        </time>}
         {view==='dsa' && <button className="secondary header-action header-icon" aria-label="Edit daily activity goal" title="Edit daily activity goal" disabled={dsa.status==='loading'} onClick={()=>setModal({type:'dsa-goal'})}><Pencil size={19}/></button>}
         {view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
-        {view==='courses'?<button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>:view==='habits'?<button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>:view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="primary add-task header-action header-icon" aria-label="New task" title="New task" onClick={newTask} disabled={!ready}><Plus size={21}/></button>}
+        {view === 'courses' && <button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>}
+        {view === 'habits' && <button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>}
+        {!featureView && <button className="primary list-add" aria-expanded={adding} disabled={!ready || busy}
+          onClick={() => setAdding(open => !open)}><Plus size={17}/>Add task</button>}
       </header>
-      <div className={'content workspace-content' + (view === 'dsa' ? ' dsa-content' : '') + (wideToolsView ? ' wide-tools-content' : '')}>
+      <div className={'content workspace-content' + (!featureView ? ' list-content' : '') + (view === 'dsa' ? ' dsa-content' : '') + (wideToolsView ? ' wide-tools-content' : '')}>
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
-        {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><Play size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
+        {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><CirclePlay size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
         {view==='dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> : <DsaPracticeView key={user.id} practice={dsa} dsaSync={dsaSync}/>)}
         {view==='focus' && <FocusView tools={tools} tasks={data.tasks}/>}
         {view==='schedule' && <ScheduleView tools={tools} tasks={data.tasks} onMove={scheduling.move} moving={scheduling.moving} lastMove={scheduling.lastMove}/>}
         {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools} practice={dsa} dsaSync={dsaSync}/>}
         {!featureView && <>
-        <ProgressCard tasks={data.tasks}/>
-        <section className="task-panel">
-          <div className="panel-heading"><div className="panel-title"><span className="panel-icon"><ListTodo size={20}/></span><h2>Task list</h2><span className="count-badge">{displayRows.length}</span></div>
-            <div className="sort-control"><ArrowDownUp size={15}/><select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort tasks"><option>Due date</option><option>Priority</option><option>Name</option></select><ChevronDown size={14}/></div>
-          </div>
-          <div className="tabs" role="tablist" aria-label={view==='all'?'Task period':'Task status'}>{(view==='all'?['Today','Upcoming','Completed','All tasks']:['All tasks','Open','Completed']).map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'selected' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-          <div className="task-list">
-            {!ready ? <div className="empty">Loading your workspace…</div> : displayRows.length === 0 ? <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong><span>Add a task or change your filters.</span><button className="secondary" onClick={newTask}><Plus size={16}/> Add task</button></div> : displayRows.map(({task,video}) => {
-              if(video)return <VideoAssignmentRow key={task.id+':'+assignmentKey(video)} task={task} video={video} onPlay={openVideo} onToggle={toggleVideoAssignment} busy={busy} showCourse/>;
-              const p = data.projects.find(p => p.id === task.project_id);
-              const complete=doneOn(task), kind=kindOf(task);
-              return <div className={'task-row toggle-row' + (complete ? ' is-complete' : '')} key={task.id}
-                onClick={e=>{if(!e.target.closest('button, a, input, select, textarea, [role="button"]')) toggleTask(task);}}>
-                <button className={'check-button' + (complete ? ' checked' : '')} onClick={() => toggleTask(task)} disabled={busy} aria-label={(complete ? 'Reopen ' : 'Complete ') + task.title}>{complete && <Check size={15} strokeWidth={3}/>}</button>
-                <div className="task-details">{editMode?<button className="task-name" onClick={()=>editItem(task)}>{task.title}</button>:<span className="task-name">{task.title}</span>}<div className="task-meta"><CalendarDays size={14}/><span className={task.due_date && task.due_date < dateKey() && !task.completed ? 'overdue' : ''}>{kind==='habit'?'Daily · '+(task.habit_mode==='quit'?'Quit':'Build'):kind==='course'?'Course challenge':dateLabel(task.due_date)}</span></div></div>
-                {p && <span className={'project-tag ' + p.color}><span className={'tag-dot ' + p.color}/>{p.name}</span>}
-                <span className={'priority priority-' + task.priority.toLowerCase()}><span/>{task.priority}</span>
-                {editMode&&<div className="card-tools">
-                  <button className="icon-button" aria-label={'Edit '+task.title} title="Edit" onClick={()=>editItem(task)}><Pencil size={16}/></button>
-                  <button className="icon-button" aria-label={'Activity for '+task.title} title="Activity" onClick={()=>setModal({type:'activity',taskId:task.id})}><History size={16}/></button>
-                  <button className="icon-button card-delete" aria-label={'Delete '+task.title} title="Delete" onClick={()=>deleteItem(task)}><Trash2 size={16}/></button>
-                </div>}
-              </div>;
-            })}
-          </div>
-        </section>
+          {adding && <QuickAdd busy={busy} onSave={quickAdd} onDetails={newTask} onCancel={() => setAdding(false)}/>}
+          <TaskPanel model={model} projects={data.projects} view={view} tab={tab} onTab={setTab}
+            sort={sort} onSort={setSort} onNew={() => newTask()} busy={busy} editMode={editMode}
+            onToggle={toggleTask} onPlay={openVideo} onEdit={editItem} onDelete={deleteItem}
+            onHistory={task => setModal({type:'activity', taskId:task.id})}/>
         </>}
       </div>
     </main>
@@ -362,6 +353,7 @@ function App() {
     {toast && <div className={'toast toast-'+toast.tone} role={toast.tone==='error'?'alert':'status'}>
       <span className="toast-icon">{toast.tone==='success'?<CheckCircle2 size={20}/>:toast.tone==='error'?<AlertCircle size={20}/>:<Info size={20}/>}</span>
       <div className="toast-copy"><strong>{toast.title}</strong>{toast.description&&<span>{toast.description}</span>}</div>
+      {canUndo && <button className="toast-undo" disabled={busy} onClick={() => saveTask(undo.before, true)}>Undo</button>}
       <button aria-label="Dismiss notification" onClick={()=>setToast(null)}><X size={16}/></button>
     </div>}
   </div>;
