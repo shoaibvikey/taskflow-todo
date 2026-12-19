@@ -37,7 +37,13 @@
 .dsa-overview .dsa-goal{margin-top:0}
 .dsa-overview .dsa-goal input{width:85px}
 .dsa-overview>.tool-muted{flex-basis:100%;margin-top:0}
-.dsa-platform-cards{display:grid;gap:18px;min-width:0}
+.dsa-platform-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px;min-width:0}
+.dsa-platform-cards .dsa-profile{min-width:0}
+.dsa-platform-cards .dsa-heat-inner{width:100%;min-width:0;max-width:none;gap:5px}
+.dsa-platform-cards .dsa-cells{grid-template-columns:repeat(26,minmax(0,1fr));gap:2px;min-width:0}
+.dsa-platform-cards .dsa-cell{min-width:0;border-radius:2px}
+.dsa-platform-cards .dsa-weekdays{width:24px;font-size:9px}
+@container (max-width:680px){.dsa-platform-cards{grid-template-columns:1fr}}
 .dsa-platform-metrics,.dsa-analytics-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
 .dsa-platform-metrics .metric{padding:12px}
 .dsa-platform-codechef .tool-icon{background:#e6f5ee;color:#267b55}
