@@ -32,3 +32,11 @@ export function Modal({ title, subtitle, onClose, children, wide=false }) {
 export function FormSection({title,description,children}) {
   return <section className="form-section"><div className="form-section-heading"><h3>{title}</h3>{description&&<p>{description}</p>}</div>{children}</section>;
 }
+
+export function OptionalMark() {
+  return <span className="optional-mark" title="Can be left blank"><span aria-hidden="true">*</span><span className="sr-only"> (can be left blank)</span></span>;
+}
+
+export function OptionalFieldsHint() {
+  return <p className="optional-hint"><span aria-hidden="true">*</span> Can be left blank</p>;
+}
