@@ -23,7 +23,7 @@ export function FocusView({ tools, tasks }) {
   const phase = timer.phase === 'focus' ? 'Focus session' : 'Break';
   const taskName = locked ? timer.taskTitle : options.find(t => t.id === selected)?.title;
   const history = [...tools.sessions].sort((a,b) => b.completed_at.localeCompare(a.completed_at)).slice(0, 8);
-  return <div className="tools-page">
+  return <div className="tools-page focus-layout">
     <section className="tool-card focus-card">
       <div className="tool-card-heading"><span className="tool-icon">{timer.phase === 'focus' ? <Timer size={21}/> : <Coffee size={21}/>}</span><div><h2>{phase}</h2><p>Work in focused intervals and take a break when the timer ends.</p></div></div>
       <div className="focus-clock" style={{ '--progress': percent + '%' }} aria-label={formatTimer(tools.remaining) + ' remaining'}>
@@ -66,7 +66,7 @@ export function FocusView({ tools, tasks }) {
 }
 export function ScheduleView({ tools, tasks, onMove, moving, lastMove }) {
   const overdue = overdueTasks(tasks);
-  return <div className="tools-page">
+  return <div className="tools-page schedule-layout">
     <section className="tool-card">
       <div className="tool-card-heading"><span className="tool-icon"><CalendarClock size={21}/></span><div><h2>Smart scheduling</h2><p>Move unfinished tasks with past due dates to today.</p></div></div>
       <div className="setting-row"><div><strong>Automatic rescheduling</strong><small>Checks while the workspace is open and when you return.</small></div>

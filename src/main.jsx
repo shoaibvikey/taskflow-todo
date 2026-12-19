@@ -276,6 +276,7 @@ function App() {
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const toolView = toolItems.some(item => item.id === view);
+  const wideToolsView = ['reminders', 'focus', 'schedule', 'analytics'].includes(view);
   const featureView=['habits','courses','reminders','dsa'].includes(view) || toolView;
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
@@ -301,7 +302,7 @@ function App() {
       </div>
     </aside>
     <main className="main-area">
-      <header className={'topbar workspace-topbar' + (view === 'dsa' ? ' dsa-topbar' : '')}>
+      <header className={'topbar workspace-topbar' + (view === 'dsa' ? ' dsa-topbar' : '') + (wideToolsView ? ' workspace-tools-topbar' : '')}>
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
         <time className="header-date" dateTime={dateKey()}><span className="header-weekday">{displayWeekday}</span><span className="header-month-day">{displayDate}</span></time>
@@ -309,7 +310,7 @@ function App() {
         {view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
         {view==='courses'?<button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>:view==='habits'?<button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>:view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="primary add-task header-action header-icon" aria-label="New task" title="New task" onClick={newTask} disabled={!ready}><Plus size={21}/></button>}
       </header>
-      <div className={'content workspace-content' + (view === 'dsa' ? ' dsa-content' : '')}>
+      <div className={'content workspace-content' + (view === 'dsa' ? ' dsa-content' : '') + (wideToolsView ? ' wide-tools-content' : '')}>
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
         {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><Play size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}

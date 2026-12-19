@@ -1,7 +1,7 @@
 import React from 'react';
 import { Bell, Smartphone, ShieldCheck } from 'lucide-react';
 export function ReminderPage({reminders,user}) {
-  return <div className="feature-stack">
+  return <div className="feature-stack reminder-layout">
     <article className="feature-card"><div className="feature-title"><span className="feature-icon"><Bell size={20}/></span><div><h3>Notifications</h3><span className="muted">Remind me when a task is approaching</span></div></div>
       <p>Set a reminder time on any task, habit, or course. Background alerts need a signed-in account, VAPID keys, and the Supabase scheduler.</p>
       <div className="feature-actions">{reminders.pushEnabled?<button className="secondary" onClick={reminders.disable}>Disable background push</button>:<button className="primary" onClick={reminders.enable}>{reminders.canPush?'Enable background push':'Enable notifications'}</button>}

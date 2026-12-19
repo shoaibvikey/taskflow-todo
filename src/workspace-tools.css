@@ -1,5 +1,13 @@
 .content.workspace-content{width:100%;max-width:1220px;margin:0 auto;padding:24px var(--workspace-gutter) 32px;container-type:inline-size}
 .tools-page{display:grid;gap:18px;max-width:950px}
+.content.workspace-content.wide-tools-content{max-width:none}
+.topbar.workspace-topbar.workspace-tools-topbar{padding-inline:var(--workspace-gutter)}
+.wide-tools-content .tools-page,.wide-tools-content .feature-stack{width:100%;max-width:none}
+.wide-tools-content .reminder-layout,.wide-tools-content .schedule-layout,.wide-tools-content .focus-layout{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.wide-tools-content .focus-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}
+@container (max-width:760px){
+  .wide-tools-content .reminder-layout,.wide-tools-content .schedule-layout,.wide-tools-content .focus-layout{grid-template-columns:minmax(0,1fr)}
+}
 .tool-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(17px,2.3vw,28px);box-shadow:0 3px 10px #28234808;min-width:0}
 .tool-card-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px}
 .tool-icon{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:11px;background:#eeebff;color:var(--purple-dark)}
