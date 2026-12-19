@@ -1,4 +1,4 @@
-import { scrollToRecent } from './mobile-scroll';
+import { useHeatmapRange } from './responsive';
 import React, { useState } from 'react';
 import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Import, LoaderCircle, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
 import { Modal, OptionalMark } from './ui';
@@ -8,7 +8,8 @@ import { VideoAssignmentRow } from './video-player';
 import { dateKey, fullDateLabel, heatmapWindow, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
 
 export function Heatmap({ task, onDay }) {
-  const {days,weeks}=heatmapWindow();
+  const {months:monthCount}=useHeatmapRange();
+  const {days,weeks}=heatmapWindow(dateKey(),monthCount);
   const logs=logsOf(task);
   const start=task.kind==='course' ? task.course?.start_date : task.due_date;
   const stats=task.kind==='course'?courseStats(task):null;
@@ -32,8 +33,8 @@ export function Heatmap({ task, onDay }) {
     previousMonth=month;
     return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
   });
-  return <div className="heatmap" role="group" aria-label="Activity over the past three months">
-    <div className="heat-scroll" ref={scrollToRecent}><div className="heat-inner" style={{'--heat-weeks':weeks}}>
+  return <div className="heatmap" role="group" aria-label={'Activity over the past '+monthCount+' months'}>
+    <div className="heat-scroll"><div className="heat-inner" style={{'--heat-weeks':weeks}}>
       <div className="heat-months">{months.map((m,i)=><span key={i}>{m}</span>)}</div>
       <div className="heat-body"><div className="heat-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>
       <div className="heat-grid">{days.map((day,index)=>{
@@ -214,7 +215,7 @@ export function CourseDetail({task,onUpdate,onEdit,onClose,onPlay,onToggle,busy}
 }
 
 export function ActivityDetail({task,onClose}) {
-  return <Modal title={task.title} subtitle="Activity over the last 16 weeks" onClose={onClose}><Heatmap task={task}/><div className="modal-actions"><button className="secondary" onClick={onClose}>Close</button></div></Modal>;
+  return <Modal title={task.title} subtitle="Recent activity" onClose={onClose}><Heatmap task={task}/><div className="modal-actions"><button className="secondary" onClick={onClose}>Close</button></div></Modal>;
 }
 
 export function PlanForm({task,onSave,onClose,busy}) {

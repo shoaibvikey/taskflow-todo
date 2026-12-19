@@ -68,11 +68,11 @@ export function matchesTaskPeriod(t, period, day=dateKey()) {
   if (period==='Completed') return kind==='course' ? courseStats(t).done : kind==='task' && !!t.completed;
   return true;
 }
-export function heatmapWindow(end=dateKey()) {
+export function heatmapWindow(end=dateKey(), months=3) {
   const date = new Date(end+'T12:00:00Z');
   const day = date.getUTCDate();
   date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth()-3);
+  date.setUTCMonth(date.getUTCMonth()-months);
   const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth()+1, 0)).getUTCDate();
   date.setUTCDate(Math.min(day, lastDay));
   const start = date.toISOString().slice(0,10);

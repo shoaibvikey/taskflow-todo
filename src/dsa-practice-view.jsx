@@ -1,4 +1,4 @@
-import { scrollToRecent } from './mobile-scroll';
+import { useHeatmapRange } from './responsive';
 import React, { useEffect, useState } from 'react';
 import { Activity, ChevronDown, ExternalLink, Flame, LoaderCircle, Pencil, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react';
 import { activityDays, calendarDays, localDay, recentPracticeEntries, platforms, safeProblemUrl, streak, syncTimeLabel, validDay, validHandle } from './dsa-practice';
@@ -27,13 +27,13 @@ function SyncTime({ syncedAt }) {
   return <p className="dsa-sync-time">Last synced <time dateTime={date.toISOString()} title={date.toLocaleString()}>{label}</time></p>;
 }
 
-function Heatmap({ days, today }) {
-  const cells = calendarDays(today);
+function Heatmap({ days, today, weeks }) {
+  const cells = calendarDays(today, weeks);
   const count = cells.reduce((n, day) => n + (day ? days[day] || 0 : 0), 0);
   return <div className="dsa-heatmap">
-    <div className="dsa-heat-scroll" ref={scrollToRecent}><div className="dsa-heat-inner">
+    <div className="dsa-heat-scroll"><div className="dsa-heat-inner" style={{'--dsa-weeks':weeks}}>
       <div className="dsa-weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-      <div className="dsa-cells" role="img" aria-label={count + ' activity units in the last 26 weeks'}>
+      <div className="dsa-cells" role="img" aria-label={count + ' activity units in the last ' + weeks + ' weeks'}>
         {cells.map((day,i) => <span key={day || 'future-' + i} className={'dsa-cell level-' + (!day ? 'future' : !days[day] ? 0 : days[day] < 3 ? 1 : days[day] < 6 ? 2 : days[day] < 10 ? 3 : 4)}
           title={day ? day + ' · ' + (days[day] || 0) + ' activity units' : undefined}/>)}
       </div>
@@ -44,6 +44,7 @@ function Heatmap({ days, today }) {
 
 function ProfileCard({ platform, profile, state, today, onEdit, onSync, busy, error }) {
   const days = activityDays(state, platform.id);
+  const { weeks } = useHeatmapRange();
   return <section className={'tool-card dsa-profile dsa-platform-' + platform.id}>
     <div className="dsa-profile-heading"><PlatformLogo id={platform.id}/>
       <div><h2>{platform.name}</h2><p>{profile ? '@' + profile.username : 'No profile linked'}</p></div>
@@ -60,8 +61,8 @@ function ProfileCard({ platform, profile, state, today, onEdit, onSync, busy, er
       <div className="metric"><Flame size={17}/><strong>{streak(days,today)}</strong><span>Day streak</span></div>
       <div className="metric"><Activity size={17}/><strong>{days[today] || 0}</strong><span>Today’s activity</span></div>
     </div>
-    <div className="dsa-subheading"><h3>Activity heatmap</h3><span>Last 26 weeks</span></div>
-    <Heatmap days={days} today={today}/>
+    <div className="dsa-subheading"><h3>Activity heatmap</h3><span>Last {weeks} weeks</span></div>
+    <Heatmap days={days} today={today} weeks={weeks}/>
   </section>;
 }
 

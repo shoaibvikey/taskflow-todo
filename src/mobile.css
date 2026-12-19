@@ -95,12 +95,8 @@
   .feature-card-head { flex-wrap:wrap; }
   .feature-title { flex:1; }
   .feature-actions .primary, .feature-actions .secondary, .slip-active { min-height:44px; }
-  .feature-grid .heat-inner, .heat-inner { min-width:430px; }
   .feature-grid .heat-grid, .heat-grid { gap:4px; }
-  .heat-scroll, .dsa-heat-scroll { overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:#bcb4e8 transparent; padding-bottom:7px; }
   .dsa-platform-cards { grid-template-columns:minmax(0,1fr); gap:12px; }
-  .dsa-platform-cards .dsa-heat-inner { min-width:430px; }
-  .dsa-platform-cards .dsa-cells { grid-template-columns:repeat(26,minmax(12px,1fr)); gap:3px; }
   .dsa-profile-heading { gap:7px; }
   .dsa-profile-heading > .dsa-header-actions { gap:0; }
   .dsa-header-actions .icon-button { width:40px; height:44px; }
@@ -162,11 +158,98 @@
 .mobile-log-day { display:none; }
 @media (max-width:760px) {
   .workspace-topbar .header-action svg { width:20px; height:20px; }
-  .dsa-weekdays, .feature-grid .heat-weekdays {
-    position:sticky;
-    left:0;
-    z-index:1;
-    background:white;
-  }
   .mobile-log-day { display:inline-flex; align-self:flex-start; margin-top:10px; min-height:44px; font-size:14px; }
+}
+
+/* Keep the complete recent calendar visible on phones. */
+@media (max-width:760px) {
+  .heat-scroll, .dsa-heat-scroll {
+    overflow:visible;
+    padding-bottom:0;
+  }
+  .feature-grid .heat-inner, .heat-inner,
+  .dsa-platform-cards .dsa-heat-inner {
+    min-width:0;
+    width:100%;
+    max-width:400px;
+  }
+  .feature-grid .heat-grid, .heat-grid {
+    gap:3px;
+    min-width:0;
+  }
+  .dsa-platform-cards .dsa-cells {
+    grid-template-columns:repeat(var(--dsa-weeks),minmax(0,1fr));
+    gap:3px;
+  }
+  .dsa-weekdays, .feature-grid .heat-weekdays {
+    position:static;
+    background:transparent;
+  }
+  .tabs {
+    gap:clamp(7px, 2.5vw, 18px);
+    padding-inline:12px;
+    overflow:visible;
+  }
+  .tabs button { font-size:clamp(12px, 3.5vw, 14px); }
+  .task-row {
+    grid-template-columns:34px minmax(0,1fr) auto;
+    gap:3px 8px;
+    padding:12px 0;
+  }
+  .task-row .task-details { display:contents; }
+  .task-row .task-name { grid-column:2 / -1; grid-row:1; }
+  .task-row .task-meta { grid-column:2; grid-row:2; margin:0; min-width:0; }
+  .task-row .priority { grid-column:3; grid-row:2; }
+  .task-row .project-tag { grid-column:2; grid-row:3; }
+  .task-row .card-tools { grid-row:4; }
+  .task-row .check-button { grid-row:1 / span 2; }
+  .task-list > .video-assignment {
+    display:grid;
+    grid-template-columns:34px minmax(0,1fr) auto;
+    gap:8px;
+    align-items:center;
+    padding:12px 0;
+  }
+  .task-list > .video-assignment .video-play-button {
+    margin:0;
+    min-height:44px;
+    padding:0 10px;
+  }
+  .course-stats { gap:6px 10px; }
+  .feature-title > div { min-width:0; overflow-wrap:anywhere; }
+  .feature-actions > .muted { flex-basis:auto; margin-right:auto; }
+  .feature-actions { gap:8px; }
+  .modal form .modal-actions { gap:8px; }
+  .modal form .modal-actions > * { min-width:0; }
+  .dsa-recent-controls select { font-size:16px; }
+  .dsa-subheading { flex-wrap:wrap; gap:3px 8px; }
+}
+@media (max-width:360px) {
+  .task-list > .video-assignment { grid-template-columns:30px minmax(0,1fr) 44px; }
+  .task-list > .video-assignment .video-play-button { font-size:0; padding:0; }
+  .task-list > .video-assignment .video-play-button svg { width:18px; height:18px; }
+  .feature-actions .primary, .feature-actions .secondary { padding-inline:9px; }
+}
+
+@media (max-width:480px) {
+  .task-row .project-tag { display:none; }
+}
+@media (max-width:760px) {
+  .task-list > .video-assignment .check-button { position:relative; width:30px; height:30px; }
+  .task-list > .video-assignment .check-button::after { content:""; position:absolute; inset:-7px; }
+}
+
+@media (max-width:760px) {
+  .feature-grid .heat-months, .feature-grid .heat-weekdays, .dsa-platform-cards .dsa-weekdays { font-size:11px; }
+}
+@media (max-width:360px) {
+  .panel-heading { flex-wrap:nowrap; }
+  .panel-title { gap:5px; }
+  .panel-title h2 { font-size:17px; white-space:nowrap; }
+  .panel-icon, .panel-icon svg { width:26px; height:26px; }
+  .panel-icon svg { width:16px; height:16px; }
+  .count-badge { padding:3px 6px; }
+  .sort-control { padding-inline:6px; gap:4px; }
+  .sort-control select { font-size:12px; }
+  .sort-control svg { width:12px; height:12px; }
 }

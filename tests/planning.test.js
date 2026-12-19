@@ -23,6 +23,16 @@ test('heatmap shows only the last three calendar months, aligned to weeks',()=>{
   assert.equal(heatmapWindow('2024-05-31').start,'2024-02-29');
   assert.equal(heatmapWindow('2026-05-31').start,'2026-02-28');
 });
+test('compact heatmaps cover two calendar months and align to weeks',()=>{
+  const {start,end,weeks,days}=heatmapWindow('2026-12-19',2);
+  assert.equal(start,'2026-10-19');
+  assert.equal(end,'2026-12-19');
+  assert.equal(days.length,weeks*7);
+  assert.equal(days.find(Boolean),start);
+  assert.equal(days.filter(Boolean).at(-1),end);
+  assert.ok(weeks<=10);
+  assert.equal(heatmapWindow('2026-04-30',2).start,'2026-02-28');
+});
 test('habit history supports successes, slips and undo',()=>{
   let t={kind:'habit',due_date:dateKey(-5),activity:{}};
   t=withLog(t,dateKey(-1),{status:'success'});
