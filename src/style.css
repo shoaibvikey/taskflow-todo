@@ -403,3 +403,22 @@ a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
 .delete-confirm-modal .delete-name{font-size:16px;overflow-wrap:anywhere;line-height:1.4}
 .delete-warning{margin-top:6px;color:var(--muted);font-size:14px;line-height:1.5}
 .delete-confirm-modal .modal-actions{margin-top:20px}
+
+.course-detail-modal{width:min(100%,650px)}
+.course-detail-modal .modal-heading{border:0;padding:0;margin-bottom:18px}
+.course-detail-modal .modal-heading h2{font-size:23px;line-height:1.25}
+.course-detail-modal .modal-heading p{font-size:14px;margin-top:5px}
+.course-detail-modal .course-progress{margin:0 0 8px;height:7px}
+.course-detail-modal .course-stats{margin:0 0 18px;font-size:13px}
+.course-detail-modal .plan-preview{margin:9px 0;padding:0 14px;border-radius:12px;background:#fcfbff}
+.course-detail-modal .plan-preview summary{display:flex;align-items:center;gap:9px;min-height:44px;list-style:none;font-size:14px;color:var(--ink)}
+.course-detail-modal .plan-preview summary::-webkit-details-marker{display:none}
+.course-detail-modal .plan-preview summary:before{content:"";width:7px;height:7px;border-right:2px solid var(--purple);border-bottom:2px solid var(--purple);transform:rotate(-45deg);transition:transform .15s;flex:none}
+.course-detail-modal .plan-preview[open] summary:before{transform:rotate(45deg)}
+.course-detail-modal .date-field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted)}
+.course-detail-modal .date-field input{font:inherit;color:var(--ink);background:white;border:1px solid #d9dbea;border-radius:8px;padding:7px 9px;min-height:36px;width:165px;max-width:65%}
+.course-detail-modal .video-list{border-color:var(--line)}
+.course-detail-modal .video-assignment{gap:10px}
+.course-detail-modal .video-assignment:last-child{border-bottom:0}
+.course-detail-modal .modal-actions{margin-top:18px}
+@media(max-width:480px){.course-detail-modal .video-assignment{flex-wrap:wrap}.course-detail-modal .video-assignment-copy{flex-basis:calc(100% - 40px)}.course-detail-modal .video-play-button{margin-left:auto}}

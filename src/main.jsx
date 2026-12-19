@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ArrowDownUp, CalendarDays, Check, CheckCircle2, AlertCircle, Info, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal, FormSection, OptionalMark } from './ui';
-import { Brand } from './brand';
+import { Brand, BrandLoader } from './brand';
 import { AuthScreen } from './auth-screen';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
 import { kindOf, doneOn, scheduledOn, matchesTaskPeriod, withLog, logsOf, courseStats, dueVideoAssignments, assignmentDone, assignmentKey, toggleAssignment } from './planning';
@@ -276,7 +276,7 @@ function App() {
   const today = new Date();
   const displayWeekday = today.toLocaleDateString('en-US', { weekday: 'long' });
   const displayDate = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  if (!authResolved || (user && !ready && !loadError)) return <div className="auth-loading"><Brand/><p>Loading your workspace…</p></div>;
+  if (!authResolved || (user && !ready && !loadError)) return <BrandLoader/>;
   if (!user) return <AuthScreen supabase={supabase}/>;
   return <div className="app-shell">
     {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}/>}

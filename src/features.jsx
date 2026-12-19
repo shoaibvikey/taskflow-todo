@@ -190,10 +190,10 @@ export function CourseDetail({task,onUpdate,onEdit,onClose,onPlay,onToggle,busy}
     e.preventDefault();const n=Number(minutes)*60;
     if(n>0&&Number.isFinite(n)) onUpdate(withLog(task,day,{...dayLog,seconds:(dayLog.seconds||0)+Math.min(n,Math.max(0,s.totalSeconds-s.seconds))}));
   }
-  return <Modal title={task.title} subtitle={'Challenge ends '+s.end} onClose={onClose}>
+  return <Modal title={task.title} subtitle={'Challenge ends '+fullDateLabel(s.end)} className="course-detail-modal" onClose={onClose}>
     <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
     <div className="course-stats"><strong>{s.percent}% complete</strong><span>{task.course?.pace!=='hours'?s.videos+' / '+s.items.length+' videos':formatDuration(s.seconds)+' / '+formatDuration(s.totalSeconds)}</span></div>
-    <p className="muted">{s.done?'Challenge complete.':'Follow the daily video schedule below.'}</p>
+    {s.done&&<p className="muted">Challenge complete.</p>}
     <details className="plan-preview" open><summary>Daily video schedule</summary>
       <label className="date-field">Plan date<input type="date" value={planDay} min={s.start} max={s.end} onChange={e=>setPlanDay(e.target.value)}/></label>
       {plan.length?<div className="video-list">{plan.map(v=><VideoAssignmentRow key={assignmentKey(v)} task={task} video={v} onPlay={onPlay} onToggle={onToggle} busy={busy}/>)}</div>:<p className="muted">No videos planned for this date.</p>}
@@ -205,7 +205,7 @@ export function CourseDetail({task,onUpdate,onEdit,onClose,onPlay,onToggle,busy}
     {task.course?.pace!=='hours'&&<details className="plan-preview"><summary>All videos</summary>
       <div className="video-list">{schedule.map(v=><VideoAssignmentRow key={assignmentKey(v)} task={task} video={v} onPlay={onPlay} onToggle={onToggle} busy={busy}/>)}</div>
     </details>}
-    <div className="modal-actions"><button className="secondary" onClick={()=>onEdit(task)}>Edit plan</button><button className="secondary" onClick={onClose}>Close</button></div>
+    <div className="modal-actions"><button className="secondary" onClick={()=>onEdit(task)}>Edit plan</button><button className="primary" onClick={onClose}>Close</button></div>
   </Modal>;
 }
 
