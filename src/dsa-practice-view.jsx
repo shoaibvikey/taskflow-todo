@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Activity, ExternalLink, Flame, LoaderCircle, Pencil, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react';
+import { Activity, ChevronDown, ExternalLink, Flame, LoaderCircle, Pencil, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react';
 import { activityDays, calendarDays, localDay, recentPracticeEntries, platforms, safeProblemUrl, streak, validDay, validHandle } from './dsa-practice';
 import { Modal } from './ui';
 import codechefLogo from './assets/codechef.svg';
@@ -50,7 +50,7 @@ function ProfileCard({ platform, profile, state, today, onEdit, onSync, busy, er
   </section>;
 }
 
-function GoalEditor({ goal, onSave, onClose }) {
+export function GoalEditor({ goal, onSave, onClose }) {
   const [value, setValue] = useState(String(goal));
   return <Modal title="Daily activity goal" onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); const n = Number(value); if (Number.isInteger(n) && n >= 1 && n <= 100) onSave(n); }}>
@@ -116,9 +116,12 @@ function RecentPractice({ state, onLog, onEdit, onDelete }) {
     <div className="dsa-recent-heading">
       <h2>Recent practice</h2>
       <div className="dsa-recent-controls">
-        <select aria-label="Filter recent practice by platform" value={filter} onChange={e => { setFilter(e.target.value); setShowAll(false); }}>
-          <option value="all">All platforms</option>{platforms.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <div className="dsa-platform-filter">
+          <select aria-label="Filter recent practice by platform" value={filter} onChange={e => { setFilter(e.target.value); setShowAll(false); }}>
+            <option value="all">All platforms</option>{platforms.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <ChevronDown size={16} aria-hidden="true"/>
+        </div>
         <button className="secondary" onClick={() => onLog(filter)}><Plus size={16}/> Log</button>
       </div>
     </div>
@@ -157,13 +160,11 @@ export function DsaPracticeView({ practice, dsaSync }) {
   }
   const editingPlatform = editor?.type === 'profile' ? platforms.find(p => p.id === editor.id) : null;
   return <div className="tools-page dsa-page">
-    <div className="dsa-goal-bar"><button className="secondary header-icon" onClick={() => setEditor({ type: 'goal' })} aria-label="Edit daily activity goal" title="Edit daily activity goal"><Pencil size={18}/></button></div>
     <div className="dsa-platform-cards">{platforms.map(p => <ProfileCard key={p.id}
       platform={p} profile={state.profiles[p.id]} state={state} today={today}
       onEdit={() => setEditor({ type: 'profile', id: p.id })} onSync={name => sync(p.id,name)} busy={busy[p.id]} error={errors[p.id]}/>)}</div>
     <RecentPractice state={state} onLog={filter => setEditor({ type: 'log', platform: filter === 'all' ? 'codechef' : filter })} onEdit={entry => setEditor({ type: 'log', entry })}
       onDelete={id => setEditor({ type: 'delete', id })}/>
-    {editor?.type === 'goal' && <GoalEditor goal={state.goal} onClose={closeEditor} onSave={goal => { update(s => ({ ...s, goal })); closeEditor(); }}/>}
     {editingPlatform && <ProfileEditor key={editingPlatform.id} platform={editingPlatform} profile={state.profiles[editingPlatform.id]} onClose={closeEditor} onSave={name => saveProfile(editingPlatform.id, name)}/>}
     {editor?.type === 'log' && <LogEditor entry={editor.entry} initialPlatform={editor.platform} onClose={closeEditor} onSave={saveLog}/>}
     {editor?.type === 'delete' && <Modal title="Delete practice log?" onClose={closeEditor}>

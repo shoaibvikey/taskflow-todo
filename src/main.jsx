@@ -14,7 +14,7 @@ import { Repeat2, Play, Bell, History, Code2 } from 'lucide-react';
 import { useWorkspaceTools } from './use-workspace-tools';
 import { useDsaPractice } from './use-dsa-practice';
 import { useDsaSync } from './use-dsa-sync';
-import { DsaPracticeView } from './dsa-practice-view';
+import { DsaPracticeView, GoalEditor } from './dsa-practice-view';
 import { useSmartScheduling } from './use-smart-scheduling';
 import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
 import './style.css';
@@ -305,6 +305,7 @@ function App() {
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
         <time className="header-date" dateTime={dateKey()}><span className="header-weekday">{displayWeekday}</span><span className="header-month-day">{displayDate}</span></time>
+        {view==='dsa' && <button className="secondary header-action header-icon" aria-label="Edit daily activity goal" title="Edit daily activity goal" disabled={dsa.status==='loading'} onClick={()=>setModal({type:'dsa-goal'})}><Pencil size={19}/></button>}
         {view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
         {view==='courses'?<button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>:view==='habits'?<button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>:view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="primary add-task header-action header-icon" aria-label="New task" title="New task" onClick={newTask} disabled={!ready}><Plus size={21}/></button>}
       </header>
@@ -355,6 +356,7 @@ function App() {
     {modal?.type==='plan-edit' && modalTask && <PlanForm task={modalTask} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='day' && modalTask && <DayForm key={modal.day} task={modalTask} day={modal.day} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}
+    {modal?.type==='dsa-goal' && <GoalEditor goal={dsa.state.goal} onClose={closeModal} onSave={goal=>{dsa.update(s=>({...s,goal})); closeModal();}}/>}
     {modal?.type === 'project' && <ProjectForm key={modal.project?.id||'new'} project={modal.project} onSave={addProject} onDelete={p=>setModal({type:'remove-project',project:p})} onClose={closeModal} busy={busy}/>}
     {modal?.type === 'remove-project' && <Modal title="Remove project?" subtitle="This removes the project from your workspace. Its tasks and activity will remain available without a project." onClose={closeModal}><p className="delete-name">{modal.project.name}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeProject(modal.project)}>Remove project</button></div></Modal>}
     {modal?.type === 'delete' && <Modal title={'Delete '+kindOf(modal.task)+'?'} className="delete-confirm-modal" onClose={closeModal}><p className="delete-name">{modal.task.title}</p><p className="delete-warning">This permanently deletes it and its recorded activity.</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete</button></div></Modal>}

@@ -5,8 +5,6 @@
 .dsa-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsa-profiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dsa-profile-heading,.dsa-row-actions{display:flex;align-items:center;gap:10px}
-.dsa-goal-bar{display:flex;justify-content:flex-end}
-.dsa-goal-bar .header-icon{width:42px;height:42px;min-height:42px;padding:0}
 .dsa-page input,.dsa-page select{border:1px solid #dcdce9;background:#fff;color:var(--ink);border-radius:9px;min-height:42px;padding:9px 12px;font:inherit;max-width:100%}
 .dsa-profile-heading>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .dsa-profile-heading>.dsa-header-actions{display:flex;align-items:center;gap:3px;flex:none}
@@ -49,7 +47,11 @@
 .dsa-recent-heading,.dsa-recent-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dsa-recent-heading{justify-content:space-between;margin-bottom:8px}
 .dsa-recent-heading h2{font-size:20px;letter-spacing:-.5px}
-.dsa-recent-controls select{min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.dsa-recent-controls{align-items:center}
+.dsa-platform-filter{position:relative;display:flex;align-items:center}
+.dsa-platform-filter select{appearance:none;height:42px;min-height:42px;padding:0 36px 0 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.dsa-platform-filter>svg{position:absolute;right:12px;pointer-events:none;color:var(--muted)}
+.dsa-recent-controls .secondary{height:42px;min-height:42px;line-height:1}
 .dsa-practice-row{justify-content:flex-start}
 .dsa-practice-row .dsa-practice-title{flex:1}
 .dsa-practice-row .dsa-platform-logo{width:32px;height:32px}
