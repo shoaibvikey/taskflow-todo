@@ -328,7 +328,8 @@ function App() {
               if(video)return <VideoAssignmentRow key={task.id+':'+assignmentKey(video)} task={task} video={video} onPlay={openVideo} onToggle={toggleVideoAssignment} busy={busy} showCourse/>;
               const p = data.projects.find(p => p.id === task.project_id);
               const complete=doneOn(task), kind=kindOf(task);
-              return <div className={'task-row' + (complete ? ' is-complete' : '')} key={task.id}>
+              return <div className={'task-row toggle-row' + (complete ? ' is-complete' : '')} key={task.id}
+                onClick={e=>{if(!e.target.closest('button, a, input, select, textarea, [role="button"]')) toggleTask(task);}}>
                 <button className={'check-button' + (complete ? ' checked' : '')} onClick={() => toggleTask(task)} disabled={busy} aria-label={(complete ? 'Reopen ' : 'Complete ') + task.title}>{complete && <Check size={15} strokeWidth={3}/>}</button>
                 <div className="task-details">{editMode?<button className="task-name" onClick={()=>editItem(task)}>{task.title}</button>:<span className="task-name">{task.title}</span>}<div className="task-meta"><CalendarDays size={14}/><span className={task.due_date && task.due_date < dateKey() && !task.completed ? 'overdue' : ''}>{kind==='habit'?'Daily · '+(task.habit_mode==='quit'?'Quit':'Build'):kind==='course'?'Course challenge':dateLabel(task.due_date)}</span></div></div>
                 {p && <span className={'project-tag ' + p.color}><span className={'tag-dot ' + p.color}/>{p.name}</span>}

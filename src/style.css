@@ -112,6 +112,8 @@ h1{font-size:clamp(34px,3.3vw,48px);letter-spacing:-2.1px;line-height:1.09;font-
 .task-list{padding:0 22px}
 .task-row{min-height:72px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #eeeef4;position:relative}
 .task-row:last-child{border-bottom:0}
+.toggle-row{cursor:pointer}
+@media(hover:hover){.toggle-row:hover{background:#7461dd0a}}
 .check-button{width:23px;height:23px;border-radius:50%;border:2px solid #c8cada;display:grid;place-items:center;flex:none;padding:0;color:white;transition:background .15s,border-color .15s}
 .check-button:hover{border-color:var(--purple);background:#efebff}
 .check-button.checked{background:#7461dd;border-color:#7461dd}
