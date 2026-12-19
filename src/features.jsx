@@ -57,7 +57,7 @@ export function HabitForm({task, projects, onSave, onClose, busy}) {
       <label>Project <OptionalMark/><select name="project_id" value={f.project_id||''} onChange={change}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
       <div className="form-grid"><label>Start date<input type="date" name="due_date" value={f.due_date||''} onChange={change} required/></label>
       <label>Daily reminder <OptionalMark/><input type="time" name="reminder_time" value={f.reminder_time||''} onChange={change}/></label></div>
-      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{task?'Save habit':'Create habit'}</button></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{task?'Save habit':'Habit'}</button></div>
     </form>
   </Modal>;
 }
@@ -164,7 +164,7 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
       <label>Project <OptionalMark/><select value={project} onChange={e=>setProject(e.target.value)}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       </div>
       {error&&<p className="form-error" role="alert">{error}</p>}
-      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy||loading}>Create course</button></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy||loading}>Create</button></div>
     </form>
   </Modal>;
 }
