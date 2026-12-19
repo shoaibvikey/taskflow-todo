@@ -14,7 +14,7 @@
 .dsa-profile-heading h2{font-size:19px;line-height:1.3}
 .dsa-profile-heading p,.dsa-sync-time{font-size:13px;color:var(--muted)}
 .dsa-log-form{margin-top:15px}
-.dsa-sync-time{margin-top:12px}
+.dsa-sync-time{margin-top:12px;text-align:right}
 .dsa-error{color:#ae2841;font-size:14px;margin-top:10px}
 .dsa-log-form{display:grid;gap:12px;padding-bottom:15px}
 .dsa-log-form .tool-actions{margin-top:0}
