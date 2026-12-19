@@ -273,7 +273,9 @@ function App() {
   const featureView=['habits','courses','reminders'].includes(view) || toolView;
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
-  const displayDate = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const today = new Date();
+  const displayWeekday = today.toLocaleDateString('en-US', { weekday: 'long' });
+  const displayDate = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   if (!authResolved || (user && !ready && !loadError)) return <div className="auth-loading"><Brand/><p>Loading your workspace…</p></div>;
   if (!user) return <AuthScreen supabase={supabase}/>;
   return <div className="app-shell">
@@ -296,7 +298,7 @@ function App() {
       <header className="topbar workspace-topbar">
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
-        <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
+        <time className="header-date" dateTime={dateKey()}><span className="header-weekday">{displayWeekday}</span><span className="header-month-day">{displayDate}</span></time>
         {view!=='reminders'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
         {view==='courses'?<button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>:view==='habits'?<button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>:view!=='reminders'&&!toolView&&<button className="primary add-task header-action header-icon" aria-label="New task" title="New task" onClick={newTask} disabled={!ready}><Plus size={21}/></button>}
       </header>

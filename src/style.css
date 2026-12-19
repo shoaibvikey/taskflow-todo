@@ -390,3 +390,10 @@ a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
 .project-delete-action{display:inline-flex;align-items:center;gap:6px;color:#a33542;font-size:14px;font-weight:650;margin-right:auto;padding:8px 0}
 .project-delete-action:hover{text-decoration:underline}
 @media(max-width:480px){.modal-actions:has(.project-delete-action){flex-wrap:wrap}.project-delete-action{flex-basis:100%}}
+
+.workspace-topbar .header-date{display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.2;white-space:nowrap;margin-right:4px}
+.header-weekday{font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#777990}
+.header-month-day{font-size:15px;font-weight:650;letter-spacing:-.25px;color:#44465e}
+.sidebar-footer{gap:8px;padding:16px 12px}
+.account-info strong{white-space:nowrap;font-size:13px;line-height:1.3}
+@media(max-width:760px){.workspace-topbar .header-date{display:none}}
