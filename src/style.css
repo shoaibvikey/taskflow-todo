@@ -376,3 +376,17 @@ a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
 .course-import-icon .spin{animation:course-import-spin 1s linear infinite}
 @keyframes course-import-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.course-import-icon .spin{animation:none}}
+
+@media(min-width:761px){
+  .sidebar{width:210px;flex-basis:210px}
+  .sidebar-brand{padding:0 19px}
+  .sidebar-scroll{padding:28px 12px}
+  .nav-item{padding:0 10px;gap:10px}
+  .side-label{margin-left:10px;margin-right:10px}
+}
+@media(min-width:761px) and (max-width:1050px){.sidebar{width:195px;flex-basis:195px}.sidebar-brand{padding:0 13px}}
+.workspace-topbar .header-icon{width:44px;height:44px;min-height:44px;padding:0;gap:0;margin:0}
+.project-edit{width:28px;height:30px;color:#85879c}
+.project-delete-action{display:inline-flex;align-items:center;gap:6px;color:#a33542;font-size:14px;font-weight:650;margin-right:auto;padding:8px 0}
+.project-delete-action:hover{text-decoration:underline}
+@media(max-width:480px){.modal-actions:has(.project-delete-action){flex-wrap:wrap}.project-delete-action{flex-basis:100%}}

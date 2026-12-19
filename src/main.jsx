@@ -77,16 +77,16 @@ function TaskForm({ task, projects, onSave, onClose, busy }) {
   </Modal>;
 }
 
-function ProjectForm({ onSave, onClose, busy }) {
-  const [name, setName] = useState('');
-  const [color, setColor] = useState('violet');
-  return <Modal title="Add project" subtitle="Group related tasks together." onClose={onClose}>
-    <form onSubmit={e => { e.preventDefault(); if (name.trim()) onSave({ id: uid(), name: name.trim(), color }); }}>
+function ProjectForm({ project, onSave, onDelete, onClose, busy }) {
+  const [name, setName] = useState(project?.name || '');
+  const [color, setColor] = useState(project?.color || 'violet');
+  return <Modal title={project?'Edit project':'Add project'} subtitle="Group related tasks together." onClose={onClose}>
+    <form onSubmit={e => { e.preventDefault(); if (name.trim()) onSave({ ...(project || {id:uid()}), name: name.trim(), color }); }}>
       <FormSection title="Project details">
       <label>Project name<input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Home projects" maxLength={80} required autoFocus/></label>
       <fieldset><legend>Color</legend><div className="color-options">{colors.map(c => <button type="button" key={c} className={'color-option ' + c + (color === c ? ' selected' : '')} onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c}>{color === c && <Check size={16}/>}</button>)}</div></fieldset>
       </FormSection>
-      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Add project'}</button></div>
+      <div className="modal-actions">{project&&<button type="button" className="project-delete-action" disabled={busy} onClick={()=>onDelete(project)}><Trash2 size={16}/> Delete project</button>}<button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : project?'Save changes':'Add project'}</button></div>
     </form>
   </Modal>;
 }
@@ -236,10 +236,11 @@ function App() {
   }
   async function addProject(item) {
     if (busy) return;
+    const exists = data.projects.some(p => p.id === item.id);
     setBusy(true);
     try {
       if (user) await saveRemote('projects', item, user.id);
-      setData(d => ({ ...d, projects: [...d.projects, item] })); setModal(null); notify({tone:'success',title:'Project created'});
+      setData(d => ({ ...d, projects: exists ? d.projects.map(p=>p.id===item.id?item:p) : [...d.projects, item] })); setModal(null); notify({tone:'success',title:exists?'Project updated':'Project created'});
     } catch (error) { notify(error.message || 'Unable to create the project. Please try again.','error'); } finally { setBusy(false); }
   }
   async function removeProject(projectToRemove) {
@@ -283,7 +284,7 @@ function App() {
         <div className="side-label">WORKSPACE</div>
         <nav aria-label="Workspace navigation" className="nav-list">{[...navItems, ...toolItems].map(({ id, label, icon: Icon }) => <button key={id} aria-current={view === id ? 'page' : undefined} className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}><Icon size={19} strokeWidth={1.9}/><span>{label}</span></button>)}</nav>
         <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
-        <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-remove icon-button" aria-label={'Remove project ' + p.name} title={'Remove ' + p.name} onClick={() => setModal({ type: 'remove-project', project: p })}><Trash2 size={16}/></button></div>)}</nav>
+        <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-edit icon-button" aria-label={'Edit project ' + p.name} title={'Edit ' + p.name} onClick={() => setModal({ type: 'project', project: p })}><Pencil size={16}/></button></div>)}</nav>
       </div>
       <div className="sidebar-footer">
         <div className="account-avatar">{(user.email?.[0] || 'U').toUpperCase()}</div>
@@ -296,8 +297,8 @@ function App() {
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
         <div className="header-date"><CalendarDays size={16}/><span>{displayDate}</span></div>
-        {view!=='reminders'&&!toolView&&<button className="secondary header-action edit-mode-button" aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={17}/>:<Pencil size={17}/>} {editMode?'Done':'Edit'}</button>}
-        {view==='courses'?<button className="primary add-task header-action" aria-label="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={19}/> New</button>:view==='habits'?<button className="primary add-task header-action" aria-label="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={19}/> New</button>:view!=='reminders'&&!toolView&&<button className="primary add-task header-action" aria-label="New task" onClick={newTask} disabled={!ready}><Plus size={19}/> New</button>}
+        {view!=='reminders'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
+        {view==='courses'?<button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>:view==='habits'?<button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>:view!=='reminders'&&!toolView&&<button className="primary add-task header-action header-icon" aria-label="New task" title="New task" onClick={newTask} disabled={!ready}><Plus size={21}/></button>}
       </header>
       <div className="content workspace-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
@@ -345,7 +346,7 @@ function App() {
     {modal?.type==='plan-edit' && modalTask && <PlanForm task={modalTask} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='day' && modalTask && <DayForm key={modal.day} task={modalTask} day={modal.day} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}
-    {modal?.type === 'project' && <ProjectForm onSave={addProject} onClose={closeModal} busy={busy}/>}
+    {modal?.type === 'project' && <ProjectForm key={modal.project?.id||'new'} project={modal.project} onSave={addProject} onDelete={p=>setModal({type:'remove-project',project:p})} onClose={closeModal} busy={busy}/>}
     {modal?.type === 'remove-project' && <Modal title="Remove project?" subtitle="This removes the project from your workspace. Its tasks and activity will remain available without a project." onClose={closeModal}><p className="delete-name">{modal.project.name}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeProject(modal.project)}>Remove project</button></div></Modal>}
     {modal?.type === 'delete' && <Modal title={'Delete '+kindOf(modal.task)+'?'} subtitle={'This will permanently delete the '+kindOf(modal.task)+' and its recorded activity.'} onClose={closeModal}><p className="delete-name">{modal.task.title}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete {kindOf(modal.task)}</button></div></Modal>}
     {toast && <div className={'toast toast-'+toast.tone} role={toast.tone==='error'?'alert':'status'}>
