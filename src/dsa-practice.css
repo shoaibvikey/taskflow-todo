@@ -9,7 +9,7 @@
 .dsa-section-heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
 .dsa-section-heading .tool-card-heading{margin-bottom:0}
 .dsa-profile-heading>div{flex:1;min-width:0;overflow-wrap:anywhere}
-.dsa-profile-heading h3{font-size:19px;line-height:1.3}
+.dsa-profile-heading h2{font-size:19px;line-height:1.3}
 .dsa-profile-heading p,.dsa-sync-time,.dsa-note{font-size:13px;color:var(--muted)}
 .dsa-profile-form,.dsa-log-form{margin-top:15px}
 .dsa-sync-time{margin-top:12px}
@@ -30,3 +30,41 @@
 .dsa-spin{animation:dsa-rotate 1s linear infinite}@keyframes dsa-rotate{to{transform:rotate(360deg)}}
 @media(max-width:760px){.dsa-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dsa-profiles{grid-template-columns:1fr}.dsa-metrics{gap:6px}.dsa-metrics .metric{padding:9px}.dsa-metrics .metric strong{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.dsa-spin{animation:none}}
+.dsa-overview{display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px;padding:2px 0 4px}
+.dsa-overview-copy{display:grid;gap:3px;flex:1;min-width:180px}
+.dsa-overview-copy strong{font-size:19px;letter-spacing:-.5px}
+.dsa-overview-copy span{font-size:14px;color:var(--muted)}
+.dsa-overview .dsa-goal{margin-top:0}
+.dsa-overview .dsa-goal input{width:85px}
+.dsa-overview>.tool-muted{flex-basis:100%;margin-top:0}
+.dsa-platform-cards{display:grid;gap:18px;min-width:0}
+.dsa-platform-metrics,.dsa-analytics-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.dsa-platform-metrics .metric{padding:12px}
+.dsa-platform-codechef .tool-icon{background:#e6f5ee;color:#267b55}
+.dsa-platform-leetcode .tool-icon{background:#fff1d9;color:#95620d}
+.dsa-subheading{display:flex;align-items:baseline;gap:9px;margin:14px 0 9px}
+.dsa-subheading h3{font-size:15px;margin:0;font-weight:680}
+.dsa-subheading span{font-size:12px;color:var(--muted)}
+.dsa-recent{border-top:1px solid var(--line);margin-top:17px;padding-top:6px}
+.dsa-recent .dsa-section-heading{margin-bottom:0}
+.dsa-recent .dsa-log-form{margin-bottom:12px}
+.dsa-heat-inner{width:100%;max-width:740px;min-width:470px}
+.dsa-weekdays{width:25px}
+.dsa-analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 18px}
+.dsa-analytics-platform{border:1px solid var(--line);border-radius:11px;background:#faf9ff;padding:13px;display:grid;gap:6px}
+.dsa-analytics-platform>strong,.dsa-analytics-platform>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dsa-analytics-platform>div{gap:12px;font-size:14px}
+.dsa-analytics-platform b{font-size:19px}
+.dsa-analytics-platform small{font-size:12px;color:var(--muted)}
+.dsa-analytics-platform i{width:10px;height:10px;border-radius:3px}
+.chart-color.codechef{background:#39a78d}
+.chart-color.leetcode{background:#e6a044}
+.dsa-chart{height:165px;display:flex;gap:clamp(4px,1.5vw,15px);margin-top:12px}
+.dsa-chart-space{height:140px;width:100%;border-bottom:1px solid var(--line);display:flex;justify-content:center;align-items:flex-end;gap:3px}
+.dsa-chart-space span{display:block;width:25%;max-width:20px;border-radius:4px 4px 0 0}
+@media(max-width:520px){
+  .dsa-platform-metrics{gap:6px}
+  .dsa-platform-metrics .metric{padding:8px}
+  .dsa-platform-metrics .metric strong{font-size:20px}
+  .dsa-analytics-metrics{grid-template-columns:1fr}
+}

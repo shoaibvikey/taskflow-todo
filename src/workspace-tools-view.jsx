@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BarChart3, Check, Clock3, Coffee, Pause, Play, RotateCcw, SkipForward, Timer, CalendarClock, ChevronLeft, ChevronRight, Flame, ListChecks, Repeat2, Video } from 'lucide-react';
 import { dateKey, shiftDate, kindOf, fullDateLabel } from './planning';
 import { activitySeries, overdueTasks, weekDays } from './workspace-tools';
+import { activityDays, dsaActivitySeries, localDay, platforms, streak } from './dsa-practice';
+import { supabase } from './data';
+import { fetchDsaSnapshot, staleDsaProfiles, withDsaSnapshot } from './dsa-sync';
 
 export const toolItems = [
   { id: 'focus', label: 'Focus timer', icon: Timer },
@@ -87,7 +90,49 @@ const seriesInfo = [
   { key: 'habits', label: 'Habits', icon: Repeat2 },
   { key: 'videos', label: 'Videos', icon: Video },
 ];
-export function AnalyticsView({ tasks, tools }) {
+function DsaAnalytics({ practice, days, weekday }) {
+  const state = practice.state;
+  const [refreshErrors, setRefreshErrors] = useState([]);
+  const loading = practice.status === 'loading';
+  useEffect(() => {
+    if (loading || !supabase) return;
+    let live = true;
+    for (const p of staleDsaProfiles(state)) {
+      const username = state.profiles[p.id].username;
+      fetchDsaSnapshot(supabase, p.id, username).then(snapshot => {
+        practice.update(s => withDsaSnapshot(s, p.id, username, snapshot));
+      }).catch(() => {
+        if (live) setRefreshErrors(errors => [...errors, p.name]);
+      });
+    }
+    return () => { live = false; };
+  }, [loading]);
+  const series = dsaActivitySeries(state, days);
+  const max = Math.max(1, ...series.flatMap(d => platforms.map(p => d[p.id])));
+  const total = id => series.reduce((sum,d) => sum + d[id], 0);
+  const active = id => series.filter(d => d[id] > 0).length;
+  return <section className="tool-card dsa-analytics">
+    <div className="tool-card-heading"><span className="tool-icon"><BarChart3 size={21}/></span><div><h2>DSA practice analytics</h2><p>CodeChef and LeetCode activity for the selected week.</p></div></div>
+    {practice.status === 'loading' ? <p className="tool-muted" role="status">Loading practice data…</p> : <>
+      <div className="dsa-analytics-metrics">{platforms.map(p => <div className={'dsa-analytics-platform dsa-platform-' + p.id} key={p.id}>
+        <strong><i className={'chart-color ' + p.id}/>{p.name}</strong>
+        <div><span><b>{total(p.id)}</b> activity</span><span><b>{active(p.id)}</b> active days</span></div>
+        <small>Current streak · {streak(activityDays(state,p.id),localDay())} days</small>
+        <small>Total problems solved · {state.profiles[p.id]?.snapshot?.solved ?? 'Unavailable'}</small>
+      </div>)}</div>
+      <div className="chart-legend dsa-chart-legend">{platforms.map(p => <span key={p.id}><i className={'chart-color ' + p.id}/>{p.name}</span>)}</div>
+      <div className="dsa-chart" role="img" aria-label={series.map(d => weekday(d.day) + ': ' + d.codechef + ' CodeChef, ' + d.leetcode + ' LeetCode activity').join('; ')}>
+        {series.map(d => <div className="chart-column" key={d.day}><div className="dsa-chart-space">
+          {platforms.map(p => <span key={p.id} className={'chart-color ' + p.id} style={{ height: (d[p.id] / max * 100) + '%' }} title={d.day + ' · ' + p.name + ': ' + d[p.id]}/>)}
+        </div><small>{weekday(d.day)}</small></div>)}
+      </div>
+      {refreshErrors.length > 0 && <p className="tool-muted" role="status">Could not refresh {refreshErrors.join(' and ')}. Open DSA practice to retry.</p>}
+      <p className="tool-muted">Activity includes platform submissions and manual logs. Platform calendars may include code runs.</p>
+      <details className="analytics-details"><summary>DSA daily breakdown</summary><div className="tool-list">{series.map(d => <div className="tool-list-row" key={d.day}><strong>{fullDateLabel(d.day)}</strong><small>{d.codechef} CodeChef · {d.leetcode} LeetCode</small></div>)}</div></details>
+    </>}
+  </section>;
+}
+export function AnalyticsView({ tasks, tools, practice }) {
   const [weeksBack, setWeeksBack] = useState(0);
   const days = weekDays(shiftDate(dateKey(), -7 * weeksBack));
   const series = activitySeries(tasks, tools.sessions, days);
@@ -103,6 +148,7 @@ export function AnalyticsView({ tasks, tools }) {
       <div className="metric-grid">{[...seriesInfo, { key: 'focusMinutes', label: 'Focus minutes', icon: Timer }].map(({key,label,icon: Icon}) =>
         <div className="metric" key={key}><Icon size={18}/><strong>{total(key)}</strong><span>{label}</span></div>)}</div>
     </section>
+    <DsaAnalytics practice={practice} days={days} weekday={weekday}/>
     <section className="tool-card">
       <div className="tool-card-heading"><span className="tool-icon"><Flame size={20}/></span><div><h2>Activity trends</h2><p>Daily completions and watched videos for this period.</p></div></div>
       <div className="chart-legend">{seriesInfo.map(({key,label}) => <span key={key}><i className={'chart-color ' + key}/>{label}</span>)}</div>

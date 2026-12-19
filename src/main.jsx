@@ -314,7 +314,7 @@ function App() {
         {view==='dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> : <DsaPracticeView key={user.id} practice={dsa}/>)}
         {view==='focus' && <FocusView tools={tools} tasks={data.tasks}/>}
         {view==='schedule' && <ScheduleView tools={tools} tasks={data.tasks} onMove={scheduling.move} moving={scheduling.moving} lastMove={scheduling.lastMove}/>}
-        {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools}/>}
+        {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools} practice={dsa}/>}
         {!featureView && <>
         <ProgressCard tasks={data.tasks}/>
         <section className="task-panel">

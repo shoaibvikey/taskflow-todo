@@ -1,8 +1,8 @@
 import { validDay, validHandle } from '../supabase/functions/_shared/dsa-parsers.js';
 export { validDay, validHandle };
 export const platforms = [
-  { id: 'leetcode', name: 'LeetCode', profile: u => 'https://leetcode.com/u/' + encodeURIComponent(u) + '/' },
   { id: 'codechef', name: 'CodeChef', profile: u => 'https://www.codechef.com/users/' + encodeURIComponent(u) },
+  { id: 'leetcode', name: 'LeetCode', profile: u => 'https://leetcode.com/u/' + encodeURIComponent(u) + '/' },
 ];
 export const emptyDsa = () => ({ goal: 1, profiles: { leetcode: null, codechef: null }, entries: [] });
 export function normalizeDsa(value) {
@@ -53,4 +53,14 @@ export function safeProblemUrl(value) {
     const url = new URL(value);
     return url.protocol === 'https:' && ['leetcode.com','www.leetcode.com','codechef.com','www.codechef.com'].includes(url.hostname) && !url.username && !url.password ? url.href : null;
   } catch { return null; }
+}
+
+export function dsaActivitySeries(state, days) {
+  const counts = Object.fromEntries(platforms.map(p => [p.id, activityDays(state, p.id)]));
+  return days.map(day => ({ day, ...Object.fromEntries(platforms.map(p => [p.id, counts[p.id][day] || 0])) }));
+}
+export function platformEntries(state, platform, limit = 30) {
+  const synced = (state.profiles[platform]?.snapshot?.recent || []).map(e => ({ ...e, platform }));
+  const manual = state.entries.filter(e => e.platform === platform).map(e => ({ ...e, manual: true }));
+  return [...manual, ...synced].sort((a,b) => b.date.localeCompare(a.date)).slice(0, limit);
 }
