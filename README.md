@@ -115,3 +115,17 @@ The Deno push test uses a simulated push endpoint and checks encryption and sign
 - [Supabase Edge Functions](https://supabase.com/docs/guides/functions)
 - [Scheduling Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
 - [YouTube Data API](https://developers.google.com/youtube/data)
+
+## DSA practice
+
+The DSA practice workspace links public LeetCode and CodeChef usernames. It shows combined and per-platform activity, streaks, daily goals, solved totals when available, and manual problem logs. Linked profiles refresh when the page opens after 30 minutes, or on demand with Sync.
+
+Public profile access is subject to platform privacy settings and availability. LeetCode uses its public-facing GraphQL endpoint and CodeChef uses the public profile calendar embedded in its page. Both formats may change. CodeChef activity can include code runs. These connections do not authenticate ownership or access premium content. Manual logs remain available if sync fails.
+
+To enable live sync and account storage on an existing Supabase project
+
+1. Run `supabase/dsa-practice.sql` in the project's SQL Editor.
+2. Sign in to the Supabase CLI with `npx supabase login`.
+3. Deploy the function with `npx supabase functions deploy dsa-sync --project-ref PROJECT_REF`.
+
+Replace `PROJECT_REF` with the project reference from the Supabase dashboard. The function requires a signed-in Taskflow session. No platform passwords or API keys are needed. Until the table is configured, practice changes are kept on the device. Pending device changes are uploaded when cloud storage becomes available.

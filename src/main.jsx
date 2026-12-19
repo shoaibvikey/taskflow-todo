@@ -10,8 +10,10 @@ import { kindOf, doneOn, scheduledOn, matchesTaskPeriod, withLog, logsOf, course
 import { VideoAssignmentRow, VideoWatchModal } from './video-player';
 import { useReminders, removePush } from './reminders';
 import { ReminderPage } from './reminder-page';
-import { Repeat2, Play, Bell, History } from 'lucide-react';
+import { Repeat2, Play, Bell, History, Code2 } from 'lucide-react';
 import { useWorkspaceTools } from './use-workspace-tools';
+import { useDsaPractice } from './use-dsa-practice';
+import { DsaPracticeView } from './dsa-practice-view';
 import { useSmartScheduling } from './use-smart-scheduling';
 import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
 import './style.css';
@@ -22,6 +24,7 @@ const navItems = [
   { id: 'all', label: 'All tasks', icon: LayoutGrid },
   { id: 'habits', label: 'Habits', icon: Repeat2 },
   { id: 'courses', label: 'Course', icon: Play },
+  { id: 'dsa', label: 'DSA practice', icon: Code2 },
   { id: 'reminders', label: 'Reminders', icon: Bell },
 ];
 const blankTask = () => ({ kind: 'task', activity: {}, reminder_time: null, reminder_lead: 0, title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });
@@ -115,6 +118,7 @@ function App() {
   }
   const reminders = useReminders(data.tasks, user, notify);
   const tools = useWorkspaceTools(user, notify);
+  const dsa = useDsaPractice(user);
   const scheduling = useSmartScheduling({ tasks: data.tasks, user, ready: ready && tools.loaded, enabled: tools.autoReschedule, setData, notify });
   useEffect(() => {
     if (!ready) return;
@@ -270,7 +274,7 @@ function App() {
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const toolView = toolItems.some(item => item.id === view);
-  const featureView=['habits','courses','reminders'].includes(view) || toolView;
+  const featureView=['habits','courses','reminders','dsa'].includes(view) || toolView;
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
   const today = new Date();
@@ -299,14 +303,15 @@ function App() {
         <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
         <time className="header-date" dateTime={dateKey()}><span className="header-weekday">{displayWeekday}</span><span className="header-month-day">{displayDate}</span></time>
-        {view!=='reminders'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
-        {view==='courses'?<button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>:view==='habits'?<button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>:view!=='reminders'&&!toolView&&<button className="primary add-task header-action header-icon" aria-label="New task" title="New task" onClick={newTask} disabled={!ready}><Plus size={21}/></button>}
+        {view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
+        {view==='courses'?<button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>:view==='habits'?<button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>:view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="primary add-task header-action header-icon" aria-label="New task" title="New task" onClick={newTask} disabled={!ready}><Plus size={21}/></button>}
       </header>
       <div className="content workspace-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
         {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><Play size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
+        {view==='dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> : <DsaPracticeView key={user.id} practice={dsa}/>)}
         {view==='focus' && <FocusView tools={tools} tasks={data.tasks}/>}
         {view==='schedule' && <ScheduleView tools={tools} tasks={data.tasks} onMove={scheduling.move} moving={scheduling.moving} lastMove={scheduling.lastMove}/>}
         {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools}/>}

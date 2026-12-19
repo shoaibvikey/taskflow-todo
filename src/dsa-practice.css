@@ -1,0 +1,32 @@
+.dsa-page{max-width:1000px}
+.dsa-metrics,.dsa-profiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dsa-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dsa-profiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dsa-goal,.dsa-section-heading,.dsa-profile-heading,.dsa-row-actions{display:flex;align-items:center;gap:10px}
+.dsa-goal{margin-top:16px;align-items:flex-end}
+.dsa-goal input{width:105px}
+.dsa-page input,.dsa-page select{border:1px solid #dcdce9;background:#fff;color:var(--ink);border-radius:9px;min-height:42px;padding:9px 12px;font:inherit;max-width:100%}
+.dsa-section-heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.dsa-section-heading .tool-card-heading{margin-bottom:0}
+.dsa-profile-heading>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.dsa-profile-heading h3{font-size:19px;line-height:1.3}
+.dsa-profile-heading p,.dsa-sync-time,.dsa-note{font-size:13px;color:var(--muted)}
+.dsa-profile-form,.dsa-log-form{margin-top:15px}
+.dsa-sync-time{margin-top:12px}
+.dsa-error{color:#ae2841;font-size:14px;margin-top:10px}
+.dsa-log-form{display:grid;gap:12px;padding-bottom:15px}
+.dsa-log-form .tool-actions{margin-top:0}
+.dsa-log-form small{font-weight:400;color:var(--muted)}
+.dsa-heat-scroll{overflow-x:auto;padding-bottom:4px}
+.dsa-heat-inner{display:flex;gap:8px;min-width:470px}
+.dsa-weekdays{display:grid;grid-template-rows:repeat(7,1fr);font-size:10px;color:var(--muted);width:28px;flex:none}
+.dsa-weekdays span:nth-child(2){grid-row:3}
+.dsa-weekdays span:nth-child(3){grid-row:5}
+.dsa-cells{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(26,minmax(12px,1fr));gap:4px;flex:1}
+.dsa-cell{aspect-ratio:1;border-radius:3px}
+.dsa-page .level-0{background:#eae8f2}.dsa-page .level-1{background:#d4cbff}.dsa-page .level-2{background:#ae9cf8}.dsa-page .level-3{background:#8270eb}.dsa-page .level-4{background:#604bd3}.dsa-page .level-future{background:transparent}
+.dsa-legend{display:flex;align-items:center;gap:5px;margin-top:10px;font-size:12px;color:var(--muted)}
+.dsa-legend i{width:11px;height:11px;border-radius:3px}
+.dsa-spin{animation:dsa-rotate 1s linear infinite}@keyframes dsa-rotate{to{transform:rotate(360deg)}}
+@media(max-width:760px){.dsa-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dsa-profiles{grid-template-columns:1fr}.dsa-metrics{gap:6px}.dsa-metrics .metric{padding:9px}.dsa-metrics .metric strong{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.dsa-spin{animation:none}}
