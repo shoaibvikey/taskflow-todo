@@ -16,6 +16,7 @@ export function useDsaPractice(user) {
   const id = user?.id;
   const [state, setState] = useState(emptyDsa);
   const [status, setStatus] = useState('loading');
+  const [readyFor, setReadyFor] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const current = useRef({ id: null, state: emptyDsa(), cloud: false });
   const queue = useRef(Promise.resolve());
@@ -25,8 +26,8 @@ export function useDsaPractice(user) {
     const local = id ? read(id) : { state: emptyDsa(), dirty: false };
     current.current = { id, state: local.state, cloud: false };
     revision.current = 0;
-    setState(local.state); setStatus('loading');
-    if (!id || !supabase) { setStatus('local'); return; }
+    setState(local.state); setStatus('loading'); setReadyFor(null);
+    if (!id || !supabase) { setStatus('local'); setReadyFor(id || null); return; }
     async function load() {
       try {
         const { data, error } = await supabase.from('dsa_practice').select('state').eq('user_id', id).maybeSingle();
@@ -40,9 +41,9 @@ export function useDsaPractice(user) {
           if (!live) return;
         }
         current.current = { id, state: next, cloud: true };
-        write(id, next, false); setState(next); setStatus('cloud');
+        write(id, next, false); setState(next); setStatus('cloud'); setReadyFor(id);
       } catch {
-        if (live) setStatus('local');
+        if (live) { setStatus('local'); setReadyFor(id); }
       }
     }
     load();
@@ -73,5 +74,5 @@ export function useDsaPractice(user) {
       if (current.current.id === id && revision.current === rev) setStatus('error');
     });
   }
-  return { state, status, update, retry: () => setAttempt(n => n + 1) };
+  return { state, status, readyFor, update, retry: () => setAttempt(n => n + 1) };
 }

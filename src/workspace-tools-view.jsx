@@ -1,10 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { BarChart3, Check, Clock3, Coffee, Pause, Play, RotateCcw, SkipForward, Timer, CalendarClock, ChevronLeft, ChevronRight, Flame, ListChecks, Repeat2, Video } from 'lucide-react';
 import { dateKey, shiftDate, kindOf, fullDateLabel } from './planning';
 import { activitySeries, overdueTasks, weekDays } from './workspace-tools';
 import { activityDays, dsaActivitySeries, localDay, platforms, streak } from './dsa-practice';
-import { supabase } from './data';
-import { fetchDsaSnapshot, staleDsaProfiles, withDsaSnapshot } from './dsa-sync';
 
 export const toolItems = [
   { id: 'focus', label: 'Focus timer', icon: Timer },
@@ -90,23 +88,9 @@ const seriesInfo = [
   { key: 'habits', label: 'Habits', icon: Repeat2 },
   { key: 'videos', label: 'Videos', icon: Video },
 ];
-function DsaAnalytics({ practice, days, weekday }) {
+function DsaAnalytics({ practice, dsaSync, days, weekday }) {
   const state = practice.state;
-  const [refreshErrors, setRefreshErrors] = useState([]);
-  const loading = practice.status === 'loading';
-  useEffect(() => {
-    if (loading || !supabase) return;
-    let live = true;
-    for (const p of staleDsaProfiles(state)) {
-      const username = state.profiles[p.id].username;
-      fetchDsaSnapshot(supabase, p.id, username).then(snapshot => {
-        practice.update(s => withDsaSnapshot(s, p.id, username, snapshot));
-      }).catch(() => {
-        if (live) setRefreshErrors(errors => [...errors, p.name]);
-      });
-    }
-    return () => { live = false; };
-  }, [loading]);
+  const refreshErrors = platforms.filter(p => dsaSync.errors[p.id]).map(p => p.name);
   const series = dsaActivitySeries(state, days);
   const max = Math.max(1, ...series.flatMap(d => platforms.map(p => d[p.id])));
   const total = id => series.reduce((sum,d) => sum + d[id], 0);
@@ -132,7 +116,7 @@ function DsaAnalytics({ practice, days, weekday }) {
     </>}
   </section>;
 }
-export function AnalyticsView({ tasks, tools, practice }) {
+export function AnalyticsView({ tasks, tools, practice, dsaSync }) {
   const [weeksBack, setWeeksBack] = useState(0);
   const days = weekDays(shiftDate(dateKey(), -7 * weeksBack));
   const series = activitySeries(tasks, tools.sessions, days);
@@ -148,7 +132,7 @@ export function AnalyticsView({ tasks, tools, practice }) {
       <div className="metric-grid">{[...seriesInfo, { key: 'focusMinutes', label: 'Focus minutes', icon: Timer }].map(({key,label,icon: Icon}) =>
         <div className="metric" key={key}><Icon size={18}/><strong>{total(key)}</strong><span>{label}</span></div>)}</div>
     </section>
-    <DsaAnalytics practice={practice} days={days} weekday={weekday}/>
+    <DsaAnalytics practice={practice} dsaSync={dsaSync} days={days} weekday={weekday}/>
     <section className="tool-card">
       <div className="tool-card-heading"><span className="tool-icon"><Flame size={20}/></span><div><h2>Activity trends</h2><p>Daily completions and watched videos for this period.</p></div></div>
       <div className="chart-legend">{seriesInfo.map(({key,label}) => <span key={key}><i className={'chart-color ' + key}/>{label}</span>)}</div>

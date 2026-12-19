@@ -13,6 +13,7 @@ import { ReminderPage } from './reminder-page';
 import { Repeat2, Play, Bell, History, Code2 } from 'lucide-react';
 import { useWorkspaceTools } from './use-workspace-tools';
 import { useDsaPractice } from './use-dsa-practice';
+import { useDsaSync } from './use-dsa-sync';
 import { DsaPracticeView } from './dsa-practice-view';
 import { useSmartScheduling } from './use-smart-scheduling';
 import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
@@ -119,6 +120,7 @@ function App() {
   const reminders = useReminders(data.tasks, user, notify);
   const tools = useWorkspaceTools(user, notify);
   const dsa = useDsaPractice(user);
+  const dsaSync = useDsaSync(dsa, user);
   const scheduling = useSmartScheduling({ tasks: data.tasks, user, ready: ready && tools.loaded, enabled: tools.autoReschedule, setData, notify });
   useEffect(() => {
     if (!ready) return;
@@ -311,10 +313,10 @@ function App() {
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
         {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><Play size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
-        {view==='dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> : <DsaPracticeView key={user.id} practice={dsa}/>)}
+        {view==='dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> : <DsaPracticeView key={user.id} practice={dsa} dsaSync={dsaSync}/>)}
         {view==='focus' && <FocusView tools={tools} tasks={data.tasks}/>}
         {view==='schedule' && <ScheduleView tools={tools} tasks={data.tasks} onMove={scheduling.move} moving={scheduling.moving} lastMove={scheduling.lastMove}/>}
-        {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools} practice={dsa}/>}
+        {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools} practice={dsa} dsaSync={dsaSync}/>}
         {!featureView && <>
         <ProgressCard tasks={data.tasks}/>
         <section className="task-panel">

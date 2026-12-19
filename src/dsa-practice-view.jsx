@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Activity, CheckCircle2, ExternalLink, Flame, Link2, LoaderCircle, Plus, RefreshCw, Target, Trash2, Trophy } from 'lucide-react';
-import { supabase } from './data';
-import { fetchDsaSnapshot, staleDsaProfiles, withDsaSnapshot } from './dsa-sync';
 import { activityDays, calendarDays, localDay, platformEntries, platforms, safeProblemUrl, streak, validDay, validHandle } from './dsa-practice';
 import './dsa-practice.css';
 
@@ -91,30 +89,17 @@ function LogForm({ platform, onAdd, onCancel }) {
   </form>;
 }
 
-export function DsaPracticeView({ practice }) {
+export function DsaPracticeView({ practice, dsaSync }) {
   const { state, update, status } = practice;
-  const [busy, setBusy] = useState({});
-  const [errors, setErrors] = useState({});
+  const { busy, errors, sync, clearError } = dsaSync;
   const [goal, setGoal] = useState(String(state.goal));
   const today = localDay();
   const allDays = activityDays(state, 'all');
   const total = allDays[today] || 0;
   function saveProfile(id, username) {
-    setErrors(s => ({ ...s, [id]: '' }));
+    clearError(id);
     update(s => ({ ...s, profiles: { ...s.profiles, [id]: username ? { username, snapshot: s.profiles[id]?.username === username ? s.profiles[id].snapshot : null } : null } }));
   }
-  async function sync(id, username) {
-    if (!supabase) { setErrors(s => ({ ...s, [id]: 'Platform sync requires a connected Taskflow account.' })); return; }
-    setBusy(s => ({ ...s, [id]: true })); setErrors(s => ({ ...s, [id]: '' }));
-    try {
-      const snapshot = await fetchDsaSnapshot(supabase, id, username);
-      update(s => withDsaSnapshot(s, id, username, snapshot));
-    } catch (e) { setErrors(s => ({ ...s, [id]: e.message || 'Sync failed.' })); }
-    finally { setBusy(s => ({ ...s, [id]: false })); }
-  }
-  useEffect(() => {
-    for (const p of staleDsaProfiles(state)) sync(p.id, state.profiles[p.id].username);
-  }, []);
   return <div className="tools-page dsa-page">
     <div className="dsa-overview">
       <div className="dsa-overview-copy"><strong>Combined overview</strong><span>{streak(allDays,today)} day streak · {total} activity today</span></div>

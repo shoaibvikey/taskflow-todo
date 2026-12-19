@@ -118,7 +118,7 @@ The Deno push test uses a simulated push endpoint and checks encryption and sign
 
 ## DSA practice
 
-The DSA practice workspace links public LeetCode and CodeChef usernames. It shows combined and per-platform activity, streaks, daily goals, solved totals when available, and manual problem logs. Linked profiles refresh when the page opens after 30 minutes, or on demand with Sync.
+The DSA practice workspace links public LeetCode and CodeChef usernames. It shows combined and per-platform activity, streaks, daily goals, solved totals when available, and manual problem logs. Linked profiles refresh automatically when Taskflow loads for a signed-in account. Use Sync to refresh again while the app is open.
 
 Public profile access is subject to platform privacy settings and availability. LeetCode uses its public-facing GraphQL endpoint and CodeChef uses the public profile calendar embedded in its page. Both formats may change. CodeChef activity can include code runs. These connections do not authenticate ownership or access premium content. Manual logs remain available if sync fails.
 
