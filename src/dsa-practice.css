@@ -1,4 +1,6 @@
-.dsa-page{max-width:1000px}
+.content.workspace-content.dsa-content{max-width:none}
+.topbar.workspace-topbar.dsa-topbar{padding-inline:var(--workspace-gutter)}
+.tools-page.dsa-page{width:100%;max-width:none}
 .dsa-metrics,.dsa-profiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .dsa-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsa-profiles{grid-template-columns:repeat(2,minmax(0,1fr))}
