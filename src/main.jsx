@@ -64,19 +64,15 @@ function ProgressCard({ tasks }) {
 function TaskForm({ task, projects, onSave, onClose, busy }) {
   const [form, setForm] = useState(task);
   const change = e => setForm(v => ({ ...v, [e.target.name]: e.target.value }));
-  return <Modal title={task.id ? 'Edit task' : 'New task'} subtitle="Organize your task and set its schedule." onClose={onClose}>
+  return <Modal title={task.id ? 'Edit task' : 'New task'} className="task-form-modal" onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), project_id: form.project_id || null, due_date: form.due_date || null, reminder_time: form.reminder_time || null, reminder_lead: Number(form.reminder_lead)||0 }); }}>
-      <FormSection title="Task details">
-      <label>Task name<input name="title" value={form.title} onChange={change} placeholder="e.g. Review project proposal" maxLength={200} required autoFocus/></label>
+      <label>Task name<input name="title" value={form.title} onChange={change} placeholder="e.g. Review project proposal" maxLength={200} required/></label>
       <div className="form-grid"><label>Project <OptionalMark/><select name="project_id" value={form.project_id || ''} onChange={change}><option value="">No project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label>Priority<select name="priority" value={form.priority} onChange={change}>{['Low','Medium','High'].map(p => <option key={p}>{p}</option>)}</select></label></div>
       <label>Notes <OptionalMark/><textarea name="notes" value={form.notes || ''} onChange={change} rows="3" placeholder="Add context or next steps"/></label>
-      </FormSection>
-      <FormSection title="Schedule" description="Set a due date and reminder time.">
       <label>Due date <OptionalMark/><input type="date" name="due_date" value={form.due_date || ''} onChange={change}/></label>
       <div className="form-grid"><label>Reminder time <OptionalMark/><input type="time" name="reminder_time" value={form.reminder_time||''} onChange={change}/></label>
       <label>Remind before<select name="reminder_lead" value={form.reminder_lead||0} onChange={change}><option value="0">At time</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label></div>
-      </FormSection>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : task.id ? 'Save' : 'Add task'}</button></div>
     </form>
   </Modal>;
