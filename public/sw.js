@@ -1,4 +1,4 @@
-const CACHE='taskflow-v2';
+const CACHE='taskflow-v3';
 const BASE=new URL('./',self.location.href).href;
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -7,7 +7,7 @@ self.addEventListener('install',event=>{
     const html=await response.clone().text();
     await cache.put(BASE,response);
     const assets=[...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map(m=>new URL(m[1],BASE).href);
-    await cache.addAll([...assets,new URL('manifest.webmanifest',BASE).href,new URL('icon-192.png',BASE).href,new URL('icon-512.png',BASE).href]);
+    await cache.addAll([...assets,new Request(new URL('manifest.webmanifest',BASE),{cache:'reload'}),new URL('icon-192.png',BASE).href,new URL('icon-512.png',BASE).href]);
     await self.skipWaiting();
   })());
 });
@@ -23,7 +23,15 @@ self.addEventListener('fetch',event=>{
       try {const r=await fetch(req);if(r.ok){const c=await caches.open(CACHE);await c.put(BASE,r.clone());}return r;}
       catch {return await caches.match(BASE)||Response.error();}
     })());
-  } else if(url.pathname.includes('/assets/')||/\.(png|webmanifest)$/.test(url.pathname)) {
+  } else if(url.pathname.endsWith('.webmanifest')) {
+    event.respondWith((async()=>{
+      try {
+        const r=await fetch(req,{cache:'no-cache'});
+        if(r.ok){const c=await caches.open(CACHE);await c.put(req,r.clone());}
+        return r;
+      } catch {return await caches.match(req)||Response.error();}
+    })());
+  } else if(url.pathname.includes('/assets/')||/\.png$/.test(url.pathname)) {
     event.respondWith((async()=>{const cached=await caches.match(req);if(cached)return cached;const r=await fetch(req);if(r.ok){const c=await caches.open(CACHE);await c.put(req,r.clone());}return r;})());
   }
 });
