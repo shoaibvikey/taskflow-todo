@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
+import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Import, LoaderCircle, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
 import { Modal, FormSection, OptionalMark } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
@@ -138,8 +138,15 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
         <option value="" disabled>Select a source</option><option value="youtube">YouTube</option><option value="manual">Other platforms</option>
       </select></label>
       {source==='youtube'&&<>
-        <label>URL<input type="url" value={url} onChange={e=>{setUrl(e.target.value);setItems(null);setTitle('');setError('');}} disabled={loading} required placeholder="https://youtube.com/playlist?list=…"/></label>
-        <button type="button" className="secondary import-button" disabled={loading||!url.trim()} onClick={fetchCourse}>{loading?'Importing…':items?'Import again':'Import from YouTube'}</button>
+        <div className="course-url-field">
+          <label htmlFor="course-youtube-url">URL</label>
+          <div className="course-url-input">
+            <input id="course-youtube-url" type="url" value={url} onChange={e=>{setUrl(e.target.value);setItems(null);setTitle('');setError('');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(!loading&&url.trim()) fetchCourse();}}} disabled={loading} required placeholder="https://youtube.com/playlist?list=…"/>
+            <button type="button" className="course-import-icon" aria-label={loading?'Importing from YouTube':items?'Import from YouTube again':'Import from YouTube'} title={items?'Import again':'Import from YouTube'} disabled={loading||!url.trim()} onClick={fetchCourse}>
+              {loading?<LoaderCircle size={18} className="spin"/>:<Import size={18}/>}
+            </button>
+          </div>
+        </div>
         {items&&<p className="muted">{items.length} videos · {formatDuration(items.reduce((n,i)=>n+i.seconds,0))}</p>}
       </>}
       {(manual||items)&&<label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label>}
