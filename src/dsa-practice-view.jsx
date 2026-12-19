@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Activity, ChevronDown, ExternalLink, Flame, LoaderCircle, Pencil, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react';
-import { activityDays, calendarDays, localDay, recentPracticeEntries, platforms, safeProblemUrl, streak, validDay, validHandle } from './dsa-practice';
+import { activityDays, calendarDays, localDay, recentPracticeEntries, platforms, safeProblemUrl, streak, syncTimeLabel, validDay, validHandle } from './dsa-practice';
 import { Modal } from './ui';
 import codechefLogo from './assets/codechef.svg';
 import leetcodeLogo from './assets/leetcode.svg';
@@ -10,6 +10,20 @@ const logos = { codechef: codechefLogo, leetcode: leetcodeLogo };
 
 function PlatformLogo({ id }) {
   return <span className={'dsa-platform-logo logo-' + id}><img src={logos[id]} alt=""/></span>;
+}
+
+function SyncTime({ syncedAt }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
+  const label = syncTimeLabel(syncedAt, now);
+  if (!label) return null;
+  const date = new Date(syncedAt);
+  return <p className="dsa-sync-time">Last synced <time dateTime={date.toISOString()} title={date.toLocaleString()}>{label}</time></p>;
 }
 
 function Heatmap({ days, today }) {
@@ -38,7 +52,7 @@ function ProfileCard({ platform, profile, state, today, onEdit, onSync, busy, er
         {profile && <a className="icon-button" href={platform.profile(profile.username)} target="_blank" rel="noreferrer" aria-label={'Open ' + platform.name + ' profile'} title="Open profile"><ExternalLink size={17}/></a>}
       </div>
     </div>
-    {profile?.snapshot && <p className="dsa-sync-time">Last synced {new Date(profile.snapshot.syncedAt).toLocaleString()}</p>}
+    {profile?.snapshot && <SyncTime syncedAt={profile.snapshot.syncedAt}/>}
     {error && <p className="dsa-error" role="alert">{error}</p>}
     <div className="dsa-platform-metrics">
       <div className="metric"><Trophy size={17}/><strong>{profile?.snapshot?.solved ?? '—'}</strong><span>Problems solved</span></div>

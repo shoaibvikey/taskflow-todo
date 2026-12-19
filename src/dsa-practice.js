@@ -14,6 +14,17 @@ export function normalizeDsa(value) {
 export function localDay(date = new Date()) {
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
 }
+export function syncTimeLabel(syncedAt, now = Date.now()) {
+  if (!syncedAt) return '';
+  const timestamp = new Date(syncedAt).getTime();
+  if (!Number.isFinite(timestamp)) return '';
+  const minutes = Math.floor(Math.max(0, now - timestamp) / 60000);
+  if (minutes < 1) return 'just now';
+  const [count, unit] = minutes < 60 ? [minutes, 'minute']
+    : minutes < 1440 ? [Math.floor(minutes / 60), 'hour']
+    : [Math.floor(minutes / 1440), 'day'];
+  return count + ' ' + unit + (count === 1 ? '' : 's') + ' ago';
+}
 export function calendarDays(end, weeks = 26) {
   const last = new Date(end + 'T12:00:00Z');
   const start = new Date(last);

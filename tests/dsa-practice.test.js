@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityDays, calendarDays, emptyDsa, normalizeDsa, recentPracticeEntries, safeProblemUrl, streak, validDay, validHandle } from '../src/dsa-practice.js';
+import { activityDays, calendarDays, emptyDsa, normalizeDsa, recentPracticeEntries, safeProblemUrl, streak, syncTimeLabel, validDay, validHandle } from '../src/dsa-practice.js';
 import { parseCodeChefProfile, parseLeetCode } from '../supabase/functions/_shared/dsa-parsers.js';
 
 test('platform handles and dates reject unsafe input', () => {
@@ -47,4 +47,17 @@ test('recent practice combines platforms by date and filters by platform', () =>
   assert.deepEqual(recentPracticeEntries(state).map(e => e.platform), ['codechef', 'leetcode']);
   assert.equal(recentPracticeEntries(state, 'leetcode')[0].title, 'Two Sum');
   assert.equal(recentPracticeEntries(state, 'codechef')[0].manual, true);
+});
+
+test('sync time uses elapsed minutes, hours and days', () => {
+  const synced = '2026-12-19T12:00:00Z';
+  const now = Date.parse(synced);
+  assert.equal(syncTimeLabel(synced, now + 59000), 'just now');
+  assert.equal(syncTimeLabel(synced, now + 60000), '1 minute ago');
+  assert.equal(syncTimeLabel(synced, now + 59 * 60000), '59 minutes ago');
+  assert.equal(syncTimeLabel(synced, now + 60 * 60000), '1 hour ago');
+  assert.equal(syncTimeLabel(synced, now + 125 * 60000), '2 hours ago');
+  assert.equal(syncTimeLabel(synced, now + 1440 * 60000), '1 day ago');
+  assert.equal(syncTimeLabel(synced, now - 1000), 'just now');
+  assert.equal(syncTimeLabel('invalid', now), '');
 });
