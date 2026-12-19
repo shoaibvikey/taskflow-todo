@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
-export function Modal({ title, subtitle, onClose, children, wide=false }) {
+export function Modal({ title, subtitle, onClose, children, wide=false, className="" }) {
   const box = useRef(null);
   const id=useId();
   useEffect(() => {
@@ -22,7 +22,7 @@ export function Modal({ title, subtitle, onClose, children, wide=false }) {
     return () => { document.removeEventListener('keydown', handler); previous?.focus(); };
   }, [onClose]);
   return <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className={'modal'+(wide?' modal-wide':'')} role="dialog" aria-modal="true" aria-labelledby={id+'-title'} aria-describedby={subtitle?id+'-description':undefined} ref={box}>
+    <section className={'modal'+(wide?' modal-wide':'')+(className?' '+className:'')} role="dialog" aria-modal="true" aria-labelledby={id+'-title'} aria-describedby={subtitle?id+'-description':undefined} ref={box}>
       <div className="modal-heading"><div><h2 id={id+'-title'}>{title}</h2>{subtitle && <p id={id+'-description'}>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={19}/></button></div>
       {children}
     </section>

@@ -126,7 +126,7 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
       onSave({title:title.trim(),kind:'course',course,project_id:project||null,priority:'Medium',due_date:start,completed:false,activity:{},notes:'',reminder_time:time||null,reminder_lead:0});
     } catch(e){setError(e.message);}
   }
-  return <Modal title="New course" subtitle="Create a daily learning plan." onClose={onClose}>
+  return <Modal title="New course" className="course-form-modal" onClose={onClose}>
     <form onSubmit={submit}>
       <FormSection title="Course source">
       <label>Input method<select value={source} onChange={e=>changeSource(e.target.value)} disabled={loading} required>
