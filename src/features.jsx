@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Import, LoaderCircle, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
-import { Modal, FormSection, OptionalMark } from './ui';
+import { Modal, OptionalMark } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
 import { VideoAssignmentRow } from './video-player';
@@ -57,7 +57,7 @@ export function HabitForm({task, projects, onSave, onClose, busy}) {
       <label>Project <OptionalMark/><select name="project_id" value={f.project_id||''} onChange={change}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
       <div className="form-grid"><label>Start date<input type="date" name="due_date" value={f.due_date||''} onChange={change} required/></label>
       <label>Daily reminder <OptionalMark/><input type="time" name="reminder_time" value={f.reminder_time||''} onChange={change}/></label></div>
-      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{task?'Save habit':'Create'}</button></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{task?'Save':'Create'}</button></div>
     </form>
   </Modal>;
 }
@@ -216,13 +216,11 @@ export function ActivityDetail({task,onClose}) {
 export function PlanForm({task,onSave,onClose,busy}) {
   const [target,setTarget]=useState(task.course.target);
   const [title,setTitle]=useState(task.title);
-  return <Modal title="Edit course" subtitle="Update the course name or pace while keeping your activity." onClose={onClose}>
+  return <Modal title="Edit course" className="course-form-modal" onClose={onClose}>
     <form onSubmit={e=>{e.preventDefault();const n=Number(target);if(n>0&&title.trim())onSave({...task,title:title.trim(),course:{...task.course,target:n}});}}>
-      <FormSection title="Course details">
       <label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={200} required/></label>
       <label>{task.course.pace==='days'?'Number of days':task.course.pace==='videos'?'Videos per day':'Hours per day'}<input type="number" min={task.course.pace==='hours'?'.01':'1'} max={task.course.pace==='days'?'3650':task.course.pace==='videos'?'1000':'24'} step={task.course.pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label>
-      </FormSection>
-      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save changes</button></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save</button></div>
     </form>
   </Modal>;
 }

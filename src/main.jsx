@@ -72,7 +72,7 @@ function TaskForm({ task, projects, onSave, onClose, busy }) {
       <div className="form-grid"><label>Reminder time <OptionalMark/><input type="time" name="reminder_time" value={form.reminder_time||''} onChange={change}/></label>
       <label>Remind before<select name="reminder_lead" value={form.reminder_lead||0} onChange={change}><option value="0">At time</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label></div>
       </FormSection>
-      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : task.id ? 'Save changes' : 'Add task'}</button></div>
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : task.id ? 'Save' : 'Add task'}</button></div>
     </form>
   </Modal>;
 }
@@ -86,7 +86,7 @@ function ProjectForm({ project, onSave, onDelete, onClose, busy }) {
       <label>Project name<input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Home projects" maxLength={80} required autoFocus/></label>
       <fieldset><legend>Color</legend><div className="color-options">{colors.map(c => <button type="button" key={c} className={'color-option ' + c + (color === c ? ' selected' : '')} onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c}>{color === c && <Check size={16}/>}</button>)}</div></fieldset>
       </FormSection>
-      <div className="modal-actions">{project&&<button type="button" className="project-delete-action" disabled={busy} onClick={()=>onDelete(project)}><Trash2 size={16}/> Delete project</button>}<button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : project?'Save changes':'Add project'}</button></div>
+      <div className="modal-actions">{project&&<button type="button" className="project-delete-action" disabled={busy} onClick={()=>onDelete(project)}><Trash2 size={16}/> Delete project</button>}<button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : project?'Save':'Add project'}</button></div>
     </form>
   </Modal>;
 }
@@ -350,7 +350,7 @@ function App() {
     {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}
     {modal?.type === 'project' && <ProjectForm key={modal.project?.id||'new'} project={modal.project} onSave={addProject} onDelete={p=>setModal({type:'remove-project',project:p})} onClose={closeModal} busy={busy}/>}
     {modal?.type === 'remove-project' && <Modal title="Remove project?" subtitle="This removes the project from your workspace. Its tasks and activity will remain available without a project." onClose={closeModal}><p className="delete-name">{modal.project.name}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeProject(modal.project)}>Remove project</button></div></Modal>}
-    {modal?.type === 'delete' && <Modal title={'Delete '+kindOf(modal.task)+'?'} subtitle={'This will permanently delete the '+kindOf(modal.task)+' and its recorded activity.'} onClose={closeModal}><p className="delete-name">{modal.task.title}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete {kindOf(modal.task)}</button></div></Modal>}
+    {modal?.type === 'delete' && <Modal title={'Delete '+kindOf(modal.task)+'?'} className="delete-confirm-modal" onClose={closeModal}><p className="delete-name">{modal.task.title}</p><p className="delete-warning">This permanently deletes it and its recorded activity.</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete</button></div></Modal>}
     {toast && <div className={'toast toast-'+toast.tone} role={toast.tone==='error'?'alert':'status'}>
       <span className="toast-icon">{toast.tone==='success'?<CheckCircle2 size={20}/>:toast.tone==='error'?<AlertCircle size={20}/>:<Info size={20}/>}</span>
       <div className="toast-copy"><strong>{toast.title}</strong>{toast.description&&<span>{toast.description}</span>}</div>
