@@ -102,7 +102,7 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
     setError('');
     try {
       parseYoutubeUrl(url.trim());
-      if(!supabase||!user) throw new Error('Sign in to import videos automatically, or select manual entry.');
+      if(!supabase||!user) throw new Error('Sign in to import videos automatically, or select Other platforms.');
       setLoading(true);
       const {data,error}=await supabase.functions.invoke('youtube-import',{body:{url:url.trim()}});
       if(error) throw new Error(await importErrorMessage(error));
@@ -114,7 +114,12 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
     e.preventDefault(); setError('');
     try {
       if(!source) throw new Error('Select a course source.');
-      if(!manual || url.trim()) parseYoutubeUrl(url.trim());
+      if(!manual) parseYoutubeUrl(url.trim());
+      else if(url.trim()) {
+        let link;
+        try { link=new URL(url.trim()); } catch { throw new Error('Enter a valid URL.'); }
+        if(!['http:','https:'].includes(link.protocol)) throw new Error('Enter a valid web URL.');
+      }
       const n=Number(count), h=Number(hours), goal=Number(target);
       if(!title.trim()) throw new Error('Enter a course name.');
       if(!manual&&!items) throw new Error('Import the YouTube link first.');
@@ -129,11 +134,11 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
   return <Modal title="New course" className="course-form-modal" onClose={onClose}>
     <form onSubmit={submit}>
       <FormSection title="Course source">
-      <label>Input method<select value={source} onChange={e=>changeSource(e.target.value)} disabled={loading} required>
-        <option value="" disabled>Select a source</option><option value="youtube">Import from YouTube</option><option value="manual">Enter manually</option>
+      <label>Import<select value={source} onChange={e=>changeSource(e.target.value)} disabled={loading} required>
+        <option value="" disabled>Select a source</option><option value="youtube">YouTube</option><option value="manual">Other platforms</option>
       </select></label>
       {source==='youtube'&&<>
-        <label>YouTube video or playlist URL<input type="url" value={url} onChange={e=>{setUrl(e.target.value);setItems(null);setTitle('');setError('');}} disabled={loading} required placeholder="https://youtube.com/playlist?list=…"/></label>
+        <label>URL<input type="url" value={url} onChange={e=>{setUrl(e.target.value);setItems(null);setTitle('');setError('');}} disabled={loading} required placeholder="https://youtube.com/playlist?list=…"/></label>
         <button type="button" className="secondary import-button" disabled={loading||!url.trim()} onClick={fetchCourse}>{loading?'Importing…':items?'Import again':'Import from YouTube'}</button>
         {items&&<p className="muted">{items.length} videos · {formatDuration(items.reduce((n,i)=>n+i.seconds,0))}</p>}
       </>}
@@ -141,8 +146,7 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
       {manual&&<>
         <div className="form-grid"><label>Video count<input type="number" min="1" max="1000" value={count} onChange={e=>setCount(e.target.value)} required/></label>
         <label>Total hours<input type="number" min=".01" max="100000" step="any" value={hours} onChange={e=>setHours(e.target.value)} required/></label></div>
-        <label>YouTube URL <OptionalMark/><input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://youtube.com/playlist?list=…"/></label>
-        <p className="muted">Manual totals estimate video lengths. Import a playlist to play individual videos.</p>
+        <label>URL <OptionalMark/><input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://…"/></label>
       </>}
       </FormSection>
       <FormSection title="Learning schedule">
