@@ -133,7 +133,7 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
   }
   return <Modal title="New course" className="course-form-modal" onClose={onClose}>
     <form onSubmit={submit}>
-      <FormSection title="Course source">
+      <div className="course-form-source">
       <label>Import<select value={source} onChange={e=>changeSource(e.target.value)} disabled={loading} required>
         <option value="" disabled>Select a source</option><option value="youtube">YouTube</option><option value="manual">Other platforms</option>
       </select></label>
@@ -148,16 +148,18 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
         <label>Total hours<input type="number" min=".01" max="100000" step="any" value={hours} onChange={e=>setHours(e.target.value)} required/></label></div>
         <label>URL <OptionalMark/><input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://…"/></label>
       </>}
-      </FormSection>
-      <FormSection title="Learning schedule">
-      <div className="form-grid"><label>Plan by<select value={pace} onChange={e=>{setPace(e.target.value);setTarget(e.target.value==='days'?50:e.target.value==='hours'?1:2);}}>
-        <option value="days">Finish in days</option><option value="videos">Videos per day</option><option value="hours">Hours per day</option>
-      </select></label>
-      <label>{pace==='days'?'Number of days':pace==='videos'?'Daily videos':'Daily hours'}<input type="number" min={pace==='hours'?'.01':'1'} max={pace==='days'?'3650':pace==='videos'?'1000':'24'} step={pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label></div>
+      </div>
+      <div className="course-form-schedule">
+      <fieldset className="course-pace"><legend>Plan by</legend>
+        <div className="pace-options">{[['days','Finish in days'],['videos','Videos per day'],['hours','Hours per day']].map(([value,label])=>
+          <label key={value}><input type="radio" name="course-pace" value={value} checked={pace===value}
+            onChange={()=>{setPace(value);setTarget(value==='days'?50:value==='hours'?1:2);}}/><span>{label}</span></label>)}</div>
+      </fieldset>
+      <label>{pace==='days'?'Number of days':pace==='videos'?'Daily videos':'Daily hours'}<input type="number" min={pace==='hours'?'.01':'1'} max={pace==='days'?'3650':pace==='videos'?'1000':'24'} step={pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label>
       <div className="form-grid"><label>Start date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label>
       <label>Daily reminder <OptionalMark/><input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div>
       <label>Project <OptionalMark/><select value={project} onChange={e=>setProject(e.target.value)}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      </FormSection>
+      </div>
       {error&&<p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy||loading}>Create course</button></div>
     </form>
