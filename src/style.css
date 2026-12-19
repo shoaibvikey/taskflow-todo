@@ -353,9 +353,9 @@ a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
 .modal form select,.tool-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23696d83' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:38px}
 .import-button{margin:0 0 15px}
 
-.course-form-modal .modal-heading{border-bottom:0;padding-bottom:0;margin-bottom:20px}
+.course-form-modal .modal-heading,.habit-form-modal .modal-heading{border-bottom:0;padding-bottom:0;margin-bottom:20px}
 .course-form-modal .form-section+.form-section{border-top:0;padding-top:0;margin-top:20px}
-.course-form-modal form .modal-actions{border-top:0;padding-top:0;margin-top:20px}
+.course-form-modal form .modal-actions,.habit-form-modal form .modal-actions{border-top:0;padding-top:0;margin-top:20px}
 
 .course-form-source>:last-child,.course-form-schedule>label:last-child{margin-bottom:0}
 .course-form-schedule{margin-top:20px}

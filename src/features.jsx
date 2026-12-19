@@ -50,17 +50,13 @@ export function Heatmap({ task, onDay }) {
 export function HabitForm({task, projects, onSave, onClose, busy}) {
   const [f,setF]=useState(task || {title:'',kind:'habit',habit_mode:'build',project_id:projects[0]?.id||'',priority:'Medium',due_date:dateKey(),notes:'',completed:false,activity:{},reminder_time:'',reminder_lead:0});
   const change=e=>setF(v=>({...v,[e.target.name]:e.target.value}));
-  return <Modal title={task?'Edit habit':'New habit'} subtitle="Choose a daily habit to build or quit." onClose={onClose}>
+  return <Modal title={task?'Edit habit':'New habit'} className="habit-form-modal" onClose={onClose}>
     <form onSubmit={e=>{e.preventDefault();if(f.title.trim())onSave({...f,title:f.title.trim(),project_id:f.project_id||null,reminder_time:f.reminder_time||null,reminder_lead:0});}}>
-      <FormSection title="Habit details">
       <label>Habit name<input name="title" value={f.title} onChange={change} required maxLength={200} placeholder="e.g. Avoid cigarettes"/></label>
       <div className="form-grid"><label>Habit type<select name="habit_mode" value={f.habit_mode} onChange={change}><option value="build">Build a habit</option><option value="quit">Quit a habit</option></select></label>
       <label>Project <OptionalMark/><select name="project_id" value={f.project_id||''} onChange={change}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
-      </FormSection>
-      <FormSection title="Daily schedule" description="Choose when to start and when to be reminded.">
       <div className="form-grid"><label>Start date<input type="date" name="due_date" value={f.due_date||''} onChange={change} required/></label>
       <label>Daily reminder <OptionalMark/><input type="time" name="reminder_time" value={f.reminder_time||''} onChange={change}/></label></div>
-      </FormSection>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{task?'Save habit':'Create habit'}</button></div>
     </form>
   </Modal>;
