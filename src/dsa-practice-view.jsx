@@ -1,3 +1,4 @@
+import { scrollToRecent } from './mobile-scroll';
 import React, { useEffect, useState } from 'react';
 import { Activity, ChevronDown, ExternalLink, Flame, LoaderCircle, Pencil, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react';
 import { activityDays, calendarDays, localDay, recentPracticeEntries, platforms, safeProblemUrl, streak, syncTimeLabel, validDay, validHandle } from './dsa-practice';
@@ -30,7 +31,7 @@ function Heatmap({ days, today }) {
   const cells = calendarDays(today);
   const count = cells.reduce((n, day) => n + (day ? days[day] || 0 : 0), 0);
   return <div className="dsa-heatmap">
-    <div className="dsa-heat-scroll"><div className="dsa-heat-inner">
+    <div className="dsa-heat-scroll" ref={scrollToRecent}><div className="dsa-heat-inner">
       <div className="dsa-weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
       <div className="dsa-cells" role="img" aria-label={count + ' activity units in the last 26 weeks'}>
         {cells.map((day,i) => <span key={day || 'future-' + i} className={'dsa-cell level-' + (!day ? 'future' : !days[day] ? 0 : days[day] < 3 ? 1 : days[day] < 6 ? 2 : days[day] < 10 ? 3 : 4)}

@@ -1,0 +1,172 @@
+@media (max-width:760px) {
+  :root {
+    --workspace-gutter:16px;
+    --workspace-header-height:64px;
+  }
+  body { min-width:320px; }
+  .app-shell { min-height:100dvh; }
+  body:has(.sidebar-open), body:has(.overlay) { overflow:hidden; }
+  .main-area { min-width:0; }
+  .topbar.workspace-topbar,
+  .topbar.workspace-topbar.dsa-topbar,
+  .topbar.workspace-topbar.workspace-tools-topbar {
+    position:sticky;
+    top:0;
+    z-index:4;
+    min-height:calc(64px + env(safe-area-inset-top, 0px));
+    height:auto;
+    flex-wrap:nowrap;
+    padding:calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+    gap:8px;
+  }
+  .workspace-header-title h1, .all-tasks-title h1 {
+    font-size:clamp(20px, 5.4vw, 25px);
+    letter-spacing:-.7px;
+  }
+  .workspace-topbar .mobile-menu,
+  .workspace-topbar .header-icon,
+  .workspace-topbar .header-action {
+    width:44px;
+    height:44px;
+    min-height:44px;
+    padding:0;
+    flex:none;
+    justify-content:center;
+  }
+  .sidebar {
+    width:min(320px, calc(100vw - 44px));
+    height:100dvh;
+    box-shadow:6px 0 24px #201c3e20;
+    padding-left:env(safe-area-inset-left, 0px);
+  }
+  .sidebar-brand {
+    height:calc(64px + env(safe-area-inset-top, 0px));
+    padding:env(safe-area-inset-top, 0px) 16px 0;
+  }
+  .sidebar-scroll { padding:18px 12px; overscroll-behavior:contain; }
+  .sidebar-footer { padding:12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .drawer-close, .account-action, .side-add, .project-remove { width:44px; height:44px; }
+  .nav-item { min-height:46px; }
+  .drawer-backdrop { touch-action:none; }
+  .content.workspace-content, .content.workspace-content.wide-tools-content {
+    width:100%;
+    padding:16px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  }
+  .page-heading { flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+  .page-heading h1 { font-size:28px; }
+  .add-task { min-height:44px; height:44px; }
+  .progress-card { min-height:118px; margin-bottom:16px; }
+  .progress-copy { padding:14px 12px 14px 16px; }
+  .progress-copy h2 { font-size:clamp(19px, 5vw, 24px); }
+  .progress-copy p { font-size:13px; }
+  .progress-art { width:clamp(82px, 25vw, 150px); flex:0 0 clamp(82px, 25vw, 150px); height:118px; min-height:118px; }
+  .ring-wrap { width:clamp(70px, 20vw, 95px); height:clamp(70px, 20vw, 95px); }
+  .ring-text strong { font-size:20px; }
+  .ring-text span { font-size:10px; }
+  .eyebrow { font-size:9px; letter-spacing:.7px; }
+  .panel-heading { padding:12px 12px 8px; gap:6px; flex-wrap:wrap; }
+  .panel-title h2 { font-size:19px; }
+  .panel-icon { width:30px; height:30px; }
+  .sort-control { min-height:44px; padding:0 9px; }
+  .tabs { overflow-x:auto; gap:20px; padding:0 12px; scrollbar-width:thin; }
+  .tabs button { white-space:nowrap; min-height:44px; flex:none; }
+  .task-list { padding:0 12px; }
+  .task-row {
+    display:grid;
+    grid-template-columns:34px minmax(0,1fr) auto;
+    gap:5px 8px;
+    padding:12px 0;
+    align-items:center;
+  }
+  .task-row .check-button { grid-column:1; grid-row:1 / span 2; width:30px; height:30px; position:relative; }
+  .task-row .check-button::after { content:""; position:absolute; inset:-7px; }
+  .task-row .task-details { grid-column:2 / -1; grid-row:1; }
+  .task-row .task-name { font-size:16px; }
+  .task-row .task-meta { font-size:13px; }
+  .task-row .project-tag { display:inline-flex; grid-column:2; grid-row:2; justify-self:start; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+  .task-row .priority { grid-column:3; grid-row:2; justify-self:end; }
+  .task-row .card-tools { grid-column:2 / -1; grid-row:3; justify-self:end; }
+  .card-tools .icon-button, .modal-heading > .icon-button { width:44px; height:44px; }
+  .task-list > .video-assignment { flex-wrap:wrap; gap:8px; }
+  .video-assignment-copy { flex-basis:calc(100% - 44px); }
+  .task-list > .video-assignment .video-play-button { margin-left:auto; }
+  .feature-grid { grid-template-columns:minmax(0,1fr); }
+  .feature-card, .tool-card { padding:16px; border-radius:15px; }
+  .feature-card-head { flex-wrap:wrap; }
+  .feature-title { flex:1; }
+  .feature-actions .primary, .feature-actions .secondary, .slip-active { min-height:44px; }
+  .feature-grid .heat-inner, .heat-inner { min-width:430px; }
+  .feature-grid .heat-grid, .heat-grid { gap:4px; }
+  .heat-scroll, .dsa-heat-scroll { overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:#bcb4e8 transparent; padding-bottom:7px; }
+  .dsa-platform-cards { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .dsa-platform-cards .dsa-heat-inner { min-width:430px; }
+  .dsa-platform-cards .dsa-cells { grid-template-columns:repeat(26,minmax(12px,1fr)); gap:3px; }
+  .dsa-profile-heading { gap:7px; }
+  .dsa-profile-heading > .dsa-header-actions { gap:0; }
+  .dsa-header-actions .icon-button { width:40px; height:44px; }
+  .dsa-platform-metrics { gap:6px; margin:14px 0; }
+  .dsa-platform-metrics .metric { padding:8px; }
+  .dsa-platform-metrics .metric span { font-size:11px; line-height:1.35; }
+  .dsa-recent-heading { gap:12px; }
+  .dsa-recent-controls { width:100%; flex-wrap:nowrap; gap:8px; }
+  .dsa-platform-filter { flex:1; min-width:0; }
+  .dsa-platform-filter select { width:100%; min-height:44px; height:44px; padding-right:38px; }
+  .dsa-recent-controls .secondary { min-height:44px; height:44px; }
+  .dsa-practice-row { gap:8px; }
+  .dsa-practice-title { overflow-wrap:anywhere; min-width:0; }
+  .tools-page, .feature-stack { gap:12px; }
+  .wide-tools-content .reminder-layout, .wide-tools-content .schedule-layout,
+  .wide-tools-content .focus-layout, .wide-tools-content .feature-stack { grid-template-columns:minmax(0,1fr); }
+  .metric-grid, .dsa-analytics-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tool-card-heading { gap:9px; margin-bottom:14px; }
+  .tool-card-heading h2 { font-size:19px; }
+  .tool-list-row { flex-wrap:wrap; }
+  .tool-actions { gap:8px; }
+  .tool-actions .primary, .tool-actions .secondary { min-height:44px; }
+  .focus-clock { width:min(190px, 65vw); }
+  .overlay { display:flex; align-items:flex-end; padding:0; }
+  .modal, .modal.modal-wide, .course-detail-modal {
+    width:100%;
+    max-height:calc(100dvh - max(12px, env(safe-area-inset-top, 0px)));
+    border-radius:20px 20px 0 0;
+    padding:18px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    overscroll-behavior:contain;
+  }
+  .modal-heading h2 { font-size:22px; }
+  .modal-actions .primary, .modal-actions .secondary, .modal-actions .danger { min-height:44px; }
+  form input, form select, form textarea, .modal form input, .modal form select, .modal form textarea,
+  .tool-field select, .dsa-page input, .dsa-page select {
+    font-size:16px;
+    min-height:44px;
+    min-width:0;
+  }
+  .modal form .pace-options input[type=radio], .video-row input { min-height:0; }
+  .course-detail-modal .date-field input { font-size:16px; min-height:44px; }
+  .embedded-player { min-height:0; }
+  .player-message { flex-wrap:wrap; }
+  .auth-form-area { padding:calc(20px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+}
+@media (max-width:480px) {
+  .modal form .form-grid, .form-grid { grid-template-columns:minmax(0,1fr); }
+  .dsa-analytics-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .feature-actions .primary, .feature-actions .secondary { font-size:14px; padding:0 11px; }
+}
+@media (max-width:360px) {
+  .dsa-profile-heading { flex-wrap:wrap; }
+  .dsa-profile-heading > .dsa-header-actions { margin-left:auto; }
+  .modal-actions { gap:7px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sidebar, .nav-item, .progress-track span, .ring-fill { transition:none; }
+}
+.mobile-log-day { display:none; }
+@media (max-width:760px) {
+  .workspace-topbar .header-action svg { width:20px; height:20px; }
+  .dsa-weekdays, .feature-grid .heat-weekdays {
+    position:sticky;
+    left:0;
+    z-index:1;
+    background:white;
+  }
+  .mobile-log-day { display:inline-flex; align-self:flex-start; margin-top:10px; min-height:44px; font-size:14px; }
+}

@@ -1,3 +1,4 @@
+import { scrollToRecent } from './mobile-scroll';
 import React, { useState } from 'react';
 import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Import, LoaderCircle, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
 import { Modal, OptionalMark } from './ui';
@@ -32,7 +33,7 @@ export function Heatmap({ task, onDay }) {
     return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
   });
   return <div className="heatmap" role="group" aria-label="Activity over the past three months">
-    <div className="heat-scroll"><div className="heat-inner" style={{'--heat-weeks':weeks}}>
+    <div className="heat-scroll" ref={scrollToRecent}><div className="heat-inner" style={{'--heat-weeks':weeks}}>
       <div className="heat-months">{months.map((m,i)=><span key={i}>{m}</span>)}</div>
       <div className="heat-body"><div className="heat-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>
       <div className="heat-grid">{days.map((day,index)=>{
@@ -72,13 +73,16 @@ export function HabitCard({task,onUpdate,onEdit,onDelete,onDay,busy,editMode}) {
     <Heatmap task={task} onDay={day=>onDay(task,day)}/>
     <div className="feature-actions"><span className="muted">Today</span><button className={log?.status==='success'?'primary':'secondary'} disabled={busy||!!task.due_date&&task.due_date>dateKey()} onClick={()=>mark('success')}><Check size={16}/>{task.habit_mode==='quit'?'Stayed clear':'Done'}</button>
     <button className={log?.status==='slip'?'slip-active':'secondary'} disabled={busy||!!task.due_date&&task.due_date>dateKey()} onClick={()=>mark('slip')}><CircleAlert size={16}/>{task.habit_mode==='quit'?'Slip':'Missed'}</button></div>
+    <button className="secondary mobile-log-day" onClick={()=>onDay(task,dateKey())}><History size={16}/> Log another date</button>
   </article>;
 }
 
 export function DayForm({task,day,onSave,onClose,busy}) {
+  const [selectedDay,setSelectedDay]=useState(day);
   const [status,setStatus]=useState(logsOf(task)[day]?.status||'success');
-  return <Modal title="Log habit activity" subtitle={day} onClose={onClose}>
-    <form onSubmit={e=>{e.preventDefault();onSave(withLog(task,day,status==='clear'?null:{status}));}}>
+  return <Modal title="Log habit activity" onClose={onClose}>
+    <form onSubmit={e=>{e.preventDefault();onSave(withLog(task,selectedDay,status==='clear'?null:{status}));}}>
+      <label>Date<input type="date" value={selectedDay} min={task.due_date||undefined} max={dateKey()} required onChange={e=>{setSelectedDay(e.target.value);setStatus(logsOf(task)[e.target.value]?.status||'success');}}/></label>
       <label>Result<select value={status} onChange={e=>setStatus(e.target.value)}><option value="success">{task.habit_mode==='quit'?'Stayed clear':'Done'}</option><option value="slip">{task.habit_mode==='quit'?'Slip':'Missed'}</option><option value="clear">Clear entry</option></select></label>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save entry</button></div>
     </form>

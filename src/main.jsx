@@ -19,6 +19,7 @@ import { useSmartScheduling } from './use-smart-scheduling';
 import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
 import './style.css';
 import './workspace-tools.css';
+import './mobile.css';
 
 const uid = () => crypto.randomUUID();
 const navItems = [
@@ -287,7 +288,7 @@ function App() {
   if (!user) return <AuthScreen supabase={supabase}/>;
   return <div className="app-shell">
     {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}/>}
-    <aside className={'sidebar' + (drawer ? ' sidebar-open' : '')}>
+    <aside id="workspace-navigation" className={'sidebar' + (drawer ? ' sidebar-open' : '')}>
       <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
       <div className="sidebar-scroll">
         <div className="side-label">WORKSPACE</div>
@@ -303,7 +304,7 @@ function App() {
     </aside>
     <main className="main-area">
       <header className={'topbar workspace-topbar' + (view === 'dsa' ? ' dsa-topbar' : '') + (wideToolsView ? ' workspace-tools-topbar' : '')}>
-        <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
+        <button className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={drawer} aria-controls="workspace-navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>
         <div className={'workspace-header-title' + (view==='all'?' all-tasks-title':'')}><h1>{title}</h1></div>
         <time className="header-date" dateTime={dateKey()}><span className="header-weekday">{displayWeekday}</span><span className="header-month-day">{displayDate}</span></time>
         {view==='dsa' && <button className="secondary header-action header-icon" aria-label="Edit daily activity goal" title="Edit daily activity goal" disabled={dsa.status==='loading'} onClick={()=>setModal({type:'dsa-goal'})}><Pencil size={19}/></button>}

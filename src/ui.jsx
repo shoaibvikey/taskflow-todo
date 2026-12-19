@@ -7,7 +7,9 @@ export function Modal({ title, subtitle, onClose, children, wide=false, classNam
   useEffect(() => {
     const previous = document.activeElement;
     const el = box.current;
-    const first = el?.querySelector('input:not(:disabled), textarea:not(:disabled), select:not(:disabled)') || el?.querySelector('button');
+    const first = window.matchMedia('(max-width: 760px)').matches
+      ? el?.querySelector('button')
+      : el?.querySelector('input:not(:disabled), textarea:not(:disabled), select:not(:disabled)') || el?.querySelector('button');
     first?.focus({preventScroll:true});
     const handler = e => {
       if (e.key === 'Escape') onClose();
