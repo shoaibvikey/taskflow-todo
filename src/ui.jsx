@@ -36,7 +36,3 @@ export function FormSection({title,description,children}) {
 export function OptionalMark() {
   return <span className="optional-mark" title="Can be left blank"><span aria-hidden="true">*</span><span className="sr-only"> (can be left blank)</span></span>;
 }
-
-export function OptionalFieldsHint() {
-  return <p className="optional-hint"><span aria-hidden="true">*</span> Can be left blank</p>;
-}

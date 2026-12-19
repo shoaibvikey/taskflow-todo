@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
-import { Modal, FormSection, OptionalMark, OptionalFieldsHint } from './ui';
+import { Modal, FormSection, OptionalMark } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
 import { VideoAssignmentRow } from './video-player';
@@ -52,7 +52,6 @@ export function HabitForm({task, projects, onSave, onClose, busy}) {
   const change=e=>setF(v=>({...v,[e.target.name]:e.target.value}));
   return <Modal title={task?'Edit habit':'New habit'} subtitle="Choose a daily habit to build or quit." onClose={onClose}>
     <form onSubmit={e=>{e.preventDefault();if(f.title.trim())onSave({...f,title:f.title.trim(),project_id:f.project_id||null,reminder_time:f.reminder_time||null,reminder_lead:0});}}>
-      <OptionalFieldsHint/>
       <FormSection title="Habit details">
       <label>Habit name<input name="title" value={f.title} onChange={change} required maxLength={200} placeholder="e.g. Avoid cigarettes"/></label>
       <div className="form-grid"><label>Habit type<select name="habit_mode" value={f.habit_mode} onChange={change}><option value="build">Build a habit</option><option value="quit">Quit a habit</option></select></label>
@@ -129,7 +128,6 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
   }
   return <Modal title="New course" subtitle="Create a daily learning plan." onClose={onClose}>
     <form onSubmit={submit}>
-      <OptionalFieldsHint/>
       <FormSection title="Course source">
       <label>Input method<select value={source} onChange={e=>changeSource(e.target.value)} disabled={loading} required>
         <option value="" disabled>Select a source</option><option value="youtube">Import from YouTube</option><option value="manual">Enter manually</option>
@@ -148,10 +146,10 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
       </>}
       </FormSection>
       <FormSection title="Learning schedule">
-      <label>Plan by<select value={pace} onChange={e=>{setPace(e.target.value);setTarget(e.target.value==='days'?50:e.target.value==='hours'?1:2);}}>
+      <div className="form-grid"><label>Plan by<select value={pace} onChange={e=>{setPace(e.target.value);setTarget(e.target.value==='days'?50:e.target.value==='hours'?1:2);}}>
         <option value="days">Finish in days</option><option value="videos">Videos per day</option><option value="hours">Hours per day</option>
       </select></label>
-      <label>{pace==='days'?'Number of days':pace==='videos'?'Daily videos':'Daily hours'}<input type="number" min={pace==='hours'?'.01':'1'} max={pace==='days'?'3650':pace==='videos'?'1000':'24'} step={pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label>
+      <label>{pace==='days'?'Number of days':pace==='videos'?'Daily videos':'Daily hours'}<input type="number" min={pace==='hours'?'.01':'1'} max={pace==='days'?'3650':pace==='videos'?'1000':'24'} step={pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label></div>
       <div className="form-grid"><label>Start date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label>
       <label>Daily reminder <OptionalMark/><input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div>
       <label>Project <OptionalMark/><select value={project} onChange={e=>setProject(e.target.value)}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>

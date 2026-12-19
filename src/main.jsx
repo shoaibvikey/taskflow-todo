@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownUp, CalendarDays, Check, CheckCircle2, AlertCircle, Info, ChevronDown, ClipboardList, LayoutGrid, LogOut, Menu, Plus, Trash2, X, Pencil, ListTodo, PanelLeftClose } from 'lucide-react';
 import { supabase, colors, dateKey, dateLabel, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
-import { Modal, FormSection, OptionalMark, OptionalFieldsHint } from './ui';
+import { Modal, FormSection, OptionalMark } from './ui';
 import { Brand } from './brand';
 import { AuthScreen } from './auth-screen';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
@@ -61,7 +61,6 @@ function TaskForm({ task, projects, onSave, onClose, busy }) {
   const change = e => setForm(v => ({ ...v, [e.target.name]: e.target.value }));
   return <Modal title={task.id ? 'Edit task' : 'New task'} subtitle="Organize your task and set its schedule." onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), project_id: form.project_id || null, due_date: form.due_date || null, reminder_time: form.reminder_time || null, reminder_lead: Number(form.reminder_lead)||0 }); }}>
-      <OptionalFieldsHint/>
       <FormSection title="Task details">
       <label>Task name<input name="title" value={form.title} onChange={change} placeholder="e.g. Review project proposal" maxLength={200} required autoFocus/></label>
       <div className="form-grid"><label>Project <OptionalMark/><select name="project_id" value={form.project_id || ''} onChange={change}><option value="">No project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
