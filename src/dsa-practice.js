@@ -64,3 +64,9 @@ export function platformEntries(state, platform, limit = 30) {
   const manual = state.entries.filter(e => e.platform === platform).map(e => ({ ...e, manual: true }));
   return [...manual, ...synced].sort((a,b) => b.date.localeCompare(a.date)).slice(0, limit);
 }
+
+export function recentPracticeEntries(state, platform = 'all') {
+  return platforms.filter(p => platform === 'all' || p.id === platform)
+    .flatMap(p => platformEntries(state, p.id))
+    .sort((a,b) => b.date.localeCompare(a.date));
+}

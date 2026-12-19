@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityDays, calendarDays, emptyDsa, normalizeDsa, safeProblemUrl, streak, validDay, validHandle } from '../src/dsa-practice.js';
+import { activityDays, calendarDays, emptyDsa, normalizeDsa, recentPracticeEntries, safeProblemUrl, streak, validDay, validHandle } from '../src/dsa-practice.js';
 import { parseCodeChefProfile, parseLeetCode } from '../supabase/functions/_shared/dsa-parsers.js';
 
 test('platform handles and dates reject unsafe input', () => {
@@ -38,4 +38,13 @@ test('combined activity avoids counting manual and synced activity twice', () =>
   assert.equal(streak(activityDays(state,'all'),'2026-01-03'),2);
   assert.equal(calendarDays('2026-01-03',2).filter(Boolean).length,13);
   assert.equal(normalizeDsa({goal:-1}).goal,1);
+});
+
+test('recent practice combines platforms by date and filters by platform', () => {
+  const state = emptyDsa();
+  state.profiles.leetcode = { snapshot: { recent: [{ title: 'Two Sum', date: '2026-01-03' }] } };
+  state.entries = [{ id: '1', platform: 'codechef', title: 'Practice', date: '2026-01-04' }];
+  assert.deepEqual(recentPracticeEntries(state).map(e => e.platform), ['codechef', 'leetcode']);
+  assert.equal(recentPracticeEntries(state, 'leetcode')[0].title, 'Two Sum');
+  assert.equal(recentPracticeEntries(state, 'codechef')[0].manual, true);
 });
