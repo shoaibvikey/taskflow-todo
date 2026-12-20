@@ -19,16 +19,24 @@ function localDay(timestamp) {
   if (!Number.isFinite(d.getTime())) return null;
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
 }
+// Reopened tasks no longer count. Re-completing one moves it to its most recent check-off.
+export function taskCompletion(task) {
+  if (!task.completed || kindOf(task) !== 'task') return {};
+  let day = null;
+  for (const [key, log] of Object.entries(logsOf(task))) {
+    if (log?.status === 'success' && (!day || key > day)) day = key;
+  }
+  return { day: day || task.due_date || null, estimated: !day && !!task.due_date };
+}
+
 export function activitySeries(tasks, sessions, days) {
   const series = new Map(days.map(day => [day, { day, tasks: 0, habits: 0, slips: 0, videos: 0, focusMinutes: 0 }]));
   for (const task of tasks) {
     const logs = logsOf(task);
     const kind = kindOf(task);
     if (kind === 'task') {
-      const successes = Object.entries(logs).filter(([, log]) => log?.status === 'success').map(([day]) => day);
-      // Older completed tasks have no completion log. Their due date is the best available estimate.
-      const day = successes.sort().at(-1) || (task.completed ? task.due_date : null);
-      if (task.completed && series.has(day)) series.get(day).tasks++;
+      const { day } = taskCompletion(task);
+      if (series.has(day)) series.get(day).tasks++;
     } else if (kind === 'habit') {
       for (const [day, log] of Object.entries(logs)) {
         if (!series.has(day)) continue;

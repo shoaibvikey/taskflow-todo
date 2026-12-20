@@ -1,117 +1,261 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, CirclePlay, ListChecks, Repeat2, Timer } from 'lucide-react';
-import { dateKey, fullDateLabel, shiftDate } from './planning';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  CalendarDays, CalendarRange, Check, ChevronLeft, ChevronRight, CircleCheck,
+  CirclePlay, Flame, Repeat2, Timer, X,
+} from 'lucide-react';
+import { dateKey, formatDuration, fullDateLabel, kindOf, logsOf } from './planning';
 import { activitySeries, weekDays } from './workspace-tools';
+import { calendarPeriod, completionBars, habitStats, learningStats, taskSnapshot } from './analytics';
 import { activityDays, dsaActivitySeries, localDay, platforms, streak } from './dsa-practice';
-import { PanelHeading } from './ui';
+import { EmptyList, Modal, PanelHeading } from './ui';
+import codechefLogo from './assets/codechef.svg';
+import leetcodeLogo from './assets/leetcode.svg';
+import './analytics.css';
 
-const work = [
-  { key: 'tasks', label: 'Tasks', icon: ListChecks },
-  { key: 'habits', label: 'Habits', icon: Repeat2 },
-  { key: 'videos', label: 'Videos', icon: CirclePlay },
-];
-const coding = platforms.map(p => ({ key: p.id, label: p.name }));
-const sum = (series, key) => series.reduce((total, day) => total + day[key], 0);
-const shortDate = day => new Date(day + 'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'short'});
-const weekday = day => new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday:'short'});
+const dayDate = day => new Date(day + 'T12:00:00');
+const shortDate = day => dayDate(day).toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+const weekday = day => dayDate(day).toLocaleDateString('en-US', { weekday:'short' });
+const rangeLabel = (start, end) => new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric'})
+  .formatRange(dayDate(start), dayDate(end));
+const sum = (rows, key) => rows.reduce((n, row) => n + row[key], 0);
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
-function WeekChart({ series, groups, title }) {
-  const [selected, setSelected] = useState(null);
-  const [hovered, setHovered] = useState(null);
-  const current = series.find(row => row.day === (hovered || selected));
-  const totals = series.map(row => groups.reduce((n, group) => n + row[group.key], 0));
-  const max = Math.max(1, ...totals);
-  return <>
-    <div className="chart-legend" aria-live="polite">
-      {current && <strong>{shortDate(current.day)}</strong>}
-      {groups.map(({ key, label }) => <span key={key}><i className={'chart-color ' + key}/>{label} <b>{current ? current[key] : sum(series, key)}</b></span>)}
-    </div>
-    <div className="activity-chart" role="group" aria-label={title + ' by day'} onPointerLeave={() => setHovered(null)}>
-      {series.map((row, i) => <button key={row.day} className="chart-column"
-        aria-label={fullDateLabel(row.day) + ', ' + groups.map(({key,label}) => row[key] + ' ' + label).join(', ')}
-        aria-pressed={selected === row.day} onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(row.day); }}
-        onClick={() => { setHovered(null); setSelected(selected === row.day ? null : row.day); }}>
-        <span className="chart-bar-space">
-          <strong>{totals[i]}</strong>
-          <span className="chart-bar" style={{height: (totals[i] / max * 82) + '%'}}>
-            {groups.map(({key}) => row[key] > 0 && <span key={key} className={'chart-color ' + key} style={{flex:row[key]}}/>)}
-          </span>
-        </span>
-        <small>{weekday(row.day)}</small>
-      </button>)}
-    </div>
-  </>;
+function Metric({ icon: Icon, tone, title, value, children }) {
+  return <div className={'tool-card insight ' + tone}>
+    <div><span><Icon size={17} aria-hidden="true"/></span>{title}</div>
+    <strong>{value}</strong>
+    <p>{children}</p>
+  </div>;
 }
 
-function CodingSummary({ practice, dsaSync, days }) {
-  const { state } = practice;
-  const errors = platforms.filter(p => dsaSync.errors[p.id]).map(p => p.name);
-  const series = dsaActivitySeries(state, days);
-  return <section className="tool-card">
-    <PanelHeading title="Coding activity"/>
-    {practice.status === 'loading' ? <p className="tool-muted" role="status">Loading practice data…</p> : <>
-      <WeekChart series={series} groups={coding} title="Coding activity"/>
-      <p className="tool-muted">Includes platform activity and manual logs.</p>
-      <div className="platform-totals">{platforms.map(({ id, name }) => {
-        const active = series.filter(row => row[id] > 0).length;
-        const current = streak(activityDays(state, id), localDay());
-        return <div key={id}><strong><i className={'chart-color ' + id}/>{name}</strong>
-          <span>{active} active {active === 1 ? 'day' : 'days'}</span>
-          <span>Current streak · {current} {current === 1 ? 'day' : 'days'}</span>
-          <span>{state.profiles[id]?.snapshot?.solved?.toLocaleString() ?? '—'} solved overall</span>
-        </div>;
-      })}</div>
-      {errors.length > 0 && <p className="tool-muted" role="status">Could not refresh {errors.join(' and ')}. Open Coding platform to retry.</p>}
-    </>}
+function Overview({ snapshot, habits, weekly, sessions }) {
+  const longest = habits.reduce((top, habit) => habit.current > (top?.current || 0) ? habit : top, null);
+  return <section className="insight-grid" aria-label="Current progress">
+    <Metric icon={CalendarDays} tone="violet" title="Completed this week" value={snapshot.week}>
+      {plural(snapshot.lastWeek, 'task')} last week
+    </Metric>
+    <Metric icon={CalendarRange} tone="teal" title="Completed this month" value={snapshot.month}>
+      {plural(snapshot.lastMonth, 'task')} last month
+    </Metric>
+    <Metric icon={Flame} tone="amber" title="Top habit streak" value={plural(longest?.current || 0, 'day')}>
+      {longest?.task.title || 'No active streak'}
+    </Metric>
+    <Metric icon={Timer} tone="blue" title="Focus this week" value={formatDuration(60 * sum(weekly, 'focusMinutes'))}>
+      {plural(sessions, 'session')} completed
+    </Metric>
   </section>;
 }
 
-export function AnalyticsView({ tasks, tools, practice, dsaSync }) {
-  const [weeksBack, setWeeksBack] = useState(0);
-  const days = weekDays(shiftDate(dateKey(), -7 * weeksBack));
-  const series = activitySeries(tasks, tools.sessions, days);
-  const code = dsaActivitySeries(practice.state, days);
-  const misses = sum(series, 'slips');
-  const range = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric'})
-    .formatRange(new Date(days[0] + 'T12:00:00'), new Date(days[6] + 'T12:00:00'));
-  return <div className="tools-page analytics-page">
-    <section className="tool-card analytics-overview">
-      <PanelHeading title="Weekly overview">
-        <div className="week-picker">
-          <button className="icon-button" aria-label="Previous week" onClick={() => setWeeksBack(n => n + 1)}><ChevronLeft size={17}/></button>
-          <strong aria-live="polite">{range}</strong>
-          <button className="icon-button" aria-label="Next week" disabled={!weeksBack} onClick={() => setWeeksBack(n => Math.max(0,n - 1))}><ChevronRight size={17}/></button>
-        </div>
-      </PanelHeading>
-      <div className="summary-metrics">
-        {[...work, { key: 'focusMinutes', label: 'Focus minutes', icon: Timer }].map(({key, label, icon: Icon}) =>
-          <div key={key}><strong><Icon size={18}/>{sum(series,key)}</strong><span>{label}</span></div>)}
+function TaskStatus({ snapshot }) {
+  const { total, completed, pending, overdue } = snapshot;
+  const groups = [['Completed', completed, '#7057dc'], ['Pending', pending, '#b5a9ef'], ['Overdue', overdue, '#ed955d']];
+  let offset = 0;
+  return <section className="tool-card task-status">
+    <PanelHeading title="Task status" subtitle={plural(total, 'task') + ' in your workspace'}/>
+    <div className="task-distribution">
+      <div className="completion-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" stroke="#eeedf6"/>
+          {total > 0 && groups.map(([label, count, color]) => {
+            const percent = 100 * count / total;
+            const start = offset;
+            offset += percent;
+            if (!count) return null;
+            const gap = count === total ? 0 : Math.min(0.8, percent / 4);
+            return <circle key={label} cx="60" cy="60" r="52" pathLength="100" stroke={color}
+              strokeDasharray={(percent - gap) + ' 100'} strokeDashoffset={-start}/>;
+          })}
+        </svg>
+        <strong>{total ? Math.round(100 * completed / total) + '%' : '—'}</strong><span>complete</span>
       </div>
-    </section>
-    <div className="tools-page tools-pair analytics-charts">
-      <section className="tool-card">
-        <PanelHeading title="Daily completions"/>
-        <WeekChart series={series} groups={work} title="Completions"/>
-        <p className="tool-muted">{misses} missed habit {misses === 1 ? 'entry' : 'entries'} in this period.</p>
-        <div className="platform-totals">
-          <div><strong>Active days</strong><span>{series.filter(d => d.tasks + d.habits + d.videos > 0).length} of 7 days</span></div>
-          <div><strong>Focus sessions</strong><span>{tools.sessions.filter(s => days.includes(localDay(new Date(s.completed_at)))).length} completed</span></div>
-        </div>
-      </section>
-      <CodingSummary practice={practice} dsaSync={dsaSync} days={days}/>
+      <div className="status-legend">{groups.map(([label, count, color]) =>
+        <div key={label}><i style={{background:color}}/>{label}<strong>{count}</strong></div>)}</div>
     </div>
-    <details className="tool-card analytics-details">
-      <summary><ChevronRight size={17}/>Daily breakdown</summary>
+  </section>;
+}
+
+function CompletionChart({ snapshot, today, unit, period, label, changeUnit, back, setBack }) {
+  const [selected, select] = useState(null);
+  const close = useCallback(() => select(null), []);
+  const bars = completionBars(snapshot, period, unit);
+  const week = unit === 'week';
+  const total = bars.reduce((n, bar) => n + bar.items.length, 0);
+  const max = Math.max(1, ...bars.map(bar => bar.items.length));
+  const active = bars.find(bar => bar.first === selected);
+  const description = bar => bar.first === bar.last ? fullDateLabel(bar.first) : rangeLabel(bar.first, bar.last);
+  return <section className="tool-card completion-trend">
+    <div className="trend-head">
+      <h2>Task completions</h2>
+      <div className="trend-toggle" role="group" aria-label="Chart interval">
+        {['week','month'].map(key => <button key={key} aria-pressed={key === unit} onClick={() => changeUnit(key)}>
+          {key === 'week' ? 'Weekly' : 'Monthly'}
+        </button>)}
+      </div>
+    </div>
+    <div className="trend-range">
+      <div className="range-navigation">
+        <button className="icon-button" aria-label={'Previous ' + unit} onClick={() => setBack(back + 1)}><ChevronLeft size={16}/></button>
+        <span aria-live="polite">{label}</span>
+        <button className="icon-button" aria-label={'Next ' + unit} disabled={!back} onClick={() => setBack(back - 1)}><ChevronRight size={16}/></button>
+      </div>
+      <strong>{plural(total, 'task')}</strong>
+    </div>
+    <div className="completion-plot" role="group" aria-label={'Completed tasks for ' + label}>
+      {bars.map(bar => {
+        const count = bar.items.length;
+        const current = bar.first <= today && bar.last >= today;
+        const from = Number(bar.first.slice(-2));
+        const caption = week ? weekday(bar.first) : from + (bar.first === bar.last ? '' : '–' + Number(bar.last.slice(-2)));
+        return <button key={bar.first} className={'completion-column' + (current ? ' current' : '')}
+          disabled={!count} onClick={() => select(bar.first)} aria-haspopup={count ? 'dialog' : undefined}
+          aria-label={description(bar) + (bar.future ? ', upcoming' : ', ' + plural(count, 'completed task'))}>
+          <span className="bar-space">
+            <b>{bar.future ? '–' : count}</b>
+            <span style={{height: count ? 80 * count / max + '%' : '0'}}/>
+          </span>
+          <span>{caption}</span>
+        </button>;
+      })}
+    </div>
+    <div className="trend-note">
+      <span>{total ? 'Select a bar to see completed tasks.' : 'No tasks completed in this ' + unit + '.'}</span>
+      {!!back && <button onClick={() => setBack(0)}>This {unit}</button>}
+    </div>
+    {active && <Modal title="Completed tasks" subtitle={description(active)} onClose={close}>
+      <div className="completed-records">{active.items.map(item =>
+        <div className="tool-list-row" key={item.id}>
+          <CircleCheck size={17}/><div><strong>{item.title}</strong></div>
+          <span>{shortDate(item.day)}{item.estimated ? ' (est.)' : ''}</span>
+        </div>)}</div>
+    </Modal>}
+  </section>;
+}
+
+function StreakLabel({ count }) {
+  return <span className={'streak-label' + (count ? ' active' : '')}>
+    <Flame size={14} aria-hidden="true"/>{count ? count + '-day streak' : 'No streak'}
+  </span>;
+}
+
+function HabitList({ habits, today }) {
+  const days = weekDays(today);
+  return <section className="tool-card progress-list">
+    <PanelHeading icon={Repeat2} title="Habit streaks" subtitle="Last 7 days"/>
+    {!habits.length && <EmptyList icon={Repeat2} title="No habits yet">Your first check-in starts a streak.</EmptyList>}
+    {habits.map(({task, current, best}) => <div key={task.id} className="progress-item">
+      <div className="progress-name"><strong>{task.title}</strong><StreakLabel count={current}/></div>
+      <div className="habit-history">
+        <div className="habit-week">{days.map(day => {
+          const log = logsOf(task)[day];
+          const status = log?.status === 'success' ? 'Done' : log?.status === 'slip' ? 'Missed' : day < task.due_date ? 'Not started' : 'No entry';
+          const title = shortDate(day) + ' · ' + status;
+          return <span key={day} title={title} role="img" aria-label={title} className={day === today ? 'today' : ''}>
+            {weekday(day)[0]}<i className={status === 'Done' ? 'done' : status === 'Missed' ? 'missed' : ''}>
+              {status === 'Done' ? <Check size={12} strokeWidth={3}/> : status === 'Missed' ? <X size={12}/> : null}
+            </i>
+          </span>;
+        })}</div>
+        <span>Best <b>{plural(best, 'day')}</b></span>
+      </div>
+    </div>)}
+  </section>;
+}
+
+function CourseList({ courses }) {
+  return <section className="tool-card progress-list">
+    <PanelHeading icon={CirclePlay} title="Course progress" subtitle={courses.length ? courses.filter(c => c.stats.done).length + ' of ' + courses.length + ' complete' : null}/>
+    {!courses.length && <EmptyList icon={CirclePlay} title="No courses yet">Your courses and study streaks will appear here.</EmptyList>}
+    {courses.map(({task, stats, current}) =>
+      <div className="progress-item" key={task.id}>
+        <div className="progress-name"><strong>{task.title}</strong><b>{stats.percent}%</b></div>
+        <div className="learning-track" role="progressbar" aria-label={task.title} aria-valuenow={stats.percent}>
+          <div style={{width: stats.percent + '%'}}/>
+        </div>
+        <div className="course-numbers">
+          <span>{stats.byVideos ? stats.videos + ' of ' + stats.items.length + ' videos' :
+            formatDuration(stats.seconds) + ' of ' + formatDuration(stats.totalSeconds)}
+            {stats.byVideos && stats.seconds > 0 && ' · ' + formatDuration(stats.seconds)}
+          </span>
+          {stats.done ? <b>Completed</b> : <StreakLabel count={current}/>}
+        </div>
+      </div>)}
+  </section>;
+}
+
+function ActivityHistory({ rows, practice, dsaSync, label, today }) {
+  const errors = platforms.filter(p => dsaSync.errors[p.id]).map(p => p.name);
+  const loading = practice.status === 'loading';
+  return <section className="tool-card activity-history">
+    <PanelHeading title="Activity breakdown" subtitle={label}/>
+    <div className="history-totals">
+      {[
+        ['Tasks completed', sum(rows, 'tasks')], ['Habit check-ins', sum(rows, 'habits')], ['Logged misses', sum(rows, 'slips')],
+        ['Videos completed', sum(rows, 'videos')], ['Focus time', formatDuration(60 * sum(rows, 'focusMinutes'))],
+      ].map(([title, value]) => <div key={title}><span>{title}</span><strong>{value}</strong></div>)}
+    </div>
+    {loading ? <p role="status" className="tool-muted">Loading coding activity…</p> :
+      <div className="coding-breakdown">{platforms.map(({id, name}) => {
+        const active = rows.filter(day => day[id] > 0).length;
+        const current = streak(activityDays(practice.state, id), today);
+        return <div key={id}>
+          <img src={id === 'codechef' ? codechefLogo : leetcodeLogo} alt=""/>
+          <div><strong>{name}</strong><p>{plural(active, 'active day')} · {sum(rows, id)} {sum(rows, id) === 1 ? 'activity' : 'activities'}</p></div>
+          <div><strong>{practice.state.profiles[id]?.snapshot?.solved?.toLocaleString() ?? '—'} solved overall</strong>
+            <p>Current streak · {plural(current, 'day')}</p></div>
+        </div>;
+      })}</div>}
+    {errors.length > 0 && <p role="status" className="tool-muted">Could not refresh {errors.join(' and ')}. Open Coding platform to retry.</p>}
+    <details className="analytics-details">
+      <summary><ChevronRight size={16}/>Daily breakdown</summary>
       <div className="breakdown">
         <div className="breakdown-header"><span>Day</span><span>Tasks</span><span>Habits</span><span>Missed</span><span>Videos</span><span>Focus</span><span>CodeChef</span><span>LeetCode</span></div>
-        {series.map((row,i) => <div key={row.day}>
+        {rows.map(row => <div key={row.day}>
           <strong>{shortDate(row.day)}</strong>
           <span><small>Tasks</small>{row.tasks}</span><span><small>Habits</small>{row.habits}</span>
           <span><small>Missed</small>{row.slips}</span><span><small>Videos</small>{row.videos}</span>
           <span><small>Focus</small>{row.focusMinutes} min</span>
-          {coding.map(({key,label}) => <span key={key}><small>{label}</small>{practice.status === 'loading' ? '—' : code[i][key]}</span>)}
+          {platforms.map(({id,name}) => <span key={id}><small>{name}</small>{loading ? '—' : row[id]}</span>)}
         </div>)}
       </div>
     </details>
+  </section>;
+}
+
+export function AnalyticsView({ tasks, tools, practice, dsaSync }) {
+  const today = dateKey();
+  const [unit, setUnit] = useState('week');
+  const [back, setBack] = useState(0);
+  const snapshot = useMemo(() => taskSnapshot(tasks, today), [tasks, today]);
+  const habits = useMemo(() => tasks.filter(t => kindOf(t) === 'habit').map(t => habitStats(t, today)), [tasks, today]);
+  const courses = useMemo(() => tasks.filter(t => kindOf(t) === 'course').map(t => learningStats(t, today))
+    .sort((a, b) => Number(a.stats.done) - Number(b.stats.done)), [tasks, today]);
+  const week = useMemo(() => calendarPeriod(today, 'week'), [today]);
+  const weekly = useMemo(() => activitySeries(tasks, tools.sessions, week.elapsed), [tasks, tools.sessions, week]);
+  const sessions = tools.sessions.filter(s => week.elapsed.includes(localDay(new Date(s.completed_at)))).length;
+  const period = useMemo(() => calendarPeriod(today, unit, back), [today, unit, back]);
+  const label = unit === 'week' ? rangeLabel(period.start, period.end) :
+    dayDate(period.start).toLocaleDateString('en-GB', {month:'long', year:'numeric'});
+  const rows = useMemo(() => {
+    const coding = dsaActivitySeries(practice.state, period.elapsed);
+    const series = unit === 'week' && !back ? weekly : activitySeries(tasks, tools.sessions, period.elapsed);
+    return series.map((row, i) => ({...row, ...coding[i]}));
+  }, [period, practice.state, unit, back, weekly, tasks, tools.sessions]);
+  function changeUnit(next) {
+    if (unit !== next) { setUnit(next); setBack(0); }
+  }
+  return <div className="tools-page analytics-page">
+    <Overview snapshot={snapshot} habits={habits} weekly={weekly} sessions={sessions}/>
+    <div className="trend-grid">
+      <CompletionChart {...{snapshot, today, period, label, unit, changeUnit, back, setBack}}/>
+      <TaskStatus snapshot={snapshot}/>
+    </div>
+    {(snapshot.estimated > 0 || snapshot.undated > 0) && <p className="analytics-footnote">
+      {snapshot.estimated > 0 && 'Older completions without a log use the task’s due date. '}
+      {snapshot.undated > 0 && 'Completions without a usable date only count toward task status.'}
+    </p>}
+    <div className="tools-page tools-pair progress-pair">
+      <HabitList habits={habits} today={today}/><CourseList courses={courses}/>
+    </div>
+    <ActivityHistory {...{rows, practice, dsaSync, label, today}}/>
   </div>;
 }
