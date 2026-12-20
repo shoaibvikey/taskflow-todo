@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   AlertCircle, Bell, Check, CheckCircle2, CirclePlay, Code2, Info, ListChecks, LogOut,
-  Menu, PanelLeftClose, Pencil, Plus, Repeat2, Trash2, X,
+  Menu, PanelLeftClose, Pencil, Plus, Repeat2, Target, Trash2, X,
 } from 'lucide-react';
 import { supabase, colors, dateKey, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal, FormSection, OptionalMark } from './ui';
@@ -18,11 +18,12 @@ import { ReminderPage } from './reminder-page';
 import { useWorkspaceTools } from './use-workspace-tools';
 import { useDsaPractice } from './use-dsa-practice';
 import { useDsaSync } from './use-dsa-sync';
-import { DsaPracticeView, GoalEditor } from './dsa-practice-view';
+import { DsaPracticeView } from './dsa-practice-view';
 import { useSmartScheduling } from './use-smart-scheduling';
 import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
 import './style.css';
 import './workspace-tools.css';
+import './dsa-practice.css';
 import './mobile.css';
 import './task-panel.css';
 
@@ -269,6 +270,8 @@ function App() {
   const toolView = toolItems.some(item => item.id === view);
   const wideToolsView = ['reminders', 'focus', 'schedule', 'analytics'].includes(view);
   const featureView=['habits','courses','reminders','dsa'].includes(view) || toolView;
+  const compactHeader = !featureView || view === 'dsa';
+  const openPracticeEditor = editor => setModal({ type: 'dsa', editor });
   const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -299,32 +302,43 @@ function App() {
       </div>
     </aside>
     <main className="main-area">
-      {!featureView && <div className="mobile-list-header">
+      {compactHeader && <div className="mobile-list-header">
         {menu}<Brand/><span className="account-avatar">{initials}</span>
       </div>}
-      <header className={'topbar workspace-topbar' + (!featureView ? ' list-topbar' : '') + (view === 'dsa' ? ' dsa-topbar' : '') + (wideToolsView ? ' workspace-tools-topbar' : '')}>
-        {featureView && menu}
+      <header className={'topbar workspace-topbar' + (compactHeader ? ' list-topbar' : '') + (view === 'dsa' ? ' dsa-topbar' : '') + (wideToolsView ? ' workspace-tools-topbar' : '')}>
+        {!compactHeader && menu}
         <div className="workspace-header-title">
-          {!featureView && <time dateTime={day}>{displayDate}</time>}
+          {compactHeader && <time dateTime={day}>{displayDate}</time>}
           <h1>{title}</h1>
         </div>
-        {featureView && <time className="header-date" dateTime={day}>
+        {!compactHeader && <time className="header-date" dateTime={day}>
           <span className="header-weekday">{new Date().toLocaleDateString('en-US', {weekday:'long'})}</span>
           <span className="header-month-day">{new Date().toLocaleDateString('en-US', {month:'short', day:'numeric'})}</span>
         </time>}
-        {view==='dsa' && <button className="secondary header-action header-icon" aria-label="Edit daily activity goal" title="Edit daily activity goal" disabled={dsa.status==='loading'} onClick={()=>setModal({type:'dsa-goal'})}><Pencil size={19}/></button>}
+        {view === 'dsa' && <>
+          <button className="secondary dsa-goal" aria-label="Edit daily activity goal" title="Edit daily activity goal"
+            disabled={dsa.status === 'loading'} onClick={() => openPracticeEditor({ type: 'goal' })}>
+            <Target size={17}/><span className="dsa-action-label">Daily goal</span>
+          </button>
+          <button className="primary list-add" aria-label="Log practice" disabled={dsa.status === 'loading'}
+            onClick={() => openPracticeEditor({ type: 'log' })}>
+            <Plus size={17}/><span>Log<span className="dsa-action-label"> practice</span></span>
+          </button>
+        </>}
         {view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
         {view === 'courses' && <button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>}
         {view === 'habits' && <button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>}
         {!featureView && <button className="primary list-add" aria-expanded={adding} disabled={!ready || busy}
           onClick={() => setAdding(open => !open)}><Plus size={17}/>Add task</button>}
       </header>
-      <div className={'content workspace-content' + (!featureView ? ' list-content' : '') + (view === 'dsa' ? ' dsa-content' : '') + (wideToolsView ? ' wide-tools-content' : '')}>
+      <div className={'content workspace-content' + (compactHeader ? ' list-content' : '') + (wideToolsView ? ' wide-tools-content' : '')}>
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
         {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><CirclePlay size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
         {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
-        {view==='dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> : <DsaPracticeView key={user.id} practice={dsa} dsaSync={dsaSync}/>)}
+        {view === 'dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> :
+          <DsaPracticeView key={user.id} practice={dsa} dsaSync={dsaSync} editor={modal?.type === 'dsa' ? modal.editor : null}
+            setEditor={openPracticeEditor} closeEditor={closeModal}/>)}
         {view==='focus' && <FocusView tools={tools} tasks={data.tasks}/>}
         {view==='schedule' && <ScheduleView tools={tools} tasks={data.tasks} onMove={scheduling.move} moving={scheduling.moving} lastMove={scheduling.lastMove}/>}
         {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools} practice={dsa} dsaSync={dsaSync}/>}
@@ -346,7 +360,6 @@ function App() {
     {modal?.type==='plan-edit' && modalTask && <PlanForm task={modalTask} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='day' && modalTask && <DayForm key={modal.day} task={modalTask} day={modal.day} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='activity' && modalTask && <ActivityDetail task={modalTask} onClose={closeModal}/>}
-    {modal?.type==='dsa-goal' && <GoalEditor goal={dsa.state.goal} onClose={closeModal} onSave={goal=>{dsa.update(s=>({...s,goal})); closeModal();}}/>}
     {modal?.type === 'project' && <ProjectForm key={modal.project?.id||'new'} project={modal.project} onSave={addProject} onDelete={p=>setModal({type:'remove-project',project:p})} onClose={closeModal} busy={busy}/>}
     {modal?.type === 'remove-project' && <Modal title="Remove project?" subtitle="This removes the project from your workspace. Its tasks and activity will remain available without a project." onClose={closeModal}><p className="delete-name">{modal.project.name}</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeProject(modal.project)}>Remove project</button></div></Modal>}
     {modal?.type === 'delete' && <Modal title={'Delete '+kindOf(modal.task)+'?'} className="delete-confirm-modal" onClose={closeModal}><p className="delete-name">{modal.task.title}</p><p className="delete-warning">This permanently deletes it and its recorded activity.</p><div className="modal-actions"><button className="secondary" onClick={closeModal}>Cancel</button><button className="danger" disabled={busy} onClick={() => removeTask(modal.task)}>Delete</button></div></Modal>}

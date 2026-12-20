@@ -35,6 +35,33 @@ export function calendarDays(end, weeks = 26) {
     return day <= end ? day : null;
   });
 }
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function shortMonth(day) {
+  return months[Number(day.slice(5, 7)) - 1];
+}
+
+export function calendarMonths(cells) {
+  const labels = [];
+  cells.forEach((day, index) => {
+    if (day && (index === 0 || day.endsWith('-01'))) {
+      labels.push({ column: Math.floor(index / 7) + 1, label: shortMonth(day) });
+    }
+  });
+  // Reserve three columns before the next month or the right edge of the grid.
+  const end = cells.length / 7 + 1;
+  return labels.filter(({ column }, i) => (labels[i + 1]?.column ?? end) - column >= 3);
+}
+
+export function practiceDateLabel(day, today = localDay()) {
+  if (!validDay(day)) return '';
+  if (day === today) return 'Today';
+  // Compare date-only keys in UTC so a daylight saving change cannot skip yesterday.
+  if (Date.parse(today) - Date.parse(day) === 86400000) return 'Yesterday';
+  const year = day.slice(0, 4);
+  return Number(day.slice(8)) + ' ' + shortMonth(day) + (year === today.slice(0, 4) ? '' : ' ' + year);
+}
+
 export function activityDays(state, platform) {
   const days = {};
   for (const p of platforms) {

@@ -1,11 +1,13 @@
 import { useHeatmapRange } from './responsive';
-import React, { useEffect, useState } from 'react';
-import { Activity, ChevronDown, ExternalLink, Flame, LoaderCircle, Pencil, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react';
-import { activityDays, calendarDays, localDay, recentPracticeEntries, platforms, safeProblemUrl, streak, syncTimeLabel, validDay, validHandle } from './dsa-practice';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronRight, ExternalLink, Flame, LoaderCircle, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import {
+  activityDays, calendarDays, calendarMonths, localDay, platforms, practiceDateLabel,
+  recentPracticeEntries, safeProblemUrl, streak, syncTimeLabel, validDay, validHandle,
+} from './dsa-practice';
 import { Modal } from './ui';
 import codechefLogo from './assets/codechef.svg';
 import leetcodeLogo from './assets/leetcode.svg';
-import './dsa-practice.css';
 
 const logos = { codechef: codechefLogo, leetcode: leetcodeLogo };
 
@@ -24,49 +26,108 @@ function SyncTime({ syncedAt }) {
   const label = syncTimeLabel(syncedAt, now);
   if (!label) return null;
   const date = new Date(syncedAt);
-  return <p className="dsa-sync-time">Last synced <time dateTime={date.toISOString()} title={date.toLocaleString()}>{label}</time></p>;
+  return <p className="dsa-sync-time">Synced <time dateTime={date.toISOString()} title={date.toLocaleString()}>{label}</time></p>;
 }
 
-function Heatmap({ days, today, weeks }) {
-  const cells = calendarDays(today, weeks);
-  const count = cells.reduce((n, day) => n + (day ? days[day] || 0 : 0), 0);
-  return <div className="dsa-heatmap">
-    <div className="dsa-heat-scroll"><div className="dsa-heat-inner" style={{'--dsa-weeks':weeks}}>
-      <div className="dsa-weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-      <div className="dsa-cells" role="img" aria-label={count + ' activity units in the last ' + weeks + ' weeks'}>
-        {cells.map((day,i) => <span key={day || 'future-' + i} className={'dsa-cell level-' + (!day ? 'future' : !days[day] ? 0 : days[day] < 3 ? 1 : days[day] < 6 ? 2 : days[day] < 10 ? 3 : 4)}
-          title={day ? day + ' · ' + (days[day] || 0) + ' activity units' : undefined}/>)}
+function activityLevel(count) {
+  if (!count) return 0;
+  if (count < 3) return 1;
+  if (count < 6) return 2;
+  return count < 10 ? 3 : 4;
+}
+
+function Heatmap({ days, today, weeks, name }) {
+  const cells = useMemo(() => calendarDays(today, weeks), [today, weeks]);
+  const months = useMemo(() => calendarMonths(cells), [cells]);
+  const activeDays = useMemo(() => cells.filter(day => day && days[day] > 0).length, [cells, days]);
+  const [selected, setSelected] = useState(null);
+  const [hovered, setHovered] = useState(null);
+  const [focused, setFocused] = useState(null);
+  const detail = hovered || focused || selected;
+  const count = days[detail] || 0;
+
+  // One tab stop per calendar. Weeks run left to right; days run top to bottom.
+  function navigate(e, index) {
+    const offsets = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
+    if (e.key === 'Escape') {
+      setSelected(null);
+      setHovered(null);
+      setFocused(null);
+      return;
+    }
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? cells.indexOf(today) : index + offsets[e.key];
+    if (!Number.isInteger(next)) return;
+    e.preventDefault();
+    if (cells[next]) {
+      setHovered(null);
+      e.currentTarget.parentElement.children[next].focus();
+    }
+  }
+
+  return <div className="dsa-heatmap" style={{ '--dsa-weeks': weeks }}>
+    <div className="dsa-subheading"><h3>Activity</h3><span>Last {weeks} weeks</span></div>
+    <div className="dsa-calendar">
+      <div className="dsa-months" aria-hidden="true">
+        {months.map(({ column, label }) =>
+          <span key={column} style={{ gridColumn: column }}>{label}</span>)}
       </div>
-    </div></div>
-    <div className="dsa-legend"><span>Less</span>{[0,1,2,3,4].map(n => <i key={n} className={'level-' + n}/>)}<span>More</span></div>
+      <div className="dsa-weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+      <div className="dsa-cells" role="group" aria-label={name + ' activity over ' + weeks + ' weeks. Use arrow keys to explore dates.'}
+        onPointerLeave={() => setHovered(null)}>
+        {cells.map((day, i) => day && <button key={day} type="button"
+          className={'dsa-cell level-' + activityLevel(days[day]) + (day === detail ? ' inspected' : '')}
+          aria-label={day + ', ' + (days[day] || 0) + (days[day] === 1 ? ' activity' : ' activities')}
+          aria-pressed={day === selected} tabIndex={day === (focused || selected || today) ? 0 : -1}
+          onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(day); }}
+          onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setFocused(day); }}
+          onBlur={() => setFocused(null)} onKeyDown={e => navigate(e, i)}
+          onClick={() => { setFocused(null); setHovered(null); setSelected(day === selected ? null : day); }}
+        />)}
+      </div>
+    </div>
+    <div className="dsa-legend">
+      <span>Less</span>{[0,1,2,3,4].map(n => <i key={n} className={'level-' + n}/>)}<span>More</span>
+      <output>{detail ? practiceDateLabel(detail, today) + ' · ' + count + (count === 1 ? ' activity' : ' activities')
+        : activeDays + (activeDays === 1 ? ' active day' : ' active days')}</output>
+    </div>
   </div>;
 }
 
 function ProfileCard({ platform, profile, state, today, onEdit, onSync, busy, error }) {
   const days = activityDays(state, platform.id);
   const { weeks } = useHeatmapRange();
-  return <section className={'tool-card dsa-profile dsa-platform-' + platform.id}>
-    <div className="dsa-profile-heading"><PlatformLogo id={platform.id}/>
-      <div><h2>{platform.name}</h2><p>{profile ? '@' + profile.username : 'No profile linked'}</p></div>
-      <div className="dsa-header-actions">
-        {profile && <button className="icon-button" disabled={busy} onClick={() => onSync(profile.username)} aria-label={'Sync ' + platform.name} title="Sync">{busy ? <LoaderCircle size={17} className="dsa-spin"/> : <RefreshCw size={17}/>}</button>}
-        <button className="icon-button" disabled={busy} onClick={onEdit} aria-label={'Edit ' + platform.name + ' profile'} title="Edit profile"><Pencil size={17}/></button>
-        {profile && <a className="icon-button" href={platform.profile(profile.username)} target="_blank" rel="noreferrer" aria-label={'Open ' + platform.name + ' profile'} title="Open profile"><ExternalLink size={17}/></a>}
+  return <section className="tool-card dsa-profile" aria-label={platform.name}>
+    <div className="dsa-profile-heading">
+      <PlatformLogo id={platform.id}/>
+      <div className="dsa-identity">
+        <h2>{platform.name}</h2>
+        <p>{profile ? '@' + profile.username : 'No profile linked'}</p>
       </div>
+      {profile ? <div className="dsa-profile-tools">
+        <div className="dsa-header-actions">
+          <button className="icon-button" disabled={busy} onClick={() => onSync(profile.username)}
+            aria-label={'Sync ' + platform.name} title="Sync">
+            {busy ? <LoaderCircle size={16} className="dsa-spin"/> : <RefreshCw size={16}/>}
+          </button>
+          <button className="icon-button" disabled={busy} onClick={onEdit}
+            aria-label={'Edit ' + platform.name + ' profile'} title="Edit profile"><Pencil size={16}/></button>
+          <a className="icon-button" href={platform.profile(profile.username)} target="_blank" rel="noreferrer"
+            aria-label={'Open ' + platform.name + ' profile'} title="Open profile"><ExternalLink size={16}/></a>
+        </div>
+        <SyncTime syncedAt={profile.snapshot?.syncedAt}/>
+      </div> : <button className="secondary dsa-link" onClick={onEdit} aria-label={'Link ' + platform.name + ' profile'}>Link profile</button>}
     </div>
-    {profile?.snapshot && <SyncTime syncedAt={profile.snapshot.syncedAt}/>}
     {error && <p className="dsa-error" role="alert">{error}</p>}
     <div className="dsa-platform-metrics">
-      <div className="metric"><Trophy size={17}/><strong>{profile?.snapshot?.solved ?? '—'}</strong><span>Problems solved</span></div>
-      <div className="metric"><Flame size={17}/><strong>{streak(days,today)}</strong><span>Day streak</span></div>
-      <div className="metric"><Activity size={17}/><strong>{days[today] || 0}</strong><span>Today’s activity</span></div>
+      <div><strong>{profile?.snapshot?.solved?.toLocaleString('en-US') ?? '—'}</strong><span>Total solved</span></div>
+      <div><strong>{streak(days, today)}<Flame size={16} aria-hidden="true"/></strong><span>Day streak</span></div>
+      <div><strong>{days[today] || 0}</strong><span>Activity today</span></div>
     </div>
-    <div className="dsa-subheading"><h3>Activity heatmap</h3><span>Last {weeks} weeks</span></div>
-    <Heatmap days={days} today={today} weeks={weeks}/>
+    <Heatmap key={weeks + ':' + today} days={days} today={today} weeks={weeks} name={platform.name}/>
   </section>;
 }
 
-export function GoalEditor({ goal, onSave, onClose }) {
+function GoalEditor({ goal, onSave, onClose }) {
   const [value, setValue] = useState(String(goal));
   return <Modal title="Daily activity goal" onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); const n = Number(value); if (Number.isInteger(n) && n >= 1 && n <= 100) onSave(n); }}>
@@ -124,45 +185,58 @@ function LogEditor({ entry, initialPlatform, onSave, onClose }) {
   </Modal>;
 }
 
-function RecentPractice({ state, onLog, onEdit, onDelete }) {
+function PracticeRow({ entry, today, onEdit, onDelete }) {
+  const platform = platforms.find(p => p.id === entry.platform);
+  const url = safeProblemUrl(entry.url);
+  const details = <>
+    <PlatformLogo id={entry.platform}/>
+    <span className="dsa-practice-title">
+      <strong>{entry.title}</strong>
+      <small>{platform?.name} · {entry.manual ? 'Manual log' : 'Synced'}</small>
+    </span>
+    <time dateTime={entry.date} title={entry.date}>{practiceDateLabel(entry.date, today)}</time>
+    {(entry.manual || url) && <ChevronRight size={16} aria-hidden="true"/>}
+  </>;
+
+  if (entry.manual) return <details className="dsa-manual">
+    <summary className="dsa-practice-row">{details}</summary>
+    <div className="dsa-row-actions">
+      {url && <a href={url} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Open problem</a>}
+      <button aria-label={'Edit log ' + entry.title} onClick={() => onEdit(entry)}><Pencil size={15}/> Edit</button>
+      <button aria-label={'Delete log ' + entry.title} onClick={() => onDelete(entry.id)}><Trash2 size={15}/> Delete</button>
+    </div>
+  </details>;
+  return url ? <a className="dsa-practice-row" href={url} target="_blank" rel="noreferrer">{details}</a>
+    : <div className="dsa-practice-row">{details}</div>;
+}
+
+function RecentPractice({ state, today, filter, onFilter, onEdit, onDelete }) {
   const [showAll, setShowAll] = useState(false);
-  const [filter, setFilter] = useState('all');
   const entries = recentPracticeEntries(state, filter);
   return <section className="tool-card dsa-recent">
     <div className="dsa-recent-heading">
       <h2>Recent practice</h2>
-      <div className="dsa-recent-controls">
-        <div className="dsa-platform-filter">
-          <select aria-label="Filter recent practice by platform" value={filter} onChange={e => { setFilter(e.target.value); setShowAll(false); }}>
-            <option value="all">All platforms</option>{platforms.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-          <ChevronDown size={16} aria-hidden="true"/>
-        </div>
-        <button className="secondary" onClick={() => onLog(filter)}><Plus size={16}/> Log</button>
+      <div className="dsa-platform-filter" role="group" aria-label="Filter recent practice by platform">
+        {[{ id: 'all', name: 'All' }, ...platforms].map(p =>
+          <button key={p.id} aria-pressed={filter === p.id} onClick={() => { onFilter(p.id); setShowAll(false); }}>{p.name}</button>)}
       </div>
     </div>
-    {entries.length ? <div className="tool-list">{(showAll ? entries : entries.slice(0, 8)).map((e,i) => {
-      const platform = platforms.find(p => p.id === e.platform);
-      const url = safeProblemUrl(e.url);
-      return <div className="tool-list-row dsa-practice-row" key={e.id || e.platform + ':' + e.url + ':' + e.date + ':' + i}>
-        <PlatformLogo id={e.platform}/>
-        <div className="dsa-practice-title"><strong>{e.title}</strong><small>{platform?.name} · {e.date}{e.manual ? ' · Manual' : ''}</small></div>
-        <div className="dsa-row-actions">
-          {e.manual && <><button className="icon-button" aria-label={'Edit log ' + e.title} title="Edit log" onClick={() => onEdit(e)}><Pencil size={16}/></button>
-            <button className="icon-button" aria-label={'Delete log ' + e.title} title="Delete log" onClick={() => onDelete(e.id)}><Trash2 size={16}/></button></>}
-          {url && <a className="icon-button" href={url} target="_blank" rel="noreferrer" aria-label={'Open ' + e.title}><ExternalLink size={16}/></a>}
-        </div>
-      </div>;
-    })}</div> : <p className="tool-empty">No recent practice to show yet.</p>}
-    {entries.length > 8 && <button className="secondary" onClick={() => setShowAll(v => !v)}>{showAll ? 'Show less' : 'Show more'}</button>}
+    {entries.length > 0 && <div className="dsa-practice-list">
+      {(showAll ? entries : entries.slice(0, 8)).map((entry, i) =>
+        <PracticeRow key={entry.id || [entry.platform, entry.url, entry.date, i].join(':')}
+          entry={entry} today={today} onEdit={onEdit} onDelete={onDelete}/>)}
+    </div>}
+    {filter === 'codechef' ? <p className="tool-empty">CodeChef syncs activity counts. Log a problem to see its title here.</p>
+      : !entries.length && <p className="tool-empty">No recent practice to show yet.</p>}
+    {entries.length > 8 && <button className="secondary dsa-more" aria-expanded={showAll}
+      onClick={() => setShowAll(v => !v)}>{showAll ? 'Show less' : 'Show more'}</button>}
   </section>;
 }
 
-export function DsaPracticeView({ practice, dsaSync }) {
+export function DsaPracticeView({ practice, dsaSync, editor, setEditor, closeEditor }) {
   const { state, update, status } = practice;
   const { busy, errors, sync, clearError } = dsaSync;
-  const [editor, setEditor] = useState(null);
-  const closeEditor = React.useCallback(() => setEditor(null), []);
+  const [filter, setFilter] = useState('all');
   const today = localDay();
   function saveProfile(id, username) {
     clearError(id);
@@ -172,6 +246,7 @@ export function DsaPracticeView({ practice, dsaSync }) {
   }
   function saveLog(entry) {
     update(s => ({ ...s, entries: [entry, ...s.entries.filter(x => x.id !== entry.id)] }));
+    if (filter !== 'all') setFilter(entry.platform);
     closeEditor();
   }
   const editingPlatform = editor?.type === 'profile' ? platforms.find(p => p.id === editor.id) : null;
@@ -179,10 +254,12 @@ export function DsaPracticeView({ practice, dsaSync }) {
     <div className="dsa-platform-cards">{platforms.map(p => <ProfileCard key={p.id}
       platform={p} profile={state.profiles[p.id]} state={state} today={today}
       onEdit={() => setEditor({ type: 'profile', id: p.id })} onSync={name => sync(p.id,name)} busy={busy[p.id]} error={errors[p.id]}/>)}</div>
-    <RecentPractice state={state} onLog={filter => setEditor({ type: 'log', platform: filter === 'all' ? 'codechef' : filter })} onEdit={entry => setEditor({ type: 'log', entry })}
-      onDelete={id => setEditor({ type: 'delete', id })}/>
+    <RecentPractice state={state} today={today} filter={filter} onFilter={setFilter}
+      onEdit={entry => setEditor({ type: 'log', entry })} onDelete={id => setEditor({ type: 'delete', id })}/>
+    {editor?.type === 'goal' && <GoalEditor goal={state.goal} onClose={closeEditor}
+      onSave={goal => { update(s => ({ ...s, goal })); closeEditor(); }}/>}
     {editingPlatform && <ProfileEditor key={editingPlatform.id} platform={editingPlatform} profile={state.profiles[editingPlatform.id]} onClose={closeEditor} onSave={name => saveProfile(editingPlatform.id, name)}/>}
-    {editor?.type === 'log' && <LogEditor entry={editor.entry} initialPlatform={editor.platform} onClose={closeEditor} onSave={saveLog}/>}
+    {editor?.type === 'log' && <LogEditor entry={editor.entry} initialPlatform={filter === 'all' ? 'codechef' : filter} onClose={closeEditor} onSave={saveLog}/>}
     {editor?.type === 'delete' && <Modal title="Delete practice log?" onClose={closeEditor}>
       <p className="delete-warning">This removes the manual log from your activity.</p>
       <div className="modal-actions"><button className="secondary" onClick={closeEditor}>Cancel</button><button className="danger" onClick={() => { update(s => ({ ...s, entries: s.entries.filter(x => x.id !== editor.id) })); closeEditor(); }}>Delete</button></div>
