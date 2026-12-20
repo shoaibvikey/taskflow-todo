@@ -1,0 +1,69 @@
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.feature-grid > .empty, .collection-card:only-child { grid-column: 1 / -1; }
+.collection-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  container-type: inline-size;
+}
+.collection-heading, .collection-actions, .collection-actions > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.collection-heading > div:first-of-type { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.collection-heading p { font-size: 13px; color: var(--muted); line-height: 1.45; margin-top: 3px; }
+.collection-card .summary-metrics { margin: 19px 0 0; }
+.collection-card .summary-metrics strong { flex-wrap: wrap; overflow-wrap: anywhere; }
+.summary-metrics small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.collection-card .course-progress { margin: 14px 0 0; height: 6px; }
+.collection-card .dsa-heatmap { margin-top: auto; }
+.collection-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  gap: 8px;
+}
+.collection-actions > span { margin-right: auto; gap: 6px; }
+.collection-actions > span svg { flex: none; }
+.collection-actions .icon-button { margin: 0 -5px 0 -7px; }
+.collection-actions .secondary, .collection-actions .primary { font-size: 13px; padding-inline: 12px; gap: 5px; flex: none; }
+.miss-button[aria-pressed=true] { color: #a33542; background: #fff0f2; border-color: #f6c8ce; }
+@container workspace (min-width: 800px) {
+  .collection-card:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 32px;
+  }
+  .collection-card:only-child .dsa-heatmap {
+    grid-area: 1 / 2 / 3 / 3;
+    border-left: 1px solid var(--line);
+    padding-left: 30px;
+    align-self: center;
+    margin: 0;
+  }
+}
+@container (max-width: 680px) {
+  .feature-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@container (max-width: 340px) {
+  .collection-card .summary-metrics strong { font-size: 20px; }
+  .collection-actions { gap: 5px; font-size: 12px; }
+  .collection-actions .secondary, .collection-actions .primary { padding-inline: 9px; }
+  .course-card .collection-actions > span svg { display: none; }
+}
+@container (max-width: 290px) {
+  .collection-actions button:not(.icon-button) svg { display: none; }
+  .collection-actions { flex-wrap: wrap; }
+  .collection-heading .card-tools { gap: 0; }
+  .collection-heading:has(.card-tools) > .tool-icon { display: none; }
+}
+@media (max-width: 760px) {
+  .collection-actions .icon-button { width: 44px; height: 44px; margin-left: -10px; }
+}

@@ -5,7 +5,7 @@ import {
   Menu, PanelLeftClose, Pencil, Plus, Repeat2, Target, Trash2, X,
 } from 'lucide-react';
 import { supabase, colors, dateKey, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
-import { Modal, FormSection, OptionalMark } from './ui';
+import { Modal, OptionalMark } from './ui';
 import { Brand, BrandLoader } from './brand';
 import { AuthScreen } from './auth-screen';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
@@ -23,6 +23,7 @@ import { useSmartScheduling } from './use-smart-scheduling';
 import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
 import './style.css';
 import './workspace-tools.css';
+import './collections.css';
 import './dsa-practice.css';
 import './mobile.css';
 import './task-panel.css';
@@ -72,12 +73,10 @@ function TaskForm({ task, projects, onSave, onClose, busy }) {
 function ProjectForm({ project, onSave, onDelete, onClose, busy }) {
   const [name, setName] = useState(project?.name || '');
   const [color, setColor] = useState(project?.color || 'violet');
-  return <Modal title={project?'Edit project':'Add project'} subtitle="Group related tasks together." onClose={onClose}>
+  return <Modal title={project?'Edit project':'Add project'} onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); if (name.trim()) onSave({ ...(project || {id:uid()}), name: name.trim(), color }); }}>
-      <FormSection title="Project details">
       <label>Project name<input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Home projects" maxLength={80} required autoFocus/></label>
       <fieldset><legend>Color</legend><div className="color-options">{colors.map(c => <button type="button" key={c} className={'color-option ' + c + (color === c ? ' selected' : '')} onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c}>{color === c && <Check size={16}/>}</button>)}</div></fieldset>
-      </FormSection>
       <div className="modal-actions">{project&&<button type="button" className="project-delete-action" disabled={busy} onClick={()=>onDelete(project)}><Trash2 size={16}/> Delete project</button>}<button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : project?'Save':'Add project'}</button></div>
     </form>
   </Modal>;
@@ -158,6 +157,7 @@ function App() {
 
   function navigate(id) {
     setView(id);
+    if (window.scrollY) window.scrollTo(0, 0);
     setTab(id === 'all' ? 'Today' : 'All tasks');
     setDrawer(false);
     setEditMode(false);
@@ -268,13 +268,12 @@ function App() {
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const toolView = toolItems.some(item => item.id === view);
-  const wideToolsView = ['reminders', 'focus', 'schedule', 'analytics'].includes(view);
   const featureView=['habits','courses','reminders','dsa'].includes(view) || toolView;
-  const compactHeader = !featureView || view === 'dsa';
   const openPracticeEditor = editor => setModal({ type: 'dsa', editor });
-  const matchingKind = kind => data.tasks.filter(t=>kindOf(t)===kind);
+  const collection = view === 'habits' || view === 'courses'
+    ? data.tasks.filter(task => kindOf(task) === (view === 'habits' ? 'habit' : 'course')) : null;
   const closeModal = React.useCallback(() => setModal(null), []);
-  const displayDate = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const displayDate = length => new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: length, day: 'numeric', month: length });
   if (!authResolved || (user && !ready && !loadError)) return <BrandLoader/>;
   if (!user) return <AuthScreen supabase={supabase}/>;
   const profileName = [user.user_metadata?.full_name, user.user_metadata?.name, user.email]
@@ -302,19 +301,17 @@ function App() {
       </div>
     </aside>
     <main className="main-area">
-      {compactHeader && <div className="mobile-list-header">
+      <div className="mobile-list-header">
         {menu}<Brand/><span className="account-avatar">{initials}</span>
-      </div>}
-      <header className={'topbar workspace-topbar' + (compactHeader ? ' list-topbar' : '') + (view === 'dsa' ? ' dsa-topbar' : '') + (wideToolsView ? ' workspace-tools-topbar' : '')}>
-        {!compactHeader && menu}
+      </div>
+      <header className={'topbar workspace-topbar list-topbar' + (view === 'dsa' ? ' dsa-topbar' : '')}>
         <div className="workspace-header-title">
-          {compactHeader && <time dateTime={day}>{displayDate}</time>}
+          <time dateTime={day}>
+            <span className="full-date">{displayDate('long')}</span>
+            <span className="short-date">{displayDate('short')}</span>
+          </time>
           <h1>{title}</h1>
         </div>
-        {!compactHeader && <time className="header-date" dateTime={day}>
-          <span className="header-weekday">{new Date().toLocaleDateString('en-US', {weekday:'long'})}</span>
-          <span className="header-month-day">{new Date().toLocaleDateString('en-US', {month:'short', day:'numeric'})}</span>
-        </time>}
         {view === 'dsa' && <>
           <button className="secondary dsa-goal" aria-label="Edit daily activity goal" title="Edit daily activity goal"
             disabled={dsa.status === 'loading'} onClick={() => openPracticeEditor({ type: 'goal' })}>
@@ -326,16 +323,30 @@ function App() {
           </button>
         </>}
         {view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
-        {view === 'courses' && <button className="primary add-task header-action header-icon" aria-label="New course" title="New course" disabled={!ready} onClick={()=>setModal({type:'course-form'})}><Plus size={21}/></button>}
-        {view === 'habits' && <button className="primary add-task header-action header-icon" aria-label="New habit" title="New habit" disabled={!ready} onClick={()=>setModal({type:'habit'})}><Plus size={21}/></button>}
+        {(view === 'courses' || view === 'habits') && <button className="primary list-add"
+          disabled={!ready}
+          onClick={() => setModal({type: view === 'courses' ? 'course-form' : 'habit'})}>
+          <Plus size={17}/>{view === 'courses' ? 'Add course' : 'Add habit'}
+        </button>}
         {!featureView && <button className="primary list-add" aria-expanded={adding} disabled={!ready || busy}
           onClick={() => setAdding(open => !open)}><Plus size={17}/>Add task</button>}
       </header>
-      <div className={'content workspace-content' + (compactHeader ? ' list-content' : '') + (wideToolsView ? ' wide-tools-content' : '')}>
+      <div className="content workspace-content list-content">
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
-        {view==='habits' && <div className="feature-stack feature-grid">{matchingKind('habit').length?matchingKind('habit').map(task=><HabitCard key={task.id} task={task} busy={busy} editMode={editMode} onUpdate={t=>saveTask(t,true)} onEdit={editItem} onDelete={deleteItem} onDay={(t,day)=>setModal({type:'day',taskId:t.id,day})}/>):<div className="feature-card empty"><Repeat2 size={28}/><strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}</div>}
-        {view==='courses' && <div className="feature-stack feature-grid course-grid">{matchingKind('course').length?matchingKind('course').map(task=><CourseCard key={task.id} task={task} editMode={editMode} onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>):<div className="feature-card empty"><CirclePlay size={28}/><strong>No courses yet</strong><span>Add a YouTube link to create your first plan.</span></div>}</div>}
-        {view==='reminders' && <ReminderPage reminders={reminders} user={user}/>}
+        {view === 'habits' && <div className="feature-grid">
+          {collection.map(task => <HabitCard key={task.id} task={task} busy={busy} editMode={editMode}
+            onUpdate={t => saveTask(t, true)} onEdit={editItem} onDelete={deleteItem}
+            onDay={(t, day) => setModal({type:'day', taskId:t.id, day})}/>)}
+          {!collection.length && <div className="tool-card empty"><Repeat2 size={25}/>
+            <strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}
+        </div>}
+        {view === 'courses' && <div className="feature-grid">
+          {collection.map(task => <CourseCard key={task.id} task={task} editMode={editMode}
+            onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>)}
+          {!collection.length && <div className="tool-card empty"><CirclePlay size={25}/>
+            <strong>No courses yet</strong><span>Import a YouTube playlist or add a course manually.</span></div>}
+        </div>}
+        {view==='reminders' && <ReminderPage reminders={reminders} tasks={data.tasks}/>}
         {view === 'dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> :
           <DsaPracticeView key={user.id} practice={dsa} dsaSync={dsaSync} editor={modal?.type === 'dsa' ? modal.editor : null}
             setEditor={openPracticeEditor} closeEditor={closeModal}/>)}

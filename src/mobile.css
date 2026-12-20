@@ -7,8 +7,7 @@
   .app-shell { min-height:100dvh; }
   body:has(.sidebar-open), body:has(.overlay) { overflow:hidden; }
   .main-area { min-width:0; }
-  .topbar.workspace-topbar,
-  .topbar.workspace-topbar.workspace-tools-topbar {
+  .topbar.workspace-topbar {
     position:sticky;
     top:0;
     z-index:4;
@@ -47,30 +46,13 @@
   .drawer-close, .account-action, .side-add, .project-remove { width:44px; height:44px; }
   .nav-item { min-height:46px; font-size:14px; }
   .drawer-backdrop { touch-action:none; }
-  .content.workspace-content, .content.workspace-content.wide-tools-content {
+  .content.workspace-content {
     width:100%;
     padding:16px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   }
   .page-heading { flex-wrap:wrap; gap:10px; margin-bottom:16px; }
   .page-heading h1 { font-size:28px; }
-  .add-task { min-height:44px; height:44px; }
   .card-tools .icon-button, .modal-heading > .icon-button { width:44px; height:44px; }
-  .feature-grid { grid-template-columns:minmax(0,1fr); }
-  .feature-card, .tool-card { padding:16px; border-radius:15px; }
-  .feature-card-head { flex-wrap:wrap; }
-  .feature-title { flex:1; }
-  .feature-actions .primary, .feature-actions .secondary, .slip-active { min-height:44px; }
-  .feature-grid .heat-grid, .heat-grid { gap:4px; }
-  .tools-page, .feature-stack { gap:12px; }
-  .wide-tools-content .reminder-layout, .wide-tools-content .schedule-layout,
-  .wide-tools-content .focus-layout, .wide-tools-content .feature-stack { grid-template-columns:minmax(0,1fr); }
-  .metric-grid, .dsa-analytics-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .tool-card-heading { gap:9px; margin-bottom:14px; }
-  .tool-card-heading h2 { font-size:19px; }
-  .tool-list-row { flex-wrap:wrap; }
-  .tool-actions { gap:8px; }
-  .tool-actions .primary, .tool-actions .secondary { min-height:44px; }
-  .focus-clock { width:min(190px, 65vw); }
   .overlay { display:flex; align-items:flex-end; padding:0; }
   .modal, .modal.modal-wide, .course-detail-modal {
     width:100%;
@@ -95,8 +77,6 @@
 }
 @media (max-width:480px) {
   .modal form .form-grid, .form-grid { grid-template-columns:minmax(0,1fr); }
-  .dsa-analytics-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .feature-actions .primary, .feature-actions .secondary { font-size:14px; padding:0 11px; }
 }
 @media (max-width:360px) {
   .modal-actions { gap:7px; }
@@ -104,42 +84,10 @@
 @media (prefers-reduced-motion:reduce) {
   .sidebar, .nav-item { transition:none; }
 }
-.mobile-log-day { display:none; }
 @media (max-width:760px) {
-  .workspace-topbar .header-action svg { width:20px; height:20px; }
-  .mobile-log-day { display:inline-flex; align-self:flex-start; margin-top:10px; min-height:44px; font-size:14px; }
-}
-
-/* Keep the complete recent calendar visible on phones. */
-@media (max-width:760px) {
-  .heat-scroll {
-    overflow:visible;
-    padding-bottom:0;
-  }
-  .feature-grid .heat-inner, .heat-inner {
-    min-width:0;
-    width:100%;
-    max-width:400px;
-  }
-  .feature-grid .heat-grid, .heat-grid {
-    gap:3px;
-    min-width:0;
-  }
-  .feature-grid .heat-weekdays {
-    position:static;
-    background:transparent;
-  }
   .course-stats { gap:6px 10px; }
-  .feature-title > div { min-width:0; overflow-wrap:anywhere; }
-  .feature-actions > .muted { flex-basis:auto; margin-right:auto; }
-  .feature-actions { gap:8px; }
   .modal form .modal-actions { gap:8px; }
   .modal form .modal-actions > * { min-width:0; }
-}
-@media (max-width:360px) {
-  .feature-actions .primary, .feature-actions .secondary { padding-inline:9px; }
-}
-
-@media (max-width:760px) {
-  .feature-grid .heat-months, .feature-grid .heat-weekdays { font-size:11px; }
+  .workspace-topbar .header-action svg { width:20px; height:20px; }
+  .project-edit { width:44px; height:44px; }
 }

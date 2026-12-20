@@ -1,8 +1,8 @@
-import { useHeatmapRange } from './responsive';
-import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityCalendar } from './activity-calendar';
+import React, { useEffect, useState } from 'react';
 import { ChevronRight, ExternalLink, Flame, LoaderCircle, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import {
-  activityDays, calendarDays, calendarMonths, localDay, platforms, practiceDateLabel,
+  activityDays, localDay, platforms, practiceDateLabel,
   recentPracticeEntries, safeProblemUrl, streak, syncTimeLabel, validDay, validHandle,
 } from './dsa-practice';
 import { Modal } from './ui';
@@ -36,66 +36,8 @@ function activityLevel(count) {
   return count < 10 ? 3 : 4;
 }
 
-function Heatmap({ days, today, weeks, name }) {
-  const cells = useMemo(() => calendarDays(today, weeks), [today, weeks]);
-  const months = useMemo(() => calendarMonths(cells), [cells]);
-  const activeDays = useMemo(() => cells.filter(day => day && days[day] > 0).length, [cells, days]);
-  const [selected, setSelected] = useState(null);
-  const [hovered, setHovered] = useState(null);
-  const [focused, setFocused] = useState(null);
-  const detail = hovered || focused || selected;
-  const count = days[detail] || 0;
-
-  // One tab stop per calendar. Weeks run left to right; days run top to bottom.
-  function navigate(e, index) {
-    const offsets = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
-    if (e.key === 'Escape') {
-      setSelected(null);
-      setHovered(null);
-      setFocused(null);
-      return;
-    }
-    const next = e.key === 'Home' ? 0 : e.key === 'End' ? cells.indexOf(today) : index + offsets[e.key];
-    if (!Number.isInteger(next)) return;
-    e.preventDefault();
-    if (cells[next]) {
-      setHovered(null);
-      e.currentTarget.parentElement.children[next].focus();
-    }
-  }
-
-  return <div className="dsa-heatmap" style={{ '--dsa-weeks': weeks }}>
-    <div className="dsa-subheading"><h3>Activity</h3><span>Last {weeks} weeks</span></div>
-    <div className="dsa-calendar">
-      <div className="dsa-months" aria-hidden="true">
-        {months.map(({ column, label }) =>
-          <span key={column} style={{ gridColumn: column }}>{label}</span>)}
-      </div>
-      <div className="dsa-weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-      <div className="dsa-cells" role="group" aria-label={name + ' activity over ' + weeks + ' weeks. Use arrow keys to explore dates.'}
-        onPointerLeave={() => setHovered(null)}>
-        {cells.map((day, i) => day && <button key={day} type="button"
-          className={'dsa-cell level-' + activityLevel(days[day]) + (day === detail ? ' inspected' : '')}
-          aria-label={day + ', ' + (days[day] || 0) + (days[day] === 1 ? ' activity' : ' activities')}
-          aria-pressed={day === selected} tabIndex={day === (focused || selected || today) ? 0 : -1}
-          onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(day); }}
-          onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setFocused(day); }}
-          onBlur={() => setFocused(null)} onKeyDown={e => navigate(e, i)}
-          onClick={() => { setFocused(null); setHovered(null); setSelected(day === selected ? null : day); }}
-        />)}
-      </div>
-    </div>
-    <div className="dsa-legend">
-      <span>Less</span>{[0,1,2,3,4].map(n => <i key={n} className={'level-' + n}/>)}<span>More</span>
-      <output>{detail ? practiceDateLabel(detail, today) + ' · ' + count + (count === 1 ? ' activity' : ' activities')
-        : activeDays + (activeDays === 1 ? ' active day' : ' active days')}</output>
-    </div>
-  </div>;
-}
-
 function ProfileCard({ platform, profile, state, today, onEdit, onSync, busy, error }) {
   const days = activityDays(state, platform.id);
-  const { weeks } = useHeatmapRange();
   return <section className="tool-card dsa-profile" aria-label={platform.name}>
     <div className="dsa-profile-heading">
       <PlatformLogo id={platform.id}/>
@@ -118,12 +60,15 @@ function ProfileCard({ platform, profile, state, today, onEdit, onSync, busy, er
       </div> : <button className="secondary dsa-link" onClick={onEdit} aria-label={'Link ' + platform.name + ' profile'}>Link profile</button>}
     </div>
     {error && <p className="dsa-error" role="alert">{error}</p>}
-    <div className="dsa-platform-metrics">
+    <div className="dsa-platform-metrics summary-metrics">
       <div><strong>{profile?.snapshot?.solved?.toLocaleString('en-US') ?? '—'}</strong><span>Total solved</span></div>
       <div><strong>{streak(days, today)}<Flame size={16} aria-hidden="true"/></strong><span>Day streak</span></div>
       <div><strong>{days[today] || 0}</strong><span>Activity today</span></div>
     </div>
-    <Heatmap key={weeks + ':' + today} days={days} today={today} weeks={weeks} name={platform.name}/>
+    <ActivityCalendar today={today} name={platform.name} describe={day => {
+      const count = days[day] || 0;
+      return { level: activityLevel(count), label: count + (count === 1 ? ' activity' : ' activities') };
+    }}/>
   </section>;
 }
 

@@ -1,51 +1,45 @@
-import { useHeatmapRange } from './responsive';
+import { ActivityCalendar } from './activity-calendar';
 import React, { useState } from 'react';
-import { CalendarDays, Check, CircleAlert, Clock3, Flame, History, Import, LoaderCircle, Play, Plus, Repeat2, Target, Pencil, Trash2, X } from 'lucide-react';
+import { CalendarDays, Check, CircleAlert, CirclePlay, Flame, History, Import, LoaderCircle, Play, Plus, Repeat2, Pencil, Trash2 } from 'lucide-react';
 import { Modal, OptionalMark } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
 import { VideoAssignmentRow } from './video-player';
-import { dateKey, fullDateLabel, heatmapWindow, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
+import { dateKey, fullDateLabel, shiftDate, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
 
-export function Heatmap({ task, onDay }) {
-  const {months:monthCount}=useHeatmapRange();
-  const {days,weeks}=heatmapWindow(dateKey(),monthCount);
-  const logs=logsOf(task);
-  const start=task.kind==='course' ? task.course?.start_date : task.due_date;
-  const stats=task.kind==='course'?courseStats(task):null;
-  function level(day) {
-    const log=logs[day];
-    if(!log) return 0;
-    if(log.status==='slip') return -1;
-    if(stats) {
-      const amount=(log.seconds||0)+stats.items.filter(i=>(log.video_ids||[]).includes(i.id)).reduce((n,i)=>n+i.seconds,0);
-      const target=stats.byVideos ? stats.target* (stats.totalSeconds/Math.max(1,stats.items.length)) : stats.target;
-      return amount ? Math.max(1,Math.min(4,Math.ceil(amount/Math.max(1,target)*4))) : 0;
+function Heatmap({ task, onDay }) {
+  const logs = logsOf(task);
+  const stats = task.kind === 'course' ? courseStats(task) : null;
+  const habit = task.kind === 'habit';
+  const durations = new Map(stats?.items.map(video => [video.id, video.seconds]));
+  function describe(day) {
+    const log = logs[day];
+    if (log?.status === 'slip') return { level: -1, label: task.habit_mode === 'quit' ? 'Slip' : 'Missed' };
+    if (log?.status === 'success') return { level: 4, label: task.habit_mode === 'quit' ? 'Stayed clear' : 'Done' };
+    if (stats && log) {
+      const seconds = (log.seconds || 0) + (log.video_ids || []).reduce((sum, id) => sum + (durations.get(id) || 0), 0);
+      const goal = stats.byVideos ? stats.target * stats.totalSeconds / Math.max(1, stats.items.length) : stats.target;
+      if (seconds) return { level: Math.min(4, Math.ceil(seconds / Math.max(1, goal) * 4)), label: formatDuration(seconds) };
     }
-    return log.status==='success'?4:0;
+    return { level: 0, label: 'No activity' };
   }
-  let previousMonth='';
-  const months=Array.from({length:weeks},(_,i)=>{
-    const week=days.slice(i*7,i*7+7).filter(Boolean);
-    const d=(i && week.find(day=>day.endsWith('-01'))) || week[0];
-    const month=d.slice(0,7);
-    if (month===previousMonth) return '';
-    previousMonth=month;
-    return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
-  });
-  return <div className="heatmap" role="group" aria-label={'Activity over the past '+monthCount+' months'}>
-    <div className="heat-scroll"><div className="heat-inner" style={{'--heat-weeks':weeks}}>
-      <div className="heat-months">{months.map((m,i)=><span key={i}>{m}</span>)}</div>
-      <div className="heat-body"><div className="heat-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-      <div className="heat-grid">{days.map((day,index)=>{
-        if (!day) return <span key={'padding-'+index} className="heat-empty" aria-hidden="true"/>;
-        const l=level(day), future=day>dateKey(), editable=!!onDay&&!future&&(!start||day>=start);
-        const label=day+' · '+(l===-1?'Slip':l?'Activity':'No activity');
-        return editable ? <button key={day} className={'heat-cell level-'+l} title={label} aria-label={label} onClick={()=>onDay(day)}/> :
-          <span key={day} className={'heat-cell level-'+l+(future?' future':'')} title={label}/>;
-      })}</div></div>
-    </div></div>
-    <div className="heat-legend"><span>Less</span>{[0,1,2,3,4].map(n=><i key={n} className={'heat-cell level-'+n}/>)}<span>More</span>{days.some(day=>day&&logs[day]?.status==='slip')&&<><i className="heat-cell level--1"/><span>Slip</span></>}</div>
+  return <ActivityCalendar name={task.title} today={dateKey()} describe={describe} start={task.due_date}
+    binary={!stats} onDay={habit ? onDay : undefined}/>;
+}
+
+function CollectionHeading({ task, editMode, onEdit, onDelete, children }) {
+  const course = task.kind === 'course';
+  const Icon = course ? CirclePlay : Repeat2;
+  const type = course ? 'course' : 'habit';
+  return <div className="collection-heading">
+    <span className="tool-icon"><Icon size={19}/></span>
+    <div><h2>{task.title}</h2><p>{children}</p></div>
+    {editMode && <div className="card-tools">
+      <button className="icon-button" aria-label={'Edit ' + type + ': ' + task.title} title={'Edit ' + type}
+        onClick={() => onEdit(task)}><Pencil size={16}/></button>
+      <button className="icon-button card-delete" aria-label={'Delete ' + type + ': ' + task.title} title={'Delete ' + type}
+        onClick={() => onDelete(task)}><Trash2 size={16}/></button>
+    </div>}
   </div>;
 }
 
@@ -64,17 +58,38 @@ export function HabitForm({task, projects, onSave, onClose, busy}) {
   </Modal>;
 }
 
-export function HabitCard({task,onUpdate,onEdit,onDelete,onDay,busy,editMode}) {
-  const log=logsOf(task)[dateKey()];
-  function mark(status) { onUpdate(withLog(task,dateKey(),log?.status===status?null:{status})); }
-  return <article className="feature-card">
-    <div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Repeat2 size={20}/></span><div><h3>{task.title}</h3><span className="muted">{task.habit_mode==='quit'?'Quit habit':'Build habit'} · Daily</span></div></div>
-    {editMode&&<div className="card-tools"><button className="icon-button" aria-label={'Edit habit: '+task.title} title="Edit habit" onClick={()=>onEdit(task)}><Pencil size={17}/></button><button className="icon-button card-delete" aria-label={'Delete habit: '+task.title} title="Delete habit" onClick={()=>onDelete(task)}><Trash2 size={17}/></button></div>}</div>
-    <div className="streak"><Flame size={16}/>{streak(task)} day streak</div>
-    <Heatmap task={task} onDay={day=>onDay(task,day)}/>
-    <div className="feature-actions"><span className="muted">Today</span><button className={log?.status==='success'?'primary':'secondary'} disabled={busy||!!task.due_date&&task.due_date>dateKey()} onClick={()=>mark('success')}><Check size={16}/>{task.habit_mode==='quit'?'Stayed clear':'Done'}</button>
-    <button className={log?.status==='slip'?'slip-active':'secondary'} disabled={busy||!!task.due_date&&task.due_date>dateKey()} onClick={()=>mark('slip')}><CircleAlert size={16}/>{task.habit_mode==='quit'?'Slip':'Missed'}</button></div>
-    <button className="secondary mobile-log-day" onClick={()=>onDay(task,dateKey())}><History size={16}/> Log another date</button>
+export function HabitCard({ task, onUpdate, onDay, busy, ...actions }) {
+  const today = dateKey();
+  const logs = logsOf(task);
+  const log = logs[today];
+  const quit = task.habit_mode === 'quit';
+  const upcoming = task.due_date && task.due_date > today;
+  const successes = Object.keys(logs).filter(day => day <= today && logs[day]?.status === 'success');
+  const since = shiftDate(today, -6);
+  function mark(status) {
+    onUpdate(withLog(task, today, log?.status === status ? null : {status}));
+  }
+  return <article className="tool-card collection-card">
+    <div className="collection-info">
+      <CollectionHeading task={task} {...actions}>{quit ? 'Quit habit' : 'Build habit'} · Daily</CollectionHeading>
+      <div className="summary-metrics">
+        <div><strong>{streak(task)}<Flame size={16} aria-hidden="true"/></strong><span>Day streak</span></div>
+        <div><strong>{successes.filter(day => day >= since).length}<small>/ 7</small></strong><span>Last 7 days</span></div>
+        <div><strong>{successes.length}</strong><span>Days done</span></div>
+      </div>
+    </div>
+    <Heatmap task={task} onDay={day => onDay(task,day)}/>
+    <div className="collection-actions">
+      {upcoming ? <span>Starts {fullDateLabel(task.due_date)}</span> : <>
+        <button className="icon-button" aria-label={'Log another date for ' + task.title} title="Log another date"
+          onClick={() => onDay(task,today)}><History size={17}/></button>
+        <span>Today</span>
+        <button className={log?.status === 'success' ? 'primary' : 'secondary'} aria-pressed={log?.status === 'success'}
+          disabled={busy} onClick={() => mark('success')}><Check size={16}/>{quit ? 'Stayed clear' : 'Done'}</button>
+        <button className="secondary miss-button" aria-pressed={log?.status === 'slip'} disabled={busy}
+          onClick={() => mark('slip')}><CircleAlert size={15}/>{quit ? 'Slip' : 'Missed'}</button>
+      </>}
+    </div>
   </article>;
 }
 
@@ -174,14 +189,27 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
   </Modal>;
 }
 
-export function CourseCard({task,onOpen,onEdit,onDelete,editMode}) {
-  const s=courseStats(task);
-  return <article className="feature-card course-card"><div className="feature-card-head"><div className="feature-title"><span className="feature-icon"><Play size={20}/></span><div><h3>{task.title}</h3><span className="muted">{s.items.length} videos · {formatDuration(s.totalSeconds)}</span></div></div>{editMode&&<div className="card-tools"><button className="icon-button" aria-label={'Edit course: '+task.title} title="Edit course" onClick={()=>onEdit(task)}><Pencil size={17}/></button><button className="icon-button card-delete" aria-label={'Delete course: '+task.title} title="Delete course" onClick={()=>onDelete(task)}><Trash2 size={17}/></button></div>}</div>
-    <div className="course-progress"><span style={{width:s.percent+'%'}}/></div>
-    <div className="course-stats"><strong>{s.percent}% complete</strong><span>Finish {fullDateLabel(s.end)}</span></div>
-    <p className="muted"><Target size={15}/> {task.course?.pace==='hours'?formatDuration(s.target)+'/day':Math.ceil(s.items.length/s.days)+' videos/day'}</p>
-    <button className="secondary" onClick={()=>onOpen(task)}>View challenge <Play size={15}/></button>
+export function CourseCard({ task, onOpen, ...actions }) {
+  const s = courseStats(task);
+  const videos = s.byVideos ? s.target : Math.ceil(s.items.length / s.days);
+  const pace = task.course?.pace === 'hours' ? formatDuration(s.target) : videos + (videos === 1 ? ' video' : ' videos');
+  return <article className="tool-card collection-card course-card">
+    <div className="collection-info">
+      <CollectionHeading task={task} {...actions}>{s.items.length} {s.items.length === 1 ? 'video' : 'videos'} · {formatDuration(s.totalSeconds)} · {pace}/day</CollectionHeading>
+      <div className="summary-metrics">
+        <div><strong>{s.percent}%</strong><span>Complete</span></div>
+        <div><strong>{s.videos}</strong><span>Videos done</span></div>
+        <div><strong>{formatDuration(s.seconds)}</strong><span>Watched</span></div>
+      </div>
+      <div className="course-progress" role="progressbar" aria-label={task.title + ' progress'} aria-valuenow={s.percent}>
+        <span style={{width:s.percent+'%'}}/>
+      </div>
+    </div>
     <Heatmap task={task}/>
+    <div className="collection-actions">
+      <span><CalendarDays size={15}/>{s.done ? 'Complete' : 'Finish ' + fullDateLabel(s.end)}</span>
+      <button className="secondary" onClick={() => onOpen(task)}><Play size={15}/>View challenge</button>
+    </div>
   </article>;
 }
 

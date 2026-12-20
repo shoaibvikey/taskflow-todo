@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from './data';
-import { dateKey, shiftDate, kindOf, logsOf, courseStats } from './planning';
+import { dueOccurrences } from './reminder-times';
 
 const publicKey=import.meta.env.VITE_VAPID_PUBLIC_KEY;
 const endpointKey='taskflow.push.endpoint';
@@ -21,13 +21,6 @@ async function showNotice(title,body,taskId) {
   const reg=await navigator.serviceWorker?.getRegistration();
   if(reg) await reg.showNotification(title,{body,icon:new URL('icon-192.png',document.baseURI).href,data:{taskId}});
   else if('Notification' in window) new Notification(title,{body});
-}
-function dueOccurrences(task) {
-  if(!task.reminder_time||!task.due_date) return [];
-  const kind=kindOf(task), today=dateKey();
-  const dates=kind==='task'?[task.due_date]:[today,shiftDate(today,1)].filter(d=>d>=task.due_date);
-  return dates.filter(day=>kind==='task'?!task.completed:kind==='habit'?!logsOf(task)[day]:!courseStats(task).done)
-    .map(day=>({day,at:new Date(day+'T'+task.reminder_time+':00').getTime()-(task.reminder_lead||0)*60000}));
 }
 export function useReminders(tasks,user,notify) {
   const [installedPrompt,setInstalledPrompt]=useState(null);

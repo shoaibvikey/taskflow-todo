@@ -14,7 +14,7 @@ export function Modal({ title, subtitle, onClose, children, wide=false, classNam
     const handler = e => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'Tab' && el) {
-        const focusable = [...el.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]')];
+        const focusable = [...el.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary')].filter(item => item.tabIndex >= 0 && item.getClientRects().length);
         if (!focusable.length) return;
         if (e.shiftKey && document.activeElement === focusable[0]) { e.preventDefault(); focusable.at(-1).focus(); }
         else if (!e.shiftKey && document.activeElement === focusable.at(-1)) { e.preventDefault(); focusable[0].focus(); }
@@ -31,10 +31,18 @@ export function Modal({ title, subtitle, onClose, children, wide=false, classNam
   </div>;
 }
 
-export function FormSection({title,description,children}) {
-  return <section className="form-section"><div className="form-section-heading"><h3>{title}</h3>{description&&<p>{description}</p>}</div>{children}</section>;
-}
-
 export function OptionalMark() {
   return <span className="optional-mark" title="Can be left blank"><span aria-hidden="true">*</span><span className="sr-only"> (can be left blank)</span></span>;
+}
+
+export function PanelHeading({ icon: Icon, title, subtitle, children }) {
+  return <div className="tool-card-heading">
+    {Icon && <span className="tool-icon"><Icon size={19} aria-hidden="true"/></span>}
+    <div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+    {children}
+  </div>;
+}
+
+export function EmptyList({ icon: Icon, title, children }) {
+  return <div className="empty"><Icon size={23} aria-hidden="true"/><strong>{title}</strong>{children && <span>{children}</span>}</div>;
 }

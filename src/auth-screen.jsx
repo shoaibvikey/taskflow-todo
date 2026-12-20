@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, BookOpen, Check, CheckCircle2, Eye, EyeOff, ListTodo, Repeat2 } from 'lucide-react';
+import { Check, CheckCircle2, CirclePlay, Code2, Eye, EyeOff, ListChecks, Repeat2 } from 'lucide-react';
 import { Brand } from './brand';
 
 export function AuthScreen({supabase}) {
@@ -48,17 +48,17 @@ export function AuthScreen({supabase}) {
   return <main className="auth-page">
     <section className="auth-story">
       <Brand/>
-      <div className="auth-story-content">
-        <span className="auth-eyebrow"><span/> YOUR DAILY WORKSPACE</span>
-        <h1>Make progress<br/>every day.</h1>
-        <p>Plan your tasks, build habits and keep your courses moving in one focused workspace.</p>
-        <div className="auth-feature-list" aria-hidden="true">
-          <div><span><ListTodo size={20}/></span> Tasks and projects <Check size={17}/></div>
-          <div><span><Repeat2 size={20}/></span> Daily habits <Check size={17}/></div>
-          <div><span><BookOpen size={20}/></span> Course <Check size={17}/></div>
-        </div>
+      <h1>Make progress every day.</h1>
+      <p>Plan tasks, build habits and track your courses and coding practice in one place.</p>
+      <div className="auth-preview" aria-hidden="true">
+        <div className="auth-preview-header"><strong>Today</strong><span>3 of 4 complete</span></div>
+        <div className="auth-progress"><span/></div>
+        {[[ListChecks, 'Review project notes'], [Repeat2, 'Take a walk'], [CirclePlay, 'Watch a design lesson'], [Code2, 'Solve a coding problem']].map(([Icon, title], index) =>
+          <div className="auth-preview-row" key={title}>
+            <span className={'check-button' + (index < 3 ? ' checked' : '')}>{index < 3 && <Check size={13} strokeWidth={3}/>}</span>
+            <span>{title}</span><Icon size={16}/>
+          </div>)}
       </div>
-      <div className="auth-story-footer"><Bell size={15}/> Your plans, all in one place.</div>
     </section>
     <section className="auth-form-area">
       <div className="auth-mobile-brand"><Brand/></div>
@@ -73,7 +73,6 @@ export function AuthScreen({supabase}) {
           <button className="primary auth-submit" disabled={busy} onClick={resend}>{busy?'Sending…':'Resend confirmation email'}</button>
           <button className="text-button auth-back" onClick={()=>{setPending(false);setMode('signin');setError('');setNotice('');}}>Back to sign in</button>
         </>:<>
-          <div className="auth-form-kicker">TASKFLOW ACCOUNT</div>
           <h2>{mode==='signin'?'Welcome back':'Create your account'}</h2>
           <p>{mode==='signin'?'Sign in to open your workspace.':'Start planning your tasks and habits.'}</p>
           {import.meta.env.VITE_GITHUB_AUTH_ENABLED==='true'&&<>

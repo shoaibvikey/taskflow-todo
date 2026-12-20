@@ -1,8 +1,14 @@
-import React, { useState } from 'react';
-import { BarChart3, Check, Clock3, Coffee, Pause, Play, RotateCcw, SkipForward, Timer, CalendarClock, ChevronLeft, ChevronRight, Flame, ListChecks, Repeat2, Video } from 'lucide-react';
-import { dateKey, shiftDate, kindOf, fullDateLabel } from './planning';
-import { activitySeries, overdueTasks, weekDays } from './workspace-tools';
-import { activityDays, dsaActivitySeries, localDay, platforms, streak } from './dsa-practice';
+import React, { useMemo, useState } from 'react';
+import {
+  BarChart3, CalendarClock, CalendarDays, Check, CheckCircle2, Clock3, Coffee,
+  ListChecks, Pause, Play, RotateCcw, SkipForward, Timer,
+} from 'lucide-react';
+import { dateKey, dateLabel, fullDateLabel, kindOf } from './planning';
+import { focusTotals, overdueTasks, taskWeek } from './workspace-tools';
+import { localDay, practiceDateLabel } from './dsa-practice';
+import { EmptyList, PanelHeading } from './ui';
+
+export { AnalyticsView } from './analytics-view';
 
 export const toolItems = [
   { id: 'focus', label: 'Focus timer', icon: Timer },
@@ -14,136 +20,123 @@ function formatTimer(ms) {
   const seconds = Math.ceil(ms / 1000);
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
+
+function SessionHistory({ sessions, cloud }) {
+  const today = dateKey();
+  const totals = useMemo(() => focusTotals(sessions, today), [sessions, today]);
+  const history = useMemo(() => [...sessions].sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at)).slice(0, 8), [sessions]);
+  return <section className="tool-card session-history">
+    <PanelHeading icon={Clock3} title="Recent sessions" subtitle={cloud ? 'Synced with your account' : 'Saved on this device'}/>
+    <div className="summary-metrics">
+      <div><strong>{totals.todayCount}</strong><span>Sessions today</span></div>
+      <div><strong>{totals.todayMinutes}</strong><span>Minutes today</span></div>
+      <div><strong>{totals.weekMinutes}</strong><span>Minutes in 7 days</span></div>
+    </div>
+    {history.length ? <div className="tool-list">{history.map(session => {
+      const time = new Date(session.completed_at);
+      return <div key={session.id} className="tool-list-row">
+        <CheckCircle2 size={16} aria-hidden="true"/>
+        <div><strong>{session.task_title || 'Focus session'}</strong>
+          <small>{practiceDateLabel(localDay(time), today)} · {time.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}</small>
+        </div>
+        <span>{Math.round(session.duration_seconds / 60)} min</span>
+      </div>;
+    })}</div> : <EmptyList icon={Timer} title="No sessions yet">Finish a focus session to see it here.</EmptyList>}
+  </section>;
+}
+
 export function FocusView({ tools, tasks }) {
   const [selected, setSelected] = useState('');
   const timer = tools.timer;
   const locked = !!timer.endsAt || timer.remainingMs !== timer.durationMs;
+  const isFocus = timer.phase === 'focus';
   const options = tasks.filter(t => kindOf(t) === 'task' && !t.completed);
   const percent = timer.durationMs ? Math.min(100, (1 - tools.remaining / timer.durationMs) * 100) : 0;
-  const phase = timer.phase === 'focus' ? 'Focus session' : 'Break';
-  const taskName = locked ? timer.taskTitle : options.find(t => t.id === selected)?.title;
-  const history = [...tools.sessions].sort((a,b) => b.completed_at.localeCompare(a.completed_at)).slice(0, 8);
-  return <div className="tools-page focus-layout">
+  return <div className="tools-page tools-pair">
     <section className="tool-card focus-card">
-      <div className="tool-card-heading"><span className="tool-icon">{timer.phase === 'focus' ? <Timer size={21}/> : <Coffee size={21}/>}</span><div><h2>{phase}</h2><p>Work in focused intervals and take a break when the timer ends.</p></div></div>
-      <div className="focus-clock" style={{ '--progress': percent + '%' }} aria-label={formatTimer(tools.remaining) + ' remaining'}>
+      <PanelHeading icon={isFocus ? Timer : Coffee} title={isFocus ? 'Focus session' : 'Break'}
+        subtitle={isFocus ? tools.breakMinutes + ' min break afterwards' : tools.focusMinutes + ' min focus session next'}/>
+      <div className="focus-clock" style={{ '--progress': percent + '%' }} role="timer" aria-label="Time remaining">
         <div><strong>{formatTimer(tools.remaining)}</strong><span>{timer.endsAt ? 'Running' : locked ? 'Paused' : 'Ready'}</span></div>
       </div>
-      {timer.phase === 'focus' && <label className="tool-field">Link to a task
-        <select value={locked ? timer.taskId || '' : selected} disabled={locked} onChange={e => setSelected(e.target.value)}>
-          <option value="">No task selected</option>
-          {locked && timer.taskId && !options.some(t => t.id === timer.taskId) && <option value={timer.taskId}>{timer.taskTitle || 'Previous task'}</option>}
-          {options.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
-        </select>
-      </label>}
-      {taskName && locked && <p className="tool-muted">Task · {taskName}</p>}
       <div className="tool-actions">
-        {timer.endsAt ? <button className="primary" onClick={tools.pause}><Pause size={17}/> Pause</button>
-          : <button className="primary" onClick={() => tools.start(options.find(t => t.id === selected))}><Play size={17}/> {locked ? 'Resume' : 'Start'}</button>}
-        <button className="secondary" onClick={tools.reset}><RotateCcw size={17}/> Reset</button>
-        {timer.phase === 'break' && <button className="secondary" onClick={tools.skipBreak}><SkipForward size={17}/> Skip break</button>}
+        {timer.endsAt ? <button className="primary" onClick={tools.pause}><Pause size={16}/>Pause</button>
+          : <button className="primary" onClick={() => tools.start(options.find(t => t.id === selected))}><Play size={16}/>{locked ? 'Resume' : 'Start'}</button>}
+        <button className="secondary" onClick={tools.reset}><RotateCcw size={16}/>Reset</button>
+        {!isFocus && <button className="secondary" onClick={tools.skipBreak}><SkipForward size={16}/>Skip break</button>}
       </div>
-      <div className="tool-divider"/>
-      <div className="form-grid">
-        <label className="tool-field">Focus length
-          <select value={tools.focusMinutes} disabled={locked || timer.phase === 'break'} onChange={e => tools.configure(Number(e.target.value), tools.breakMinutes)}>
-            {[15,25,30,45,60].map(n => <option key={n} value={n}>{n} minutes</option>)}
+      <div className="timer-settings">
+        {isFocus && <label className="tool-field">Link to a task
+          <select value={locked ? timer.taskId || '' : selected} disabled={locked} onChange={e => setSelected(e.target.value)}>
+            <option value="">No task selected</option>
+            {locked && timer.taskId && !options.some(t => t.id === timer.taskId) && <option value={timer.taskId}>{timer.taskTitle || 'Previous task'}</option>}
+            {options.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>
-        </label>
-        <label className="tool-field">Break length
-          <select value={tools.breakMinutes} disabled={locked || timer.phase === 'break'} onChange={e => tools.configure(tools.focusMinutes, Number(e.target.value))}>
-            {[5,10,15].map(n => <option key={n} value={n}>{n} minutes</option>)}
-          </select>
-        </label>
+        </label>}
+        <div className="form-grid">
+          <label className="tool-field">Focus length
+            <select value={tools.focusMinutes} disabled={locked || !isFocus} onChange={e => tools.configure(Number(e.target.value), tools.breakMinutes)}>
+              {[15,25,30,45,60].map(n => <option key={n} value={n}>{n} min</option>)}
+            </select>
+          </label>
+          <label className="tool-field">Break length
+            <select value={tools.breakMinutes} disabled={locked || !isFocus} onChange={e => tools.configure(tools.focusMinutes, Number(e.target.value))}>
+              {[5,10,15].map(n => <option key={n} value={n}>{n} min</option>)}
+            </select>
+          </label>
+        </div>
       </div>
     </section>
-    <section className="tool-card">
-      <div className="tool-card-heading"><span className="tool-icon"><Clock3 size={20}/></span><div><h2>Recent sessions</h2><p>{tools.cloud ? 'Session history syncs with your account.' : 'Session history is saved on this device until cloud sync is configured.'}</p></div></div>
-      {history.length ? <div className="tool-list">{history.map(s => <div key={s.id} className="tool-list-row"><div><strong>{s.task_title || 'Unlinked focus session'}</strong><small>{new Date(s.completed_at).toLocaleString()}</small></div><span>{Math.round(s.duration_seconds / 60)} min</span></div>)}</div>
-        : <p className="tool-empty">Completed focus sessions will appear here.</p>}
-    </section>
+    <SessionHistory sessions={tools.sessions} cloud={tools.cloud}/>
   </div>;
 }
-export function ScheduleView({ tools, tasks, onMove, moving, lastMove }) {
-  const overdue = overdueTasks(tasks);
-  return <div className="tools-page schedule-layout">
-    <section className="tool-card">
-      <div className="tool-card-heading"><span className="tool-icon"><CalendarClock size={21}/></span><div><h2>Smart scheduling</h2><p>Move unfinished tasks with past due dates to today.</p></div></div>
-      <div className="setting-row"><div><strong>Automatic rescheduling</strong><small>Checks while the workspace is open and when you return.</small></div>
-        <button className={'switch-control' + (tools.autoReschedule ? ' on' : '')} role="switch" aria-checked={tools.autoReschedule} aria-label="Automatic rescheduling" onClick={() => tools.setAuto(!tools.autoReschedule)}><span/></button>
-      </div>
-      <p className="tool-muted">Habits, courses, completed tasks and tasks without a due date are left unchanged.</p>
-      {!tools.cloud && <p className="tool-muted">This setting is saved on this device until cloud sync is configured.</p>}
-    </section>
-    <section className="tool-card">
-      <div className="tool-card-heading"><span className="tool-icon"><ListChecks size={20}/></span><div><h2>Overdue tasks</h2><p>{overdue.length ? overdue.length + ' task' + (overdue.length === 1 ? '' : 's') + ' can move to today.' : 'No unfinished tasks are overdue.'}</p></div></div>
-      {overdue.length > 0 && <><div className="tool-list">{overdue.map(t => <div key={t.id} className="tool-list-row"><div><strong>{t.title}</strong><small>Due {fullDateLabel(t.due_date)}</small></div></div>)}</div>
-        <div className="tool-actions"><button className="primary" disabled={moving} onClick={onMove}><CalendarClock size={17}/> {moving ? 'Moving…' : 'Move to today'}</button></div></>}
-      {lastMove && <p className="tool-success"><Check size={16}/> {lastMove} task{lastMove === 1 ? '' : 's'} moved to today this session.</p>}
-    </section>
-  </div>;
-}
-const seriesInfo = [
-  { key: 'tasks', label: 'Tasks', icon: ListChecks },
-  { key: 'habits', label: 'Habits', icon: Repeat2 },
-  { key: 'videos', label: 'Videos', icon: Video },
-];
-function DsaAnalytics({ practice, dsaSync, days, weekday }) {
-  const state = practice.state;
-  const refreshErrors = platforms.filter(p => dsaSync.errors[p.id]).map(p => p.name);
-  const series = dsaActivitySeries(state, days);
-  const max = Math.max(1, ...series.flatMap(d => platforms.map(p => d[p.id])));
-  const total = id => series.reduce((sum,d) => sum + d[id], 0);
-  const active = id => series.filter(d => d[id] > 0).length;
-  return <section className="tool-card dsa-analytics">
-    <div className="tool-card-heading"><span className="tool-icon"><BarChart3 size={21}/></span><div><h2>Coding platform analytics</h2><p>CodeChef and LeetCode activity for the selected week.</p></div></div>
-    {practice.status === 'loading' ? <p className="tool-muted" role="status">Loading practice data…</p> : <>
-      <div className="dsa-analytics-metrics">{platforms.map(p => <div className={'dsa-analytics-platform dsa-platform-' + p.id} key={p.id}>
-        <strong><i className={'chart-color ' + p.id}/>{p.name}</strong>
-        <div><span><b>{total(p.id)}</b> activity</span><span><b>{active(p.id)}</b> active days</span></div>
-        <small>Current streak · {streak(activityDays(state,p.id),localDay())} days</small>
-        <small>Total problems solved · {state.profiles[p.id]?.snapshot?.solved ?? 'Unavailable'}</small>
-      </div>)}</div>
-      <div className="chart-legend dsa-chart-legend">{platforms.map(p => <span key={p.id}><i className={'chart-color ' + p.id}/>{p.name}</span>)}</div>
-      <div className="dsa-chart" role="img" aria-label={series.map(d => weekday(d.day) + ': ' + d.codechef + ' CodeChef, ' + d.leetcode + ' LeetCode activity').join('; ')}>
-        {series.map(d => <div className="chart-column" key={d.day}><div className="dsa-chart-space">
-          {platforms.map(p => <span key={p.id} className={'chart-color ' + p.id} style={{ height: (d[p.id] / max * 100) + '%' }} title={d.day + ' · ' + p.name + ': ' + d[p.id]}/>)}
-        </div><small>{weekday(d.day)}</small></div>)}
-      </div>
-      {refreshErrors.length > 0 && <p className="tool-muted" role="status">Could not refresh {refreshErrors.join(' and ')}. Open Coding platform to retry.</p>}
-      <p className="tool-muted">Activity includes platform submissions and manual logs. Platform calendars may include code runs.</p>
-      <details className="analytics-details"><summary>Coding daily breakdown</summary><div className="tool-list">{series.map(d => <div className="tool-list-row" key={d.day}><strong>{fullDateLabel(d.day)}</strong><small>{d.codechef} CodeChef · {d.leetcode} LeetCode</small></div>)}</div></details>
-    </>}
+
+function WeekPreview({ tasks }) {
+  const [selected, setSelected] = useState(0);
+  const week = taskWeek(tasks);
+  const day = week[selected];
+  return <section className="tool-card">
+    <PanelHeading icon={CalendarDays} title="Next 7 days" subtitle="Open tasks by due date"/>
+    <div className="schedule-days" role="group" aria-label="Choose a day">
+      {week.map(({ day, tasks }, index) => <button key={day} aria-pressed={index === selected}
+        aria-label={fullDateLabel(day) + ', ' + tasks.length + ' open tasks'} onClick={() => setSelected(index)}>
+        <span>{new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday:'short'})}</span>
+        <strong>{Number(day.slice(-2))}</strong>
+        <span className={'schedule-dot' + (tasks.length ? ' has-tasks' : '')}/>
+      </button>)}
+    </div>
+    <h3 className="list-caption">{dateLabel(day.day)} <span>{day.tasks.length}</span></h3>
+    {day.tasks.length ? <div className="tool-list">
+      {day.tasks.map(task => <div className="tool-list-row" key={task.id}>
+        <ListChecks size={17} aria-hidden="true"/><div><strong>{task.title}</strong></div>
+        <span>{task.priority}</span></div>)}
+    </div> : <EmptyList icon={CalendarDays} title="No open tasks due"/>}
   </section>;
 }
-export function AnalyticsView({ tasks, tools, practice, dsaSync }) {
-  const [weeksBack, setWeeksBack] = useState(0);
-  const days = weekDays(shiftDate(dateKey(), -7 * weeksBack));
-  const series = activitySeries(tasks, tools.sessions, days);
-  const total = key => series.reduce((sum, d) => sum + d[key], 0);
-  const max = Math.max(1, ...series.map(d => d.tasks + d.habits + d.videos));
-  const weekday = day => new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
-  return <div className="tools-page">
-    <section className="tool-card">
-      <div className="tool-card-heading"><span className="tool-icon"><BarChart3 size={21}/></span><div><h2>Weekly analytics</h2><p>Review activity across tasks, habits and courses.</p></div></div>
-      <div className="week-picker"><button className="icon-button" aria-label="Previous week" onClick={() => setWeeksBack(n => n + 1)}><ChevronLeft size={19}/></button>
-        <strong>{fullDateLabel(days[0])} – {fullDateLabel(days[6])}</strong>
-        <button className="icon-button" aria-label="Next week" disabled={!weeksBack} onClick={() => setWeeksBack(n => Math.max(0,n - 1))}><ChevronRight size={19}/></button></div>
-      <div className="metric-grid">{[...seriesInfo, { key: 'focusMinutes', label: 'Focus minutes', icon: Timer }].map(({key,label,icon: Icon}) =>
-        <div className="metric" key={key}><Icon size={18}/><strong>{total(key)}</strong><span>{label}</span></div>)}</div>
-    </section>
-    <DsaAnalytics practice={practice} dsaSync={dsaSync} days={days} weekday={weekday}/>
-    <section className="tool-card">
-      <div className="tool-card-heading"><span className="tool-icon"><Flame size={20}/></span><div><h2>Activity trends</h2><p>Daily completions and watched videos for this period.</p></div></div>
-      <div className="chart-legend">{seriesInfo.map(({key,label}) => <span key={key}><i className={'chart-color ' + key}/>{label}</span>)}</div>
-      <div className="activity-chart" role="img" aria-label={series.map(d => weekday(d.day) + ': ' + d.tasks + ' tasks, ' + d.habits + ' habits, ' + d.videos + ' videos').join('; ')}>
-        {series.map(d => <div className="chart-column" key={d.day}><div className="chart-bar-space">
-          <div className="chart-bar" style={{ height: ((d.tasks + d.habits + d.videos) / max * 100) + '%' }}>
-            {seriesInfo.map(({key}) => d[key] > 0 && <span key={key} className={'chart-color ' + key} style={{ flex: d[key] }}/>)}
-          </div></div><small>{weekday(d.day)}</small></div>)}
-      </div>
-      <p className="tool-muted">{total('slips')} missed or slipped habit {total('slips') === 1 ? 'entry' : 'entries'} in this period.</p>
-      <details className="analytics-details"><summary>Daily breakdown</summary><div className="tool-list">{series.map(d => <div className="tool-list-row" key={d.day}><strong>{fullDateLabel(d.day)}</strong><small>{d.tasks} tasks · {d.habits} habits · {d.videos} videos · {d.focusMinutes} focus min · {d.slips} missed</small></div>)}</div></details>
-    </section>
+
+export function ScheduleView({ tools, tasks, onMove, moving, lastMove }) {
+  const overdue = overdueTasks(tasks).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  return <div className="tools-page tools-pair">
+    <div className="tools-page">
+      <section className="tool-card">
+        <PanelHeading icon={CalendarClock} title="Automatic rescheduling" subtitle={tools.autoReschedule ? 'On' : 'Off'}>
+          <button className="switch-control" role="switch" aria-checked={tools.autoReschedule}
+            aria-label="Automatic rescheduling" onClick={() => tools.setAuto(!tools.autoReschedule)}><span/></button>
+        </PanelHeading>
+        <p className="tool-muted">Move overdue tasks to today when you open Taskflow and while it’s open. Habits and courses keep their schedules.</p>
+        {!tools.cloud && <p className="tool-muted">This setting is saved on this device.</p>}
+      </section>
+      <section className="tool-card">
+        <PanelHeading title="Overdue tasks">
+          {!!overdue.length && <button className="primary" disabled={moving} onClick={onMove}>{moving ? 'Moving…' : 'Move to today'}</button>}
+        </PanelHeading>
+        {overdue.length ? <div className="tool-list">{overdue.map(t =>
+          <div key={t.id} className="tool-list-row"><Clock3 size={16}/><div><strong>{t.title}</strong>
+            <small className="due-warning">Due {fullDateLabel(t.due_date)}</small></div></div>)}</div>
+          : <EmptyList icon={CheckCircle2} title="No overdue tasks"/>}
+        {lastMove > 0 && <p className="tool-success" role="status"><Check size={16}/>{lastMove} {lastMove === 1 ? 'task' : 'tasks'} moved to today.</p>}
+      </section>
+    </div>
+    <WeekPreview tasks={tasks}/>
   </div>;
 }

@@ -1,4 +1,9 @@
-/* The list shares its date, title and actions with the workspace header. */
+/* Keep the workspace date on one line beside the page actions. */
+.short-date { display: none; }
+@media (max-width: 390px) {
+  .full-date { display: none; }
+  .short-date { display: inline; }
+}
 .sidebar-brand .brand, .mobile-list-header .brand {
   font-size: 23px;
   gap: 9px;

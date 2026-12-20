@@ -47,3 +47,28 @@ export function activitySeries(tasks, sessions, days) {
   }
   return [...series.values()].map(d => ({ ...d, focusMinutes: Math.round(d.focusMinutes) }));
 }
+
+// The schedule preview only counts open, dated tasks, like the rescheduling queue.
+export function taskWeek(tasks, today = dateKey()) {
+  const days = weekDays(shiftDate(today, 6));
+  const byDate = new Map(days.map(day => [day, []]));
+  for (const task of tasks) {
+    if (kindOf(task) === 'task' && !task.completed) byDate.get(task.due_date)?.push(task);
+  }
+  return days.map(day => ({ day, tasks: byDate.get(day) }));
+}
+
+export function focusTotals(sessions, today = dateKey()) {
+  const start = shiftDate(today, -6);
+  let todayCount = 0, todaySeconds = 0, weekSeconds = 0;
+  for (const session of sessions) {
+    const day = localDay(session.completed_at);
+    if (!day || day > today || day < start) continue;
+    weekSeconds += session.duration_seconds;
+    if (day === today) {
+      todayCount++;
+      todaySeconds += session.duration_seconds;
+    }
+  }
+  return { todayCount, todayMinutes: Math.round(todaySeconds / 60), weekMinutes: Math.round(weekSeconds / 60) };
+}
