@@ -1,8 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, CheckCircle2, CirclePlay, Code2, ListChecks, Repeat2 } from 'lucide-react';
 import { Brand } from './brand';
-import { expiredEmailLink, maxNameLength, minPasswordLength } from './account';
+import { authCallbackError, maxNameLength, minPasswordLength, signInWithProvider } from './account';
+import googleLogo from './assets/google.svg';
 import { PasswordField, PasswordForm, ResetRequest } from './password-form';
+
+const googleEnabled = import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true';
+const githubEnabled = import.meta.env.VITE_GITHUB_AUTH_ENABLED === 'true';
+const callbackMessages = {
+  expired: 'This email link has expired or was already used. Select “Forgot password?” to request a new reset link.',
+  denied: 'Sign-in was canceled. Try again or use your email.',
+  failed: 'We couldn’t finish signing you in. Try again or use your email.',
+};
 
 export function AuthScreen({supabase, recoveryUser, onRecovered}) {
   const [name,setName]=useState('');
@@ -11,8 +20,7 @@ export function AuthScreen({supabase, recoveryUser, onRecovered}) {
   const [password,setPassword]=useState('');
   const [updated,setUpdated]=useState(false);
   const [busy,setBusy]=useState(false);
-  const [error,setError]=useState(() => expiredEmailLink(window.location)
-    ? 'This email link has expired or was already used. Select “Forgot password?” to request a new reset link.' : '');
+  const [error,setError]=useState(() => callbackMessages[authCallbackError(window.location)] || '');
   const [pending,setPending]=useState(false);
   const [notice,setNotice]=useState('');
   const redirect=window.location.origin+window.location.pathname;
@@ -50,12 +58,22 @@ export function AuthScreen({supabase, recoveryUser, onRecovered}) {
     } catch(e) {setError(e.message||'Could not resend the email.');}
     finally {setBusy(false);}
   }
-  async function github() {
-    setBusy(true);setError('');
+  useEffect(() => {
+    // Back from a provider can restore the page with its buttons still disabled.
+    function onReturn(event) { if (event.persisted) setBusy(false); }
+    window.addEventListener('pageshow', onReturn);
+    return () => window.removeEventListener('pageshow', onReturn);
+  }, []);
+  async function continueWith(provider) {
+    if (!supabase || busy) return;
+    setBusy(true);setError('');setPassword('');
     try {
-      const {error}=await supabase.auth.signInWithOAuth({provider:'github',options:{redirectTo:redirect}});
-      if(error)throw error;
-    } catch(e) {setError(e.message||'Could not sign in with GitHub.');setBusy(false);}
+      const {error} = await signInWithProvider(supabase.auth, provider);
+      if (error) throw error;
+    } catch {
+      setError('Could not open ' + (provider === 'google' ? 'Google' : 'GitHub') + ' sign-in. Try again or use your email.');
+      setBusy(false);
+    }
   }
   return <main className="auth-page">
     <section className="auth-story">
@@ -101,10 +119,13 @@ export function AuthScreen({supabase, recoveryUser, onRecovered}) {
         </>:<>
           <h2>{mode==='signin'?'Welcome back':'Create your account'}</h2>
           <p>{mode==='signin'?'Sign in to open your workspace.':'Start planning your tasks and habits.'}</p>
-          {import.meta.env.VITE_GITHUB_AUTH_ENABLED==='true'&&<>
-            <button className="secondary github-button" disabled={busy} onClick={github}>Continue with GitHub</button>
-            <div className="auth-divider">or use email</div>
-          </>}
+          {googleEnabled && <button type="button" className="secondary auth-provider google-button"
+            disabled={busy} onClick={() => continueWith('google')}>
+            <img src={googleLogo} width="20" height="20" alt=""/>Continue with Google
+          </button>}
+          {githubEnabled && <button type="button" className="secondary auth-provider"
+            disabled={busy} onClick={() => continueWith('github')}>Continue with GitHub</button>}
+          {(googleEnabled || githubEnabled) && <div className="auth-divider">or use email</div>}
           <form onSubmit={submit}>
             {mode==='signup' && <label>Display name<input value={name} onChange={e=>setName(e.target.value)}
               autoComplete="name" required maxLength={maxNameLength} placeholder="Your name"/></label>}
@@ -120,6 +141,7 @@ export function AuthScreen({supabase, recoveryUser, onRecovered}) {
           <div className="auth-switch-line">{mode==='signin'?'New to Taskflow?':'Already have an account?'} <button className="text-button" disabled={busy} onClick={()=>switchMode(mode==='signin'?'signup':'signin')}>{mode==='signin'?'Create an account':'Sign in'}</button></div>
         </>}
       </div>
+      <a className="privacy-link" href="./privacy.html" target="_blank" rel="noreferrer">Privacy policy</a>
     </section>
   </main>;
 }

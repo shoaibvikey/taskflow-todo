@@ -64,5 +64,6 @@ export function Profile({ user, auth, onClose, onSignOut }) {
       </button>}
       <button disabled={busy} onClick={onSignOut}><LogOut size={18}/>Sign out</button>
     </div>
+    <a className="privacy-link" href="./privacy.html" target="_blank" rel="noreferrer">Privacy policy</a>
   </Modal>;
 }

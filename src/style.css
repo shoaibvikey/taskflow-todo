@@ -205,7 +205,10 @@ a.secondary{text-decoration:none}.video-row a{color:var(--purple)}
 .auth-form-wrap h2{font-size:27px;letter-spacing:-1px;line-height:1.2;color:var(--ink)}
 .auth-form-wrap>p{color:var(--muted);font-size:14px;line-height:1.55;margin:7px 0 20px}
 .auth-form-wrap label{font-size:13px;font-weight:600}
-.github-button{width:100%}
+.auth-provider{width:100%;min-height:46px;gap:12px}
+.auth-provider+.auth-provider{margin-top:10px}
+.google-button{background:#fff;border-color:#747775;color:#1f1f1f;font-size:14px;font-weight:500;letter-spacing:.25px}
+.google-button:hover{background:#f8fafd}
 .auth-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:17px 0}
 .auth-divider::before,.auth-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
 .auth-form-wrap form label{margin-bottom:16px}

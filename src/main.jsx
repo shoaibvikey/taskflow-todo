@@ -9,7 +9,7 @@ import { Modal, OptionalMark } from './ui';
 import { Brand, BrandLoader } from './brand';
 import { AuthScreen } from './auth-screen';
 import { Profile } from './profile';
-import { accountSession, expiredEmailLink, profileDetails } from './account';
+import { accountSession, authCallbackError, profileDetails } from './account';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
 import { kindOf, scheduledOn, withLog, toggleHabit, toggleAssignment } from './planning';
 import { taskListModel } from './task-list';
@@ -118,7 +118,7 @@ if (import.meta.hot) import.meta.hot.dispose(session.dispose);
 function App() {
   const { loading, user, recovering } = React.useSyncExternalStore(session.subscribe, session.getSnapshot);
   useEffect(() => {
-    if (loading || !expiredEmailLink(window.location)) return;
+    if (loading || !authCallbackError(window.location)) return;
     const url = new URL(window.location.href);
     for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
     url.hash = '';
@@ -142,7 +142,7 @@ function Workspace({ user }) {
   const [editMode, setEditMode] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState(() => expiredEmailLink(window.location) ? {
+  const [toast, setToast] = useState(() => authCallbackError(window.location) === 'expired' ? {
     tone: 'error', title: 'This email link has expired or was already used.',
     description: 'Open My profile to request a new password reset link.',
   } : null);

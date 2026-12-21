@@ -1,4 +1,4 @@
-const CACHE='taskflow-v3';
+const CACHE='taskflow-v4';
 const BASE=new URL('./',self.location.href).href;
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -19,6 +19,8 @@ self.addEventListener('fetch',event=>{
   const req=event.request,url=new URL(req.url);
   if(req.method!=='GET'||url.origin!==self.location.origin||!req.url.startsWith(BASE)) return;
   if(req.mode==='navigate') {
+    // A standalone page must never replace the cached workspace shell.
+    if(url.pathname!==new URL(BASE).pathname && url.pathname!==new URL('index.html',BASE).pathname) return;
     event.respondWith((async()=>{
       try {const r=await fetch(req);if(r.ok){const c=await caches.open(CACHE);await c.put(BASE,r.clone());}return r;}
       catch {return await caches.match(BASE)||Response.error();}

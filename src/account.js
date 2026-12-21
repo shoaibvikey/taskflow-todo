@@ -28,10 +28,17 @@ export async function changePassword(auth, user, current, password) {
   if (update.error) throw update.error;
 }
 
-export function expiredEmailLink(location) {
-  const hash = new URLSearchParams(location.hash.slice(1));
-  const query = new URLSearchParams(location.search);
-  return [hash, query].some(params => params.get('error_code') === 'otp_expired');
+export function authCallbackError(location) {
+  const params = [new URLSearchParams(location.hash.slice(1)), new URLSearchParams(location.search)];
+  if (params.some(p => p.get('error_code') === 'otp_expired')) return 'expired';
+  if (params.some(p => p.get('error') === 'access_denied')) return 'denied';
+  if (params.some(p => p.has('error') || p.has('error_code'))) return 'failed';
+  return null;
+}
+
+export function signInWithProvider(auth, provider, location = window.location) {
+  // Preserve the GitHub Pages subdirectory, without carrying login tokens or query parameters.
+  return auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
 }
 
 export function requestPasswordReset(auth, email, location = window.location) {

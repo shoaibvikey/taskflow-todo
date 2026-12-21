@@ -63,3 +63,14 @@
   .password-control .password-field button { width: 44px; }
   .profile-edit button { min-height: 44px; }
 }
+
+.privacy-link {
+  display: block;
+  margin: 8px auto 0;
+  padding: 10px 12px;
+  color: #60637b;
+  font-size: 13px;
+  text-align: center;
+  text-underline-offset: 3px;
+}
+.privacy-link:hover { color: var(--purple-dark); }

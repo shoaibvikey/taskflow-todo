@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accountSession, changePassword, expiredEmailLink, profileDetails, requestPasswordReset, validatePassword } from '../src/account.js';
+import { accountSession, authCallbackError, changePassword, profileDetails, requestPasswordReset, signInWithProvider, validatePassword } from '../src/account.js';
 
 const user = { id: 'sample', email: 'maya@example.test' };
 
@@ -77,8 +77,29 @@ test('session handles early recovery, updated profiles, sign-out and switching a
   assert.equal(disposed, true);
 });
 
-test('expired links are detected in either redirect format and never inferred from a recovery hint', () => {
-  assert.equal(expiredEmailLink(new URL('https://example.test/#error=access_denied&error_code=otp_expired')), true);
-  assert.equal(expiredEmailLink(new URL('https://example.test/?error_code=otp_expired')), true);
-  assert.equal(expiredEmailLink(new URL('https://example.test/#type=recovery')), false);
+test('auth callback errors handle cancellation and expired email links without reflecting URL text', () => {
+  const callback = fragment => authCallbackError(new URL('https://example.test/' + fragment));
+  assert.equal(callback('#error=access_denied&error_code=otp_expired'), 'expired');
+  assert.equal(callback('?error_code=otp_expired'), 'expired');
+  assert.equal(callback('?error=access_denied&error_description=untrusted'), 'denied');
+  assert.equal(callback('#error=server_error&error_description=untrusted'), 'failed');
+  assert.equal(callback('#type=recovery'), null);
+  assert.equal(callback('?task=example'), null);
+});
+
+test('Google and GitHub use the app path without forwarding parameters or requesting extra permissions', async () => {
+  const location = new URL('https://example.test/taskflow-todo/?redirect_to=https://other.test/#access_token=private');
+  const auth = {signInWithOAuth: async input => input};
+  for (const provider of ['google', 'github']) {
+    assert.deepEqual(await signInWithProvider(auth, provider, location),
+      {provider, options:{redirectTo:'https://example.test/taskflow-todo/'}});
+  }
+});
+
+test('a Google session opens the workspace with the Google name unless a display name is saved', () => {
+  const google = {...user, app_metadata:{providers:['google']}, user_metadata:{full_name:'Maya Patel'}};
+  const store = accountSession({onAuthStateChange(cb) { cb('SIGNED_IN', {user:google}); }});
+  assert.deepEqual(store.getSnapshot(), {loading:false, user:google, recovering:false});
+  assert.equal(profileDetails(google).label, 'Maya Patel');
+  assert.equal(profileDetails({...google, user_metadata:{...google.user_metadata, display_name:'May'}}).label, 'May');
 });

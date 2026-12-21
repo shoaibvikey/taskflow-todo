@@ -4,6 +4,7 @@ A React task workspace for daily habits, YouTube course challenges, and reminder
 
 ## Features
 
+- Sign in or create an account with Google or with email and password.
 - Open **My profile** from the sidebar or tap your name or initials on mobile to edit your display name, change your password or sign out. The sign-in screen also offers email recovery through **Forgot password?**.
 - One-off tasks with priorities, due dates, reminders and activity history.
 - Build and quit habits automatically count each day at local midnight from the start date, even while Taskflow is closed. Mark a miss or slip to break the streak, or select a past day on the calendar to correct it.
@@ -26,6 +27,7 @@ Copy `.env.example` to `.env.local` and set the public values below to connect a
 ```text
 VITE_SUPABASE_URL=https://PROJECT_REF.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_PUBLISHABLE_OR_ANON_KEY
+VITE_GOOGLE_AUTH_ENABLED=false
 VITE_VAPID_PUBLIC_KEY=YOUR_VAPID_PUBLIC_KEY
 ```
 
@@ -37,6 +39,13 @@ Only publishable/anon and VAPID **public** keys belong in the web build. Never p
 2. In Authentication settings, enable email sign-in and add your app URL to the redirect allowlist. For this deployment use `https://shoaibvikey.github.io/taskflow-todo/`. Add your local development URL if needed.
 3. Copy the project URL and publishable/anon key into your local environment. For GitHub Pages add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as repository **Actions variables**, then rerun the Pages workflow.
 4. Sign in on the Taskflow welcome screen. Previously saved local browser tasks remain in browser storage and are separate from signed-in account tasks.
+
+### Google sign-in
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), create a **Web application** client. Use the site origin (here `https://shoaibvikey.github.io`) as an authorized JavaScript origin. Add the exact Supabase Google provider callback URL (`https://PROJECT_REF.supabase.co/auth/v1/callback`) as an authorized redirect URI.
+2. In **Supabase → Authentication → Sign In / Providers → Google**, enable Google and save the client ID and secret. Keep the secret exclusively in the provider configuration. Leave nonce checks enabled and require an email address.
+3. Confirm the app return URL, including its subdirectory, is in the Supabase redirect allowlist. Review the public privacy policy and its support contact for your deployment. Link the site home page and its `privacy.html` in Google Auth Platform → Branding and publish the consent screen for external users when ready. Taskflow requests only the default sign-in permissions.
+4. Set `VITE_GOOGLE_AUTH_ENABLED=true` locally or in the repository's Actions variables and rebuild. Both **Sign in** and **Create account** use the same **Continue with Google** flow. Leave the flag off for projects without Google configured.
 
 ### Profiles and passwords
 
