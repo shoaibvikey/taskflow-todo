@@ -4,6 +4,7 @@ A React task workspace for daily habits, YouTube course challenges, and reminder
 
 ## Features
 
+- Open **My profile** from the sidebar or tap your name or initials on mobile to edit your display name, change your password or sign out. The sign-in screen also offers email recovery through **Forgot password?**.
 - One-off tasks with priorities, due dates, reminders and activity history.
 - Build and quit habits automatically count each day at local midnight from the start date, even while Taskflow is closed. Mark a miss or slip to break the streak, or select a past day on the calendar to correct it.
 - YouTube video and playlist challenges. Choose videos per day, hours per day or a finish-in-days goal. Whole-video plans distribute lessons in playlist order, and hour plans can split long videos into segments. Today's and missed assignments appear in the task list. Play opens an embedded YouTube player in Taskflow. Mark each video or segment watched to update progress.
@@ -36,6 +37,12 @@ Only publishable/anon and VAPID **public** keys belong in the web build. Never p
 2. In Authentication settings, enable email sign-in and add your app URL to the redirect allowlist. For this deployment use `https://shoaibvikey.github.io/taskflow-todo/`. Add your local development URL if needed.
 3. Copy the project URL and publishable/anon key into your local environment. For GitHub Pages add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as repository **Actions variables**, then rerun the Pages workflow.
 4. Sign in on the Taskflow welcome screen. Previously saved local browser tasks remain in browser storage and are separate from signed-in account tasks.
+
+### Profiles and passwords
+
+Display names are stored in Supabase Auth user metadata. Accounts created before the name field was added can set a name from **My profile**. New passwords must be at least eight characters and meet the project’s password policy. Existing users can still sign in with older passwords.
+
+Password changes verify the current password against Supabase Auth. Recovery emails use the app URL configured above. Keep the confirmation link in the Supabase reset password template so the app receives a recovery session. No extra database tables are required.
 
 ### Branded confirmation email
 

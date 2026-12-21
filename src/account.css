@@ -1,0 +1,65 @@
+.profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 10px;
+  text-align: left;
+}
+.profile-trigger:hover, .profile-actions button:hover { background: #f5f3fd; }
+.sidebar-footer .profile-trigger { flex: 1; margin: -6px; }
+.profile-trigger .account-info > span { color: var(--purple-dark); }
+.mobile-list-header .profile-trigger { margin-left: auto; margin-right: -6px; }
+.mobile-list-header .profile-trigger strong {
+  font-size: 13px;
+  max-width: 125px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 3px 22px;
+}
+.profile-summary .account-avatar { height: 50px; width: 50px; font-size: 18px; }
+.profile-summary div { min-width: 0; }
+.profile-summary strong, .profile-summary div span { display: block; overflow-wrap: anywhere; }
+.profile-summary strong { font-size: 18px; letter-spacing: -.4px; }
+.profile-summary div span { color: var(--muted); margin-top: 4px; font-size: 14px; }
+.profile-modal .modal-heading p { overflow-wrap: anywhere; font-size: 14px; }
+.profile-modal label[for=profile-name], .password-control label { margin-bottom: 6px; }
+.profile-edit { display: flex; align-items: stretch; gap: 10px; margin-bottom: 19px; }
+.profile-modal .profile-edit input { margin: 0; min-width: 0; flex: 1; }
+.profile-edit button:disabled { cursor: default; opacity: .55; }
+.profile-actions { padding-top: 10px; border-top: 1px solid var(--line); }
+.profile-actions button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.profile-actions svg { color: var(--muted); }
+.profile-actions button svg:nth-child(2) { margin-left: auto; }
+.profile-actions button:last-child, .profile-actions button:last-child svg { color: #ad3750; }
+.password-control { margin-bottom: 16px; }
+.auth-form-wrap form .password-control label { margin-bottom: 6px; }
+.password-control .password-field input { margin-top: 0; }
+.password-control .password-field button { right: 1px; width: 42px; height: calc(100% - 2px); }
+.forgot-password { display: block; margin: -12px 0 10px auto; font-size: 13px; }
+@media (min-width: 761px) {
+  .profile-modal { width: min(100%, 450px); }
+}
+@media (max-width: 760px) {
+  .forgot-password { min-height: 44px; margin-bottom: 5px; }
+  .password-control .password-field button { width: 44px; }
+  .profile-edit button { min-height: 44px; }
+}

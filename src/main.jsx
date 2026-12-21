@@ -4,10 +4,12 @@ import {
   AlertCircle, Bell, Check, CheckCircle2, CirclePlay, Code2, Info, ListChecks, LogOut,
   Menu, PanelLeftClose, Pencil, Plus, Repeat2, Target, Trash2, X,
 } from 'lucide-react';
-import { supabase, colors, dateKey, readLocal, writeLocal, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
+import { supabase, colors, dateKey, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal, OptionalMark } from './ui';
 import { Brand, BrandLoader } from './brand';
 import { AuthScreen } from './auth-screen';
+import { Profile } from './profile';
+import { accountSession, expiredEmailLink, profileDetails } from './account';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
 import { kindOf, scheduledOn, withLog, toggleHabit, toggleAssignment } from './planning';
 import { taskListModel } from './task-list';
@@ -27,6 +29,7 @@ import './collections.css';
 import './dsa-practice.css';
 import './mobile.css';
 import './task-panel.css';
+import './account.css';
 
 const uid = () => crypto.randomUUID();
 const navItems = [
@@ -109,11 +112,27 @@ function useLocalDay() {
   return day;
 }
 
+const session = accountSession(supabase?.auth);
+if (import.meta.hot) import.meta.hot.dispose(session.dispose);
+
 function App() {
-  const [data, setData] = useState(readLocal);
-  const [user, setUser] = useState(null);
-  const [authResolved, setAuthResolved] = useState(!supabase);
-  const [ready, setReady] = useState(!supabase);
+  const { loading, user, recovering } = React.useSyncExternalStore(session.subscribe, session.getSnapshot);
+  useEffect(() => {
+    if (loading || !expiredEmailLink(window.location)) return;
+    const url = new URL(window.location.href);
+    for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
+    url.hash = '';
+    window.history.replaceState(window.history.state, '', url);
+  }, [loading]);
+  if (loading) return <BrandLoader/>;
+  if (!user || recovering) return <AuthScreen key={user?.id || 'guest'} supabase={supabase}
+    recoveryUser={recovering ? user : null} onRecovered={session.finishRecovery}/>;
+  return <Workspace key={user.id} user={user}/>;
+}
+
+function Workspace({ user }) {
+  const [data, setData] = useState({ tasks: [], projects: [] });
+  const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState('all');
   const [tab, setTab] = useState('Today');
@@ -123,9 +142,12 @@ function App() {
   const [editMode, setEditMode] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState(null);
+  const [toast, setToast] = useState(() => expiredEmailLink(window.location) ? {
+    tone: 'error', title: 'This email link has expired or was already used.',
+    description: 'Open My profile to request a new password reset link.',
+  } : null);
   const toastTimer = useRef(null);
-  const activeUser = useRef(undefined);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
   function notify(message, tone='info') {
     const notice=typeof message==='string'?{title:message,tone}:message;
     if (!notice?.title) return;
@@ -151,29 +173,12 @@ function App() {
     }
   }, [ready, data.tasks]);
   useEffect(() => {
-    if (!supabase) return;
     let alive = true;
-    let generation = 0;
-    async function applySession(session) {
-      setAuthResolved(true);
-      const next = session?.user || null;
-      if (activeUser.current === (next?.id || null)) return;
-      const current = ++generation;
-      activeUser.current = next?.id || null;
-      setUser(next); setReady(false); setLoadError(false);
-      if (!next) { setData(readLocal()); setReady(true); return; }
-      try {
-        const remote = await loadRemote(next.id);
-        if (alive && current === generation) { setData(remote); setReady(true); }
-      } catch (error) {
-        if (alive && current === generation) { setData({ tasks: [], projects: [] }); setLoadError(true); }
-      }
-    }
-    supabase.auth.getSession().then(({ data: sessionData, error }) => { if (!alive) return; if (error) notify(error.message); applySession(sessionData.session); }).catch(() => { if (alive) applySession(null); });
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => { setTimeout(() => { if (alive) applySession(session); }, 0); });
-    return () => { alive = false; subscription.subscription.unsubscribe(); };
-  }, []);
-  useEffect(() => { if (!user && ready) writeLocal(data); }, [data, user, ready]);
+    loadRemote(user.id).then(remote => {
+      if (alive) { setData(remote); setReady(true); }
+    }).catch(() => { if (alive) setLoadError(true); });
+    return () => { alive = false; };
+  }, [user.id]);
   useEffect(() => {
     const handler = e => {
       if (e.key === 'Escape') { setDrawer(false); }
@@ -294,8 +299,10 @@ function App() {
   }
   async function signOut() {
     try { await removePush(user); } catch { /* Sign out even if push cleanup fails. */ }
-    const { error } = await supabase.auth.signOut();
-    if (error) notify(error.message,'error'); else { navigate('all'); notify({tone:'success',title:'Signed out'}); }
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } catch (e) { notify(e.message || 'Could not sign out. Please try again.', 'error'); }
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const toolView = toolItems.some(item => item.id === view);
@@ -305,11 +312,9 @@ function App() {
     ? data.tasks.filter(task => kindOf(task) === (view === 'habits' ? 'habit' : 'course')) : null;
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = length => new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: length, day: 'numeric', month: length });
-  if (!authResolved || (user && !ready && !loadError)) return <BrandLoader/>;
-  if (!user) return <AuthScreen supabase={supabase}/>;
-  const profileName = [user.user_metadata?.full_name, user.user_metadata?.name, user.email]
-    .find(value => typeof value === 'string' && value.trim()) || 'Your account';
-  const initials = profileName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  if (!ready && !loadError) return <BrandLoader/>;
+  const { label, firstName, initials } = profileDetails(user);
+  const openProfile = () => { setDrawer(false); setModal({type:'profile'}); };
   // Only offer Undo until another change replaces this exact saved item.
   const undo = toast?.undo;
   const canUndo = undo && undo.owner === user.id && data.tasks.includes(undo.after);
@@ -326,14 +331,21 @@ function App() {
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-edit icon-button" aria-label={'Edit project ' + p.name} title={'Edit ' + p.name} onClick={() => setModal({ type: 'project', project: p })}><Pencil size={16}/></button></div>)}</nav>
       </div>
       <div className="sidebar-footer">
-        <div className="account-avatar">{initials}</div>
-        <div className="account-info"><strong>{profileName}</strong>{profileName !== user.email && <span>{user.email}</span>}</div>
+        <button className="profile-trigger" aria-haspopup="dialog" aria-label={'Open profile for ' + label}
+          title="My profile" onClick={openProfile}>
+          <span className="account-avatar" aria-hidden="true">{initials}</span>
+          <span className="account-info"><strong>{label}</strong><span>My profile</span></span>
+        </button>
         <button className="icon-button account-action" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={19}/></button>
       </div>
     </aside>
     <main className="main-area">
       <div className="mobile-list-header">
-        {menu}<Brand/><span className="account-avatar">{initials}</span>
+        {menu}<Brand/>
+        <button className="profile-trigger" aria-haspopup="dialog" aria-label={'Open profile for ' + label}
+          title="My profile" onClick={openProfile}>
+          <strong>{firstName}</strong><span className="account-avatar" aria-hidden="true">{initials}</span>
+        </button>
       </div>
       <header className={'topbar workspace-topbar list-topbar' + (view === 'dsa' ? ' dsa-topbar' : '')}>
         <div className="workspace-header-title">
@@ -393,6 +405,7 @@ function App() {
         </>}
       </div>
     </main>
+    {modal?.type === 'profile' && <Profile user={user} auth={supabase.auth} onClose={closeModal} onSignOut={signOut}/>}
     {modal?.type === 'task' && <TaskForm key={modal.task.id || 'new'} task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='habit' && <HabitForm task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='course-form' && <CourseForm projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy} user={user}/>}

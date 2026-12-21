@@ -1,29 +1,41 @@
 import React, { useState } from 'react';
-import { Check, CheckCircle2, CirclePlay, Code2, Eye, EyeOff, ListChecks, Repeat2 } from 'lucide-react';
+import { Check, CheckCircle2, CirclePlay, Code2, ListChecks, Repeat2 } from 'lucide-react';
 import { Brand } from './brand';
+import { expiredEmailLink, maxNameLength, minPasswordLength } from './account';
+import { PasswordField, PasswordForm, ResetRequest } from './password-form';
 
-export function AuthScreen({supabase}) {
+export function AuthScreen({supabase, recoveryUser, onRecovered}) {
+  const [name,setName]=useState('');
   const [mode,setMode]=useState('signin');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
-  const [showPassword,setShowPassword]=useState(false);
+  const [updated,setUpdated]=useState(false);
   const [busy,setBusy]=useState(false);
-  const [error,setError]=useState('');
+  const [error,setError]=useState(() => expiredEmailLink(window.location)
+    ? 'This email link has expired or was already used. Select “Forgot password?” to request a new reset link.' : '');
   const [pending,setPending]=useState(false);
   const [notice,setNotice]=useState('');
   const redirect=window.location.origin+window.location.pathname;
-  function switchMode() {
-    setMode(mode==='signin'?'signup':'signin');
-    setError('');setNotice('');setPassword('');setShowPassword(false);
+  function switchMode(next) {
+    setMode(next);
+    setError('');setNotice('');setPassword('');setPending(false);
+  }
+  async function cancelRecovery() {
+    setError('');
+    try {
+      const { error } = await supabase.auth.signOut({scope:'local'});
+      if (error) throw error;
+    } catch { setError('Could not sign out. Please try again.'); }
   }
   async function submit(e) {
     e.preventDefault();
-    if(!supabase)return;
+    if(!supabase || busy)return;
+    if(mode==='signup' && !name.trim()) { setError('Enter your display name.'); return; }
     setBusy(true);setError('');setNotice('');
     try {
       const result=mode==='signin'
         ?await supabase.auth.signInWithPassword({email:email.trim(),password})
-        :await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:redirect}});
+        :await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:redirect,data:{display_name:name.trim()}}});
       if(result.error)throw result.error;
       if(mode==='signup'&&!result.data.session) {setPending(true);setPassword('');}
     } catch(e) {setError(e.message||'Could not sign in. Please try again.');}
@@ -64,14 +76,28 @@ export function AuthScreen({supabase}) {
       <div className="auth-mobile-brand"><Brand/></div>
       <div className="auth-form-wrap">
         {!supabase?<><h2>Connect Taskflow</h2><p>Configure Supabase to enable account sign-in. See the project README for setup.</p></>:
-        pending?<>
+        recoveryUser ? updated ? <>
+          <div className="auth-status-icon"><CheckCircle2 size={28}/></div>
+          <h2>Password updated</h2>
+          <p role="status">You can now use your new password to sign in to Taskflow.</p>
+          <button className="primary auth-submit" onClick={onRecovered}>Open workspace</button>
+        </> : <>
+          <h2>Choose a new password</h2>
+          <p>Update the password for <strong>{recoveryUser.email}</strong>.</p>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <PasswordForm recovery auth={supabase.auth} user={recoveryUser} onSuccess={() => setUpdated(true)} onCancel={cancelRecovery}/>
+        </> : mode==='reset' ? <>
+          <h2>Reset password</h2>
+          <p>Enter your email to get a link to choose a new password.</p>
+          <ResetRequest auth={supabase.auth} initialEmail={email} onBack={() => switchMode('signin')}/>
+        </> : pending?<>
           <div className="auth-status-icon"><CheckCircle2 size={28}/></div>
           <h2>Check your email</h2>
           <p>We sent a confirmation link to <strong>{email}</strong>. Open it to finish setting up your Taskflow account.</p>
           {error&&<p className="auth-error" role="alert">{error}</p>}
           {notice&&<p className="auth-notice" role="status">{notice}</p>}
           <button className="primary auth-submit" disabled={busy} onClick={resend}>{busy?'Sending…':'Resend confirmation email'}</button>
-          <button className="text-button auth-back" onClick={()=>{setPending(false);setMode('signin');setError('');setNotice('');}}>Back to sign in</button>
+          <button className="text-button auth-back" onClick={()=>switchMode('signin')} disabled={busy}>Back to sign in</button>
         </>:<>
           <h2>{mode==='signin'?'Welcome back':'Create your account'}</h2>
           <p>{mode==='signin'?'Sign in to open your workspace.':'Start planning your tasks and habits.'}</p>
@@ -80,13 +106,18 @@ export function AuthScreen({supabase}) {
             <div className="auth-divider">or use email</div>
           </>}
           <form onSubmit={submit}>
+            {mode==='signup' && <label>Display name<input value={name} onChange={e=>setName(e.target.value)}
+              autoComplete="name" required maxLength={maxNameLength} placeholder="Your name"/></label>}
             <label>Email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="you@example.com"/></label>
-            <label>Password<span className="password-field"><input type={showPassword?'text':'password'} autoComplete={mode==='signin'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} required minLength={6} placeholder="At least 6 characters"/>
-              <button type="button" aria-label={showPassword?'Hide password':'Show password'} onClick={()=>setShowPassword(!showPassword)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>
+            <PasswordField key={mode} label="Password" autoComplete={mode==='signin'?'current-password':'new-password'}
+              value={password} onChange={setPassword} disabled={busy} minLength={mode==='signup'?minPasswordLength:undefined}
+              placeholder={mode==='signin'?'Enter your password':'At least '+minPasswordLength+' characters'}/>
+            {mode==='signin' && <button type="button" className="text-button forgot-password" disabled={busy}
+              onClick={()=>switchMode('reset')}>Forgot password?</button>}
             {error&&<p className="auth-error" role="alert">{error}</p>}
             <button className="primary auth-submit" disabled={busy}>{busy?'Please wait…':mode==='signin'?'Sign in':'Create account'}</button>
           </form>
-          <div className="auth-switch-line">{mode==='signin'?'New to Taskflow?':'Already have an account?'} <button className="text-button" onClick={switchMode}>{mode==='signin'?'Create an account':'Sign in'}</button></div>
+          <div className="auth-switch-line">{mode==='signin'?'New to Taskflow?':'Already have an account?'} <button className="text-button" disabled={busy} onClick={()=>switchMode(mode==='signin'?'signup':'signin')}>{mode==='signin'?'Create an account':'Sign in'}</button></div>
         </>}
       </div>
     </section>
