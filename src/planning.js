@@ -48,8 +48,55 @@ export function courseStats(t) {
   const today = byVideos ? (todayLog.video_ids||[]).length : (todayLog.seconds||0) + items.filter(i=>(todayLog.video_ids||[]).includes(i.id)).reduce((n,i)=>n+i.seconds,0);
   return {items,watched,totalSeconds,seconds,videos,byVideos,total,progress,days,start,end,target,today,remainingDays,catchUp:Math.ceil(Math.max(0,total-progress)/remainingDays),percent:total?Math.min(100,Math.round(progress/total*100)):0,done:total>0&&progress>=total};
 }
-export function doneOn(t, day = dateKey()) {
-  if (kindOf(t)==='habit') return logsOf(t)[day]?.status === 'success';
+// Only explicit check-ins and exceptions are stored. A finished local day
+// defaults to success, even if the app was closed when the day ended.
+export function habitStatus(task, day, today = dateKey()) {
+  if (!day || day > today || (task.due_date && day < task.due_date)) return null;
+  return logsOf(task)[day]?.status || (task.due_date && day < today ? 'success' : null);
+}
+
+export function toggleHabit(task, day, status) {
+  return withLog(task, day, logsOf(task)[day]?.status === status ? null : { status });
+}
+
+export function habitProgress(task, today = dateKey()) {
+  const start = task.due_date;
+  const logs = logsOf(task);
+  const end = habitStatus(task, today, today) ? today : shiftDate(today, -1);
+  const since = shiftDate(today, -6);
+  let current = 0, best = 0, total = 0, lastSeven = 0;
+
+  if (!start) {
+    // Legacy records without a start date can only establish explicit days.
+    let previous;
+    for (const day of Object.keys(logs).sort()) {
+      if (day > today || logs[day]?.status !== 'success') continue;
+      current = previous && dayDiff(day, previous) === 1 ? current + 1 : 1;
+      previous = day;
+      best = Math.max(best, current);
+      total++;
+      if (day >= since) lastSeven++;
+    }
+    if (previous !== end) current = 0;
+  } else if (start <= end) {
+    // Measure runs between breaks so even decades of history need no daily loop.
+    const slips = Object.keys(logs).filter(day =>
+      day >= start && day <= end && logs[day]?.status === 'slip').sort();
+    let runStart = start;
+    for (const day of slips) {
+      best = Math.max(best, dayDiff(day, runStart));
+      runStart = shiftDate(day, 1);
+    }
+    current = dayDiff(end, runStart) + 1;
+    best = Math.max(best, current);
+    total = dayDiff(end, start) + 1 - slips.length;
+    lastSeven = dayDiff(end, start > since ? start : since) + 1 - slips.filter(day => day >= since).length;
+  }
+  return { current, best, total, lastSeven };
+}
+
+export function doneOn(t, day = dateKey(), today = dateKey()) {
+  if (kindOf(t)==='habit') return habitStatus(t, day, today) === 'success';
   if (kindOf(t)==='course') { const s=courseStats(t); return s.done || s.today >= s.target; }
   return !!t.completed;
 }
@@ -86,6 +133,7 @@ export function heatmapWindow(end=dateKey(), months=3) {
   return {start,end,weeks,days};
 }
 export function streak(t, day=dateKey()) {
+  if (kindOf(t) === 'habit') return habitProgress(t, day).current;
   let cursor = logsOf(t)[day]?.status === 'success' ? day : shiftDate(day,-1);
   let count=0;
   while(logsOf(t)[cursor]?.status==='success' && count<10000){count++;cursor=shiftDate(cursor,-1);}

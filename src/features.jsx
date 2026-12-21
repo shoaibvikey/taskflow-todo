@@ -5,17 +5,24 @@ import { Modal, OptionalMark } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
 import { VideoAssignmentRow } from './video-player';
-import { dateKey, fullDateLabel, shiftDate, logsOf, withLog, streak, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
+import { dateKey, fullDateLabel, habitProgress, habitStatus, logsOf, withLog, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
 
 function Heatmap({ task, onDay }) {
+  const today = dateKey();
   const logs = logsOf(task);
   const stats = task.kind === 'course' ? courseStats(task) : null;
   const habit = task.kind === 'habit';
   const durations = new Map(stats?.items.map(video => [video.id, video.seconds]));
   function describe(day) {
     const log = logs[day];
-    if (log?.status === 'slip') return { level: -1, label: task.habit_mode === 'quit' ? 'Slip' : 'Missed' };
-    if (log?.status === 'success') return { level: 4, label: task.habit_mode === 'quit' ? 'Stayed clear' : 'Done' };
+    const status = habit ? habitStatus(task, day, today) : log?.status;
+    if (status === 'slip') return { level: -1, label: task.habit_mode === 'quit' ? 'Slip' : 'Missed' };
+    if (status === 'success') {
+      const label = task.habit_mode === 'quit' ? 'Stayed clear' : 'Done';
+      return { level: 4, label: log?.status ? label : label + ' (auto)' };
+    }
+    if (habit && day < task.due_date) return { level: 0, label: 'Not started' };
+    if (habit && task.due_date && day === today) return { level: 0, label: 'Pending until midnight' };
     if (stats && log) {
       const seconds = (log.seconds || 0) + (log.video_ids || []).reduce((sum, id) => sum + (durations.get(id) || 0), 0);
       const goal = stats.byVideos ? stats.target * stats.totalSeconds / Math.max(1, stats.items.length) : stats.target;
@@ -23,7 +30,7 @@ function Heatmap({ task, onDay }) {
     }
     return { level: 0, label: 'No activity' };
   }
-  return <ActivityCalendar name={task.title} today={dateKey()} describe={describe} start={task.due_date}
+  return <ActivityCalendar name={task.title} today={today} describe={describe} start={task.due_date}
     binary={!stats} onDay={habit ? onDay : undefined}/>;
 }
 
@@ -46,7 +53,8 @@ function CollectionHeading({ task, editMode, onEdit, onDelete, children }) {
 export function HabitForm({task, projects, onSave, onClose, busy}) {
   const [f,setF]=useState(task || {title:'',kind:'habit',habit_mode:'build',project_id:projects[0]?.id||'',priority:'Medium',due_date:dateKey(),notes:'',completed:false,activity:{},reminder_time:'',reminder_lead:0});
   const change=e=>setF(v=>({...v,[e.target.name]:e.target.value}));
-  return <Modal title={task?'Edit habit':'New habit'} className="habit-form-modal" onClose={onClose}>
+  return <Modal title={task?'Edit habit':'New habit'} className="habit-form-modal" onClose={onClose}
+    subtitle={f.habit_mode === 'quit' ? 'Each day counts at midnight unless you mark a slip.' : 'Each day counts at midnight unless you mark it missed.'}>
     <form onSubmit={e=>{e.preventDefault();if(f.title.trim())onSave({...f,title:f.title.trim(),project_id:f.project_id||null,reminder_time:f.reminder_time||null,reminder_lead:0});}}>
       <label>Habit name<input name="title" value={f.title} onChange={change} required maxLength={200} placeholder="e.g. Avoid cigarettes"/></label>
       <div className="form-grid"><label>Habit type<select name="habit_mode" value={f.habit_mode} onChange={change}><option value="build">Build a habit</option><option value="quit">Quit a habit</option></select></label>
@@ -58,24 +66,19 @@ export function HabitForm({task, projects, onSave, onClose, busy}) {
   </Modal>;
 }
 
-export function HabitCard({ task, onUpdate, onDay, busy, ...actions }) {
+export function HabitCard({ task, onMark, onDay, busy, ...actions }) {
   const today = dateKey();
-  const logs = logsOf(task);
-  const log = logs[today];
+  const status = habitStatus(task, today, today);
   const quit = task.habit_mode === 'quit';
   const upcoming = task.due_date && task.due_date > today;
-  const successes = Object.keys(logs).filter(day => day <= today && logs[day]?.status === 'success');
-  const since = shiftDate(today, -6);
-  function mark(status) {
-    onUpdate(withLog(task, today, log?.status === status ? null : {status}));
-  }
+  const progress = habitProgress(task, today);
   return <article className="tool-card collection-card">
     <div className="collection-info">
-      <CollectionHeading task={task} {...actions}>{quit ? 'Quit habit' : 'Build habit'} · Daily</CollectionHeading>
+      <CollectionHeading task={task} {...actions}>{quit ? 'Quit habit' : 'Build habit'} · {task.due_date ? 'Counts at midnight' : 'Daily'}</CollectionHeading>
       <div className="summary-metrics">
-        <div><strong>{streak(task)}<Flame size={16} aria-hidden="true"/></strong><span>Day streak</span></div>
-        <div><strong>{successes.filter(day => day >= since).length}<small>/ 7</small></strong><span>Last 7 days</span></div>
-        <div><strong>{successes.length}</strong><span>Days done</span></div>
+        <div><strong>{progress.current}<Flame size={16} aria-hidden="true"/></strong><span>Day streak</span></div>
+        <div><strong>{progress.lastSeven}<small>/ 7</small></strong><span>Last 7 days</span></div>
+        <div><strong>{progress.total}</strong><span>Days done</span></div>
       </div>
     </div>
     <Heatmap task={task} onDay={day => onDay(task,day)}/>
@@ -84,22 +87,33 @@ export function HabitCard({ task, onUpdate, onDay, busy, ...actions }) {
         <button className="icon-button" aria-label={'Log another date for ' + task.title} title="Log another date"
           onClick={() => onDay(task,today)}><History size={17}/></button>
         <span>Today</span>
-        <button className={log?.status === 'success' ? 'primary' : 'secondary'} aria-pressed={log?.status === 'success'}
-          disabled={busy} onClick={() => mark('success')}><Check size={16}/>{quit ? 'Stayed clear' : 'Done'}</button>
-        <button className="secondary miss-button" aria-pressed={log?.status === 'slip'} disabled={busy}
-          onClick={() => mark('slip')}><CircleAlert size={15}/>{quit ? 'Slip' : 'Missed'}</button>
+        <button className={status === 'success' ? 'primary' : 'secondary'} aria-pressed={status === 'success'}
+          disabled={busy} onClick={() => onMark(task, 'success')}><Check size={16}/>{quit ? 'Stayed clear' : 'Done'}</button>
+        <button className="secondary miss-button" aria-pressed={status === 'slip'} disabled={busy}
+          onClick={() => onMark(task, 'slip')}><CircleAlert size={15}/>{quit ? 'Slip' : 'Missed'}</button>
       </>}
     </div>
   </article>;
 }
 
 export function DayForm({task,day,onSave,onClose,busy}) {
-  const [selectedDay,setSelectedDay]=useState(day);
-  const [status,setStatus]=useState(logsOf(task)[day]?.status||'success');
-  return <Modal title="Log habit activity" onClose={onClose}>
+  const today = dateKey();
+  const quit = task.habit_mode === 'quit';
+  const resultFor = date => logsOf(task)[date]?.status || (task.due_date ? 'clear' : 'success');
+  const [selectedDay, setSelectedDay] = useState(day);
+  const [status, setStatus] = useState(() => resultFor(day));
+  const automatic = selectedDay === today ? 'Automatic at midnight' : quit ? 'Automatic (stayed clear)' : 'Automatic (done)';
+  return <Modal title="Log habit activity" subtitle={task.title} onClose={onClose}>
     <form onSubmit={e=>{e.preventDefault();onSave(withLog(task,selectedDay,status==='clear'?null:{status}));}}>
-      <label>Date<input type="date" value={selectedDay} min={task.due_date||undefined} max={dateKey()} required onChange={e=>{setSelectedDay(e.target.value);setStatus(logsOf(task)[e.target.value]?.status||'success');}}/></label>
-      <label>Result<select value={status} onChange={e=>setStatus(e.target.value)}><option value="success">{task.habit_mode==='quit'?'Stayed clear':'Done'}</option><option value="slip">{task.habit_mode==='quit'?'Slip':'Missed'}</option><option value="clear">Clear entry</option></select></label>
+      <label>Date<input type="date" value={selectedDay} min={task.due_date||undefined} max={today} required onChange={e=>{
+        setSelectedDay(e.target.value);
+        setStatus(resultFor(e.target.value));
+      }}/></label>
+      <label>Result<select value={status} onChange={e=>setStatus(e.target.value)}>
+        <option value="clear">{task.due_date ? automatic : 'Clear entry'}</option>
+        <option value="success">{quit ? 'Stayed clear' : 'Done'}</option>
+        <option value="slip">{quit ? 'Slip' : 'Missed'}</option>
+      </select></label>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>Save entry</button></div>
     </form>
   </Modal>;

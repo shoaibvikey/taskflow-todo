@@ -1,4 +1,4 @@
-import { dateKey, shiftDate, kindOf, logsOf } from './planning.js';
+import { dateKey, shiftDate, kindOf, logsOf, habitStatus } from './planning.js';
 
 export const FOCUS_MINUTES = 25;
 export const BREAK_MINUTES = 5;
@@ -29,7 +29,7 @@ export function taskCompletion(task) {
   return { day: day || task.due_date || null, estimated: !day && !!task.due_date };
 }
 
-export function activitySeries(tasks, sessions, days) {
+export function activitySeries(tasks, sessions, days, today = dateKey()) {
   const series = new Map(days.map(day => [day, { day, tasks: 0, habits: 0, slips: 0, videos: 0, focusMinutes: 0 }]));
   for (const task of tasks) {
     const logs = logsOf(task);
@@ -38,10 +38,10 @@ export function activitySeries(tasks, sessions, days) {
       const { day } = taskCompletion(task);
       if (series.has(day)) series.get(day).tasks++;
     } else if (kind === 'habit') {
-      for (const [day, log] of Object.entries(logs)) {
-        if (!series.has(day)) continue;
-        if (log?.status === 'success') series.get(day).habits++;
-        if (log?.status === 'slip') series.get(day).slips++;
+      for (const [day, row] of series) {
+        const status = habitStatus(task, day, today);
+        if (status === 'success') row.habits++;
+        if (status === 'slip') row.slips++;
       }
     } else if (kind === 'course') {
       for (const [day, log] of Object.entries(logs)) {

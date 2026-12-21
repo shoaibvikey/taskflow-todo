@@ -15,7 +15,7 @@ function compareTasks(a, b, sort) {
 function matchesProject(task, view, tab, day) {
   if (!view.startsWith('project:') || task.project_id !== view.slice(8)) return false;
   if (tab !== 'Open' && tab !== 'Completed') return true;
-  const complete = kindOf(task) === 'course' ? courseStats(task).done : doneOn(task, day);
+  const complete = kindOf(task) === 'course' ? courseStats(task).done : doneOn(task, day, day);
   return tab === 'Completed' ? complete : !complete;
 }
 
@@ -32,7 +32,7 @@ export function taskListModel(tasks, {
       ? dueVideoAssignments(task, day).map(video => ({ task, video }))
       : scheduledOn(task, day) ? [{ task }] : [];
     for (const entry of entries) {
-      const complete = entry.video ? assignmentDone(task, entry.video) : doneOn(task, day);
+      const complete = entry.video ? assignmentDone(task, entry.video) : doneOn(task, day, day);
       total++;
       if (complete) done++;
       if (today && !editMode) (complete ? completedRows : rows).push(entry);

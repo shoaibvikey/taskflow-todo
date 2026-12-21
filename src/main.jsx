@@ -9,7 +9,7 @@ import { Modal, OptionalMark } from './ui';
 import { Brand, BrandLoader } from './brand';
 import { AuthScreen } from './auth-screen';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
-import { kindOf, scheduledOn, withLog, logsOf, toggleAssignment } from './planning';
+import { kindOf, scheduledOn, withLog, toggleHabit, toggleAssignment } from './planning';
 import { taskListModel } from './task-list';
 import { TaskPanel, QuickAdd } from './task-panel';
 import { VideoWatchModal } from './video-player';
@@ -82,6 +82,33 @@ function ProjectForm({ project, onSave, onDelete, onClose, busy }) {
   </Modal>;
 }
 
+function useLocalDay() {
+  const [day, setDay] = useState(() => dateKey());
+  useEffect(() => {
+    let timer;
+    function refresh() {
+      window.clearTimeout(timer);
+      const now = new Date();
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      setDay(dateKey());
+      timer = window.setTimeout(refresh, midnight - now);
+    }
+    refresh();
+    // A suspended tab may skip its midnight timer or resume in a new time zone.
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+  return day;
+}
+
 function App() {
   const [data, setData] = useState(readLocal);
   const [user, setUser] = useState(null);
@@ -115,7 +142,11 @@ function App() {
     const id = new URLSearchParams(window.location.search).get('task');
     const task = data.tasks.find(t => t.id === id);
     if (task) {
-      setModal({type: kindOf(task)==='course'?'course':kindOf(task)==='habit'?'habit':'activity', taskId:task.id});
+      if (kindOf(task) === 'habit' && scheduledOn(task)) {
+        setModal({type:'day', taskId:task.id, day:dateKey()});
+      } else {
+        setModal({type: kindOf(task) === 'course' ? 'course' : 'activity', taskId:task.id});
+      }
       const url = new URL(window.location.href); url.searchParams.delete('task'); window.history.replaceState({},'',url);
     }
   }, [ready, data.tasks]);
@@ -151,7 +182,7 @@ function App() {
   }, []);
   const project = data.projects.find(p => 'project:' + p.id === view);
   const title = project?.name || navigation.find(item => item.id === view)?.label || 'All tasks';
-  const day = dateKey();
+  const day = useLocalDay();
   const model = useMemo(() => taskListModel(data.tasks, {view, tab, sort, editMode, day}),
     [data.tasks, view, tab, sort, editMode, day]);
 
@@ -210,16 +241,16 @@ function App() {
   function toggleVideoAssignment(task,video) {
     return saveTask(toggleAssignment(task,video),true);
   }
+  function markHabit(task, status) {
+    const today = dateKey();
+    if (!busy && scheduledOn(task, today)) return saveTask(toggleHabit(task, today, status), true, task);
+  }
   async function toggleTask(task, video) {
     if (busy) return;
     if (video) return saveTask(toggleAssignment(task, video), true, task);
     const kind = kindOf(task);
     if (kind === 'course') return openTask(task);
-    if (kind === 'habit') {
-      if (!scheduledOn(task)) return;
-      const log = logsOf(task)[day]?.status === 'success' ? null : { status: 'success' };
-      return saveTask(withLog(task, day, log), true, task);
-    }
+    if (kind === 'habit') return markHabit(task, 'success');
     const completed = !task.completed;
     return saveTask(withLog({...task, completed}, day, completed ? {status: 'success'} : null), true, task);
   }
@@ -335,7 +366,7 @@ function App() {
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view === 'habits' && <div className="feature-grid">
           {collection.map(task => <HabitCard key={task.id} task={task} busy={busy} editMode={editMode}
-            onUpdate={t => saveTask(t, true)} onEdit={editItem} onDelete={deleteItem}
+            onMark={markHabit} onEdit={editItem} onDelete={deleteItem}
             onDay={(t, day) => setModal({type:'day', taskId:t.id, day})}/>)}
           {!collection.length && <div className="tool-card empty"><Repeat2 size={25}/>
             <strong>No habits yet</strong><span>Create a daily habit to start your calendar.</span></div>}
@@ -357,7 +388,7 @@ function App() {
           {adding && <QuickAdd busy={busy} onSave={quickAdd} onDetails={newTask} onCancel={() => setAdding(false)}/>}
           <TaskPanel model={model} projects={data.projects} view={view} tab={tab} onTab={setTab}
             sort={sort} onSort={setSort} onNew={() => newTask()} busy={busy} editMode={editMode}
-            onToggle={toggleTask} onPlay={openVideo} onEdit={editItem} onDelete={deleteItem}
+            onToggle={toggleTask} onMark={markHabit} onPlay={openVideo} onEdit={editItem} onDelete={deleteItem}
             onHistory={task => setModal({type:'activity', taskId:task.id})}/>
         </>}
       </div>

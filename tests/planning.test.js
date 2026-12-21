@@ -37,9 +37,11 @@ test('habit history supports successes, slips and undo',()=>{
   let t={kind:'habit',due_date:dateKey(-5),activity:{}};
   t=withLog(t,dateKey(-1),{status:'success'});
   t=withLog(t,dateKey(),{status:'success'});
-  assert.equal(streak(t),2);assert.equal(doneOn(t),true);assert.equal(scheduledOn(t),true);
+  assert.equal(streak(t),6);assert.equal(doneOn(t),true);assert.equal(scheduledOn(t),true);
   t=withLog(t,dateKey(),{status:'slip'});assert.equal(doneOn(t),false);
+  assert.equal(streak(t),0);
   t=withLog(t,dateKey(),null);assert.equal(t.activity[dateKey()],undefined);
+  assert.equal(streak(t),5);
 });
 test('task periods include today, future, and completed work',()=>{
   const day='2026-12-19';

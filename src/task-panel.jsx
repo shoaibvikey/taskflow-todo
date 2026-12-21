@@ -3,7 +3,7 @@ import {
   ArrowDownUp, CalendarDays, Check, ChevronRight, CircleCheck, CirclePlay,
   ClipboardList, Clock3, Flag, History, Pencil, Play, Plus, Repeat2, SlidersHorizontal, Trash2, X,
 } from 'lucide-react';
-import { assignmentDone, assignmentKey, dateKey, dateLabel, doneOn, formatDuration, kindOf, scheduledOn } from './planning';
+import { assignmentDone, assignmentKey, dateKey, dateLabel, doneOn, formatDuration, habitStatus, kindOf, scheduledOn } from './planning';
 import { isPlayable } from './video-utils';
 
 export function QuickAdd({ busy, onSave, onDetails, onCancel }) {
@@ -56,11 +56,12 @@ function Details({ task, video, showPriority }) {
   </span>;
 }
 
-function TaskRow({ entry, project, busy, editMode, showPriority, onToggle, onPlay, onEdit, onHistory, onDelete }) {
+function TaskRow({ entry, project, busy, editMode, showPriority, onToggle, onMark, onPlay, onEdit, onHistory, onDelete }) {
   const { task, video } = entry;
   const complete = video ? assignmentDone(task, video) : doneOn(task);
   const title = video ? video.title : task.title;
   const futureHabit = kindOf(task) === 'habit' && !scheduledOn(task);
+  const missLabel = task.habit_mode === 'quit' ? 'Slip' : 'Missed';
   const action = video ? (complete ? 'Mark unwatched: ' : 'Mark watched: ')
     : kindOf(task) === 'course' ? 'Open course ' : futureHabit ? 'Not scheduled today: ' : complete ? 'Reopen ' : 'Complete ';
   const check = <span className={'check-button' + (complete ? ' checked' : '')} aria-hidden="true">
@@ -85,17 +86,21 @@ function TaskRow({ entry, project, busy, editMode, showPriority, onToggle, onPla
       <button className={'task-toggle' + (futureHabit ? ' unscheduled' : '')} disabled={busy || futureHabit} onClick={toggle} aria-label={action + title}>
         {check}{copy}{tag}
       </button>
+      {onMark && kindOf(task) === 'habit' && !futureHabit &&
+        <button className="secondary miss-button" disabled={busy} aria-label={missLabel + ' today: ' + title}
+          aria-pressed={habitStatus(task, dateKey()) === 'slip'} onClick={() => onMark(task, 'slip')}>{missLabel}</button>}
       {video && isPlayable(task, video) && <button className="icon-button task-play" title="Play"
         aria-label={'Play ' + title} onClick={() => onPlay(task, video)}><Play size={16}/></button>}
     </>}
   </div>;
 }
 
-export function TaskPanel({ model, projects, view, tab, onTab, sort, onSort, onNew, ...actions }) {
+export function TaskPanel({ model, projects, view, tab, onTab, sort, onSort, onNew, onMark, ...actions }) {
   const { rows, completedRows, done, total } = model;
   const periods = view === 'all' ? ['Today','Upcoming','Completed','All tasks'] : ['All tasks','Open','Completed'];
   const renderRow = entry => <TaskRow key={entry.task.id + (entry.video ? ':' + assignmentKey(entry.video) : '')}
     entry={entry} project={projects.find(p => p.id === entry.task.project_id)}
+    onMark={tab === 'Today' ? onMark : undefined}
     showPriority={actions.editMode || sort === 'Priority'} {...actions}/>;
   return <>
     <TodayProgress done={done} total={total} today={tab === 'Today'}/>

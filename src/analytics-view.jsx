@@ -3,7 +3,7 @@ import {
   CalendarDays, CalendarRange, Check, ChevronLeft, ChevronRight, CircleCheck,
   CirclePlay, Flame, Repeat2, Timer, X,
 } from 'lucide-react';
-import { dateKey, formatDuration, fullDateLabel, kindOf, logsOf } from './planning';
+import { dateKey, formatDuration, fullDateLabel, kindOf, habitStatus } from './planning';
 import { activitySeries, weekDays } from './workspace-tools';
 import { calendarPeriod, completionBars, habitStats, learningStats, taskSnapshot } from './analytics';
 import { activityDays, dsaActivitySeries, localDay, platforms, streak } from './dsa-practice';
@@ -141,13 +141,13 @@ function HabitList({ habits, today }) {
   const days = weekDays(today);
   return <section className="tool-card progress-list">
     <PanelHeading icon={Repeat2} title="Habit streaks" subtitle="Last 7 days"/>
-    {!habits.length && <EmptyList icon={Repeat2} title="No habits yet">Your first check-in starts a streak.</EmptyList>}
+    {!habits.length && <EmptyList icon={Repeat2} title="No habits yet">Days count automatically from each habit’s start date.</EmptyList>}
     {habits.map(({task, current, best}) => <div key={task.id} className="progress-item">
       <div className="progress-name"><strong>{task.title}</strong><StreakLabel count={current}/></div>
       <div className="habit-history">
         <div className="habit-week">{days.map(day => {
-          const log = logsOf(task)[day];
-          const status = log?.status === 'success' ? 'Done' : log?.status === 'slip' ? 'Missed' : day < task.due_date ? 'Not started' : 'No entry';
+          const result = habitStatus(task, day, today);
+          const status = result === 'success' ? 'Done' : result === 'slip' ? 'Missed' : day < task.due_date ? 'Not started' : day === today ? 'Pending' : 'No entry';
           const title = shortDate(day) + ' · ' + status;
           return <span key={day} title={title} role="img" aria-label={title} className={day === today ? 'today' : ''}>
             {weekday(day)[0]}<i className={status === 'Done' ? 'done' : status === 'Missed' ? 'missed' : ''}>
@@ -189,7 +189,7 @@ function ActivityHistory({ rows, practice, dsaSync, label, today }) {
     <PanelHeading title="Activity breakdown" subtitle={label}/>
     <div className="history-totals">
       {[
-        ['Tasks completed', sum(rows, 'tasks')], ['Habit check-ins', sum(rows, 'habits')], ['Logged misses', sum(rows, 'slips')],
+        ['Tasks completed', sum(rows, 'tasks')], ['Habit successes', sum(rows, 'habits')], ['Logged misses', sum(rows, 'slips')],
         ['Videos completed', sum(rows, 'videos')], ['Focus time', formatDuration(60 * sum(rows, 'focusMinutes'))],
       ].map(([title, value]) => <div key={title}><span>{title}</span><strong>{value}</strong></div>)}
     </div>
@@ -230,16 +230,16 @@ export function AnalyticsView({ tasks, tools, practice, dsaSync }) {
   const courses = useMemo(() => tasks.filter(t => kindOf(t) === 'course').map(t => learningStats(t, today))
     .sort((a, b) => Number(a.stats.done) - Number(b.stats.done)), [tasks, today]);
   const week = useMemo(() => calendarPeriod(today, 'week'), [today]);
-  const weekly = useMemo(() => activitySeries(tasks, tools.sessions, week.elapsed), [tasks, tools.sessions, week]);
+  const weekly = useMemo(() => activitySeries(tasks, tools.sessions, week.elapsed, today), [tasks, tools.sessions, week, today]);
   const sessions = tools.sessions.filter(s => week.elapsed.includes(localDay(new Date(s.completed_at)))).length;
   const period = useMemo(() => calendarPeriod(today, unit, back), [today, unit, back]);
   const label = unit === 'week' ? rangeLabel(period.start, period.end) :
     dayDate(period.start).toLocaleDateString('en-GB', {month:'long', year:'numeric'});
   const rows = useMemo(() => {
     const coding = dsaActivitySeries(practice.state, period.elapsed);
-    const series = unit === 'week' && !back ? weekly : activitySeries(tasks, tools.sessions, period.elapsed);
+    const series = unit === 'week' && !back ? weekly : activitySeries(tasks, tools.sessions, period.elapsed, today);
     return series.map((row, i) => ({...row, ...coding[i]}));
-  }, [period, practice.state, unit, back, weekly, tasks, tools.sessions]);
+  }, [period, practice.state, unit, back, weekly, tasks, tools.sessions, today]);
   function changeUnit(next) {
     if (unit !== next) { setUnit(next); setBack(0); }
   }

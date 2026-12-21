@@ -36,7 +36,7 @@ test('analytics separates completed tasks, habit outcomes, videos and focus time
     { kind: 'task', completed: true, due_date: '2026-12-19' },
   ];
   const sessions = [{ completed_at: new Date(2026, 11, 19, 12).toISOString(), duration_seconds: 1500 }];
-  assert.deepEqual(activitySeries(tasks, sessions, ['2026-12-18','2026-12-19']), [
+  assert.deepEqual(activitySeries(tasks, sessions, ['2026-12-18','2026-12-19'], '2026-12-19'), [
     { day: '2026-12-18', tasks: 1, habits: 1, slips: 0, videos: 0, focusMinutes: 0 },
     { day: '2026-12-19', tasks: 1, habits: 0, slips: 1, videos: 2, focusMinutes: 25 },
   ]);

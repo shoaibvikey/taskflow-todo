@@ -1,4 +1,4 @@
-import { dateKey, shiftDate, dayDiff, kindOf, logsOf, streak, courseStats } from './planning.js';
+import { dateKey, shiftDate, dayDiff, kindOf, logsOf, streak, habitProgress, courseStats } from './planning.js';
 import { taskCompletion, weekDays } from './workspace-tools.js';
 
 // Calendar boundaries use date keys, so a clock change doesn't move a completion to another day.
@@ -55,15 +55,8 @@ export function completionBars(snapshot, period, unit) {
 }
 
 export function habitStats(task, today) {
-  const logs = logsOf(task);
-  const successes = Object.keys(logs).filter(d => d <= today && logs[d]?.status === 'success').sort();
-  let best = 0, running = 0, previous;
-  for (const day of successes) {
-    running = previous && dayDiff(day, previous) === 1 ? running + 1 : 1;
-    best = Math.max(best, running);
-    previous = day;
-  }
-  return { task, current: streak(task, today), best };
+  const { current, best } = habitProgress(task, today);
+  return { task, current, best };
 }
 
 export function learningStats(task, today) {

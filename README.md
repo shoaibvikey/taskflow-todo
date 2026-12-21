@@ -5,7 +5,7 @@ A React task workspace for daily habits, YouTube course challenges, and reminder
 ## Features
 
 - One-off tasks with priorities, due dates, reminders and activity history.
-- Daily build or quit habits with success/slip logs, streaks and a calendar heatmap. Select a past day to correct its entry.
+- Build and quit habits automatically count each day at local midnight from the start date, even while Taskflow is closed. Mark a miss or slip to break the streak, or select a past day on the calendar to correct it.
 - YouTube video and playlist challenges. Choose videos per day, hours per day or a finish-in-days goal. Whole-video plans distribute lessons in playlist order, and hour plans can split long videos into segments. Today's and missed assignments appear in the task list. Play opens an embedded YouTube player in Taskflow. Mark each video or segment watched to update progress.
 - Installable web app with an offline shell. Browser notifications can work while the app is open. Supabase-scheduled Web Push can deliver when it is closed.
 - An Android home screen widget companion in `android/` that displays today's tasks. It refreshes on demand and approximately every 30 minutes, subject to Android scheduling.

@@ -171,7 +171,8 @@
 }
 .tag-dot { height: 7px; width: 7px; border-radius: 50%; flex: none; }
 .task-play { border: 1px solid var(--line); background: white; }
-/* Keep project names in one column regardless of which lessons can be played. */
+.task-row .miss-button { flex: none; width: 68px; padding: 0; height: 36px; font-size: 13px; }
+/* Align project names before the widest action in this list. */
 @container (min-width: 551px) {
   .task-panel:has(.task-play) .task-toggle:only-child .project-tag { margin-right: 46px; }
 }
@@ -232,6 +233,14 @@
   .task-play, .toast .toast-undo { height: 44px; min-width: 44px; }
   .task-row.editing { gap: 0 8px; }
   .task-check { min-height: 44px; justify-content: center; width: 44px; margin-left: -10px; }
+}
+@container (min-width: 551px) {
+  .task-panel:has(.miss-button) .task-toggle:only-child .project-tag { margin-right: 80px; }
+  .task-panel:has(.miss-button) .task-row:has(.task-play) .project-tag { margin-right: 34px; }
+}
+@media (max-width: 760px) {
+  .task-row .miss-button { height: 44px; }
+  .task-panel:has(.miss-button) .task-row:has(.task-play) .project-tag { margin-right: 24px; }
 }
 @container (max-width: 550px) {
   .list-toolbar { gap: 6px; }
