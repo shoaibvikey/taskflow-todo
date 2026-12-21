@@ -10,3 +10,6 @@ content_path = "./supabase/templates/confirm-signup.html"
 
 [functions.dsa-sync]
 verify_jwt = true
+
+[functions.music-search]
+verify_jwt = true

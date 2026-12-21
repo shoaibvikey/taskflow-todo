@@ -8,6 +8,10 @@ import { focusTotals, overdueTasks, taskWeek } from './workspace-tools';
 import { localDay, practiceDateLabel } from './dsa-practice';
 import { EmptyList, PanelHeading } from './ui';
 
+const FocusMusic = React.lazy(() => import('./focus-music.jsx').catch(() => ({
+  default: () => <section className="tool-card" role="status">Focus music is unavailable. Reconnect and refresh to try again.</section>,
+})));
+
 export { AnalyticsView } from './analytics-view';
 
 export const toolItems = [
@@ -45,7 +49,7 @@ function SessionHistory({ sessions, cloud }) {
   </section>;
 }
 
-export function FocusView({ tools, tasks }) {
+export function FocusView({ tools, tasks, userId }) {
   const [selected, setSelected] = useState('');
   const timer = tools.timer;
   const locked = !!timer.endsAt || timer.remainingMs !== timer.durationMs;
@@ -87,6 +91,9 @@ export function FocusView({ tools, tasks }) {
         </div>
       </div>
     </section>
+    <React.Suspense fallback={<section className="tool-card" role="status">Loading focus music…</section>}>
+      <FocusMusic key={userId} userId={userId} timer={timer}/>
+    </React.Suspense>
     <SessionHistory sessions={tools.sessions} cloud={tools.cloud}/>
   </div>;
 }

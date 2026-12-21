@@ -174,3 +174,14 @@
   .tool-card :is(.primary,.secondary) { min-height: 44px; }
   .focus-clock { width: min(180px, 75%); }
 }
+
+.tools-pair > .session-history { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .focus-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+  .focus-card > :is(.tool-card-heading, .timer-settings) { grid-column: 1 / -1; margin: 0; }
+  .focus-card .focus-clock { width: clamp(122px, 38vw, 156px); padding: 5px; margin: auto; }
+  .focus-card .focus-clock::after { inset: 9px; }
+  .focus-card .focus-clock strong { font-size: clamp(26px, 8vw, 34px); }
+  .focus-card .tool-actions { display: grid; align-content: center; margin: 0; }
+  .focus-card .tool-actions button { min-width: 0; width: 100%; padding-inline: 8px; }
+}

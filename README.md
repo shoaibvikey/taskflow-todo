@@ -59,11 +59,16 @@ The HTML template is in `supabase/templates/confirm-signup.html`. In the hosted 
 
 New Free plan projects using Supabase's built-in email service cannot edit hosted templates. Custom SMTP, a Send Email hook, or a paid plan is required. The template includes a remotely hosted Taskflow logo, so some email clients may hide it until images are enabled.
 
-### Automatic YouTube import
+### YouTube import and focus music
 
 1. Enable YouTube Data API v3 in a Google Cloud project and create an API key restricted to that API.
 2. Set `YOUTUBE_API_KEY` as a Supabase Edge Function secret.
 3. Deploy `youtube-import` using the Supabase CLI. Signed-in users can then import public videos and playlists of up to 1,000 entries. Unavailable videos are omitted. Manual totals are available without an API key and estimate equal video lengths.
+4. Deploy the authenticated `music-search` function with the same secret. It searches embeddable YouTube music videos on explicit submission. A per-worker burst limit complements Google's shared project quota. Check quota usage before wider rollout.
+
+In Focus timer, search for music or paste a public YouTube or YouTube Music song or playlist link. A watch link with a video ID selects the song. Use the playlist's own share link for the full list. Tap + to queue tracks and use Queue to save a named playlist in this browser. Loading a playlist replaces the current queue. Saved playlists are specific to the signed-in user on this device. Private YouTube libraries are not accessed.
+
+With Sync with timer enabled, the first queued track starts when you start focusing. Pausing or resetting the timer or reaching a break pauses the music. Resuming focus restarts only music the timer paused. Leaving the view stops playback. Keep the player visible and use its play button if the browser blocks automatic playback.
 
 Embedded playback uses YouTube's privacy-enhanced player. Videos that disallow embedding may be unavailable. YouTube may display its own branding, links and ads. Manually entered totals have no video IDs for playback.
 
@@ -85,6 +90,7 @@ Example CLI commands after installing and signing in to the Supabase CLI:
 supabase link --project-ref PROJECT_REF
 supabase secrets set --env-file .env.push.local
 supabase functions deploy youtube-import
+supabase functions deploy music-search
 supabase functions deploy send-reminders
 ```
 
@@ -120,7 +126,7 @@ Push to `main` to build and deploy GitHub Pages. In repository Settings → Page
 ```sh
 npm test
 npm run build
-deno check --node-modules-dir=none supabase/functions/youtube-import/index.ts supabase/functions/send-reminders/index.ts
+deno check --node-modules-dir=none supabase/functions/youtube-import/index.ts supabase/functions/music-search/index.ts supabase/functions/send-reminders/index.ts
 deno test --node-modules-dir=none tests/push.test.ts
 ```
 

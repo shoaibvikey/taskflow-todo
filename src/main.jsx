@@ -393,7 +393,7 @@ function Workspace({ user }) {
         {view === 'dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> :
           <DsaPracticeView key={user.id} practice={dsa} dsaSync={dsaSync} editor={modal?.type === 'dsa' ? modal.editor : null}
             setEditor={openPracticeEditor} closeEditor={closeModal}/>)}
-        {view==='focus' && <FocusView tools={tools} tasks={data.tasks}/>}
+        {view==='focus' && <FocusView userId={user.id} tools={tools} tasks={data.tasks}/>}
         {view==='schedule' && <ScheduleView tools={tools} tasks={data.tasks} onMove={scheduling.move} moving={scheduling.moving} lastMove={scheduling.lastMove}/>}
         {view==='analytics' && <AnalyticsView tasks={data.tasks} tools={tools} practice={dsa} dsaSync={dsaSync}/>}
         {!featureView && <>
