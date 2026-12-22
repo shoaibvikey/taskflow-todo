@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  AlertCircle, Bell, Check, CheckCircle2, CirclePlay, Code2, Info, ListChecks, LogOut,
+  AlertCircle, Bell, CalendarDays, Check, CheckCircle2, CirclePlay, Code2, Info, ListChecks, LogOut,
   Menu, PanelLeftClose, Pencil, Plus, RefreshCw, Repeat2, Target, Trash2, X,
 } from 'lucide-react';
 import { supabase, colors, dateKey, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
@@ -16,6 +16,7 @@ import { taskListModel } from './task-list';
 import { RecurrenceForm } from './recurrence-form';
 import { isRecurring, occurrenceDone, nextOccurrence } from './task-recurrence';
 import { TaskPanel, QuickAdd } from './task-panel';
+import { TaskCalendarView } from './task-calendar-view';
 import { VideoWatchModal } from './video-player';
 import { useReminders, removePush } from './reminders';
 import { ReminderPage } from './reminder-page';
@@ -36,6 +37,7 @@ import './account.css';
 const uid = () => crypto.randomUUID();
 const navItems = [
   { id: 'all', label: 'All tasks', icon: ListChecks },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'habits', label: 'Habits', icon: Repeat2 },
   { id: 'courses', label: 'Courses', icon: CirclePlay },
   { id: 'dsa', label: 'Coding platform', icon: Code2 },
@@ -378,7 +380,7 @@ function Workspace({ user }) {
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const toolView = toolItems.some(item => item.id === view);
-  const featureView=['habits','courses','reminders','dsa'].includes(view) || toolView;
+  const featureView=['calendar','habits','courses','reminders','dsa'].includes(view) || toolView;
   const openPracticeEditor = editor => setModal({ type: 'dsa', editor });
   const collection = view === 'habits' || view === 'courses'
     ? data.tasks.filter(task => kindOf(task) === (view === 'habits' ? 'habit' : 'course')) : null;
@@ -439,7 +441,7 @@ function Workspace({ user }) {
             <Plus size={17}/><span>Log<span className="dsa-action-label"> practice</span></span>
           </button>
         </>}
-        {view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
+        {view!=='calendar'&&view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
         {(view === 'courses' || view === 'habits') && <button className="primary list-add"
           disabled={!ready}
           onClick={() => setModal({type: view === 'courses' ? 'course-form' : 'habit'})}>
@@ -451,6 +453,15 @@ function Workspace({ user }) {
       <div className="content workspace-content list-content">
         {appUpdate && <div className="load-error" role="status">A Taskflow update is ready. <button onClick={()=>window.location.reload()}>Reload app</button></div>}
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
+        {view === 'calendar' && <TaskCalendarView tasks={data.tasks} projects={data.projects} today={day} busy={busy}
+          onAdd={date => setModal({type:'task', task:{...taskDraft(), due_date:date}})}
+          onOpen={(entry, date) => {
+            if (kindOf(entry.task) === 'habit' && date && date <= day) setModal({type:'day',taskId:entry.task.id,day:date});
+            else if (kindOf(entry.task) === 'course') openTask(entry.task);
+            else if (kindOf(entry.task) === 'habit') openTask(entry.task);
+            else openTask(entry.task);
+          }}
+          onToggle={toggleTask}/>}
         {view === 'habits' && <div className="feature-grid">
           {collection.map(task => <HabitCard key={task.id} task={task} busy={busy} editMode={editMode}
             onMark={markHabit} onEdit={editItem} onDelete={deleteItem}
