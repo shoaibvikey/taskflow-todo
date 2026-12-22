@@ -14,7 +14,6 @@ dump="$(mktemp)"
 trap 'rm -f "$dump"' EXIT
 docker exec "$container" pg_dump -U taskflow_lab -Fc taskflow_load_test > "$dump"
 docker exec "$container" createdb -U taskflow_lab -T template0 taskflow_restore_test
-docker exec "$container" psql -U taskflow_lab -d taskflow_restore_test -v ON_ERROR_STOP=1 -c 'drop schema public cascade'
 docker exec -i "$container" pg_restore -U taskflow_lab -d taskflow_restore_test --exit-on-error < "$dump"
 result="$(docker exec "$container" psql -U taskflow_lab -d taskflow_restore_test -At -v ON_ERROR_STOP=1 -c "
   select (select count(*) from auth.users) = 10000
