@@ -10,6 +10,7 @@ import { Brand, BrandLoader } from './brand';
 import { AuthScreen } from './auth-screen';
 import { Profile } from './profile';
 import { MfaChallenge, MfaUnavailable, useMfaGate } from './mfa';
+import { canRefresh, refreshDelay, retryDelay } from './sync-timing';
 import { accountSession, authCallbackError, profileDetails } from './account';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
 import { kindOf, scheduledOn, withLog, toggleHabit, toggleAssignment } from './planning';
@@ -147,6 +148,7 @@ function Workspace({ user }) {
   const setData = React.useCallback(update => { revision.current++; setDataState(update); }, []);
   const [refreshing, setRefreshing] = useState(false);
   const refreshFlight = useRef(false);
+  const refreshTiming = useRef({ lastAttempt: Date.now(), nextAllowed: 0, failures: 0 });
   const [appUpdate, setAppUpdate] = useState(false);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -198,16 +200,22 @@ function Workspace({ user }) {
   }, [user.id]);
   async function refreshWorkspace(manual = false) {
     if (refreshFlight.current || writing.current || !navigator.onLine) return;
+    const timing = refreshTiming.current;
+    if (!manual && !canRefresh(timing)) return;
+    timing.lastAttempt = Date.now();
     const version = revision.current;
     refreshFlight.current = true;
     if (manual) setRefreshing(true);
     try {
       const remote = await loadRemote(user.id, { seedDefaults: false });
+      timing.failures = 0; timing.nextAllowed = 0;
       if (revision.current === version && !writing.current) {
         setData(remote); setLoadError(false); setReady(true);
         if (manual) notify('Workspace is up to date.', 'success');
       }
     } catch {
+      timing.failures++;
+      timing.nextAllowed = Date.now() + retryDelay(timing.failures);
       if (manual) notify('Could not refresh. Your current workspace is still available.', 'error');
     } finally { refreshFlight.current = false; if (manual) setRefreshing(false); }
   }
@@ -216,13 +224,15 @@ function Workspace({ user }) {
   useEffect(() => {
     if (!ready) return;
     const refresh = () => { if (document.visibilityState === 'visible') refreshRef.current(); };
-    const interval = setInterval(refresh, 120000);
+    let timer;
+    const schedule = () => { timer = setTimeout(() => { refresh(); schedule(); }, refreshDelay()); };
+    schedule();
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);
     window.addEventListener('pageshow', refresh);
     window.addEventListener('online', refresh);
     return () => {
-      clearInterval(interval);
+      clearTimeout(timer);
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('pageshow', refresh);

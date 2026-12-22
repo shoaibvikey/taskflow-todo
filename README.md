@@ -124,6 +124,7 @@ Push to `main` to build and deploy GitHub Pages. In repository Settings → Page
 ## Checks
 
 See [Security and production operations](docs/security.md) for security controls, deployment and launch checks.
+See [Launch readiness](docs/launch-readiness.md) for load testing and operational checks.
 
 ```sh
 npm test

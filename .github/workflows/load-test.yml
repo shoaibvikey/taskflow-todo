@@ -1,0 +1,37 @@
+name: Isolated PostgreSQL load test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: taskflow_lab
+          POSTGRES_PASSWORD: taskflow_lab
+          POSTGRES_DB: taskflow_load_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskflow_lab -d taskflow_load_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test 10,000 synthetic users
+        shell: bash
+        run: node scripts/load-local.mjs --ci-service | tee load-report.json
+        env:
+          TASKFLOW_EPHEMERAL_DB: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskflow-postgres-load-report
+          path: load-report.json
