@@ -30,7 +30,7 @@ before(async()=>{
     grant usage on schema auth to anon,authenticated,service_role;
     grant execute on function auth.jwt(), auth.uid() to anon,authenticated,service_role;
   `);
-  for(const file of ['schema.sql','features.sql','project-removal.sql','workspace-tools.sql','dsa-practice.sql','security-hardening.sql','rls-performance.sql'])
+  for(const file of ['schema.sql','features.sql','project-removal.sql','workspace-tools.sql','dsa-practice.sql','security-hardening.sql','rls-performance.sql','foreign-key-indexes.sql'])
     await db.exec(await readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));
   await db.query('insert into auth.users values ($1),($2)',[alice,bob]);
   await db.query("insert into public.tasks(id,user_id,title) values ($1,$2,'Private task')",[task,alice]);
