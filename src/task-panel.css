@@ -259,7 +259,7 @@
   .list-toolbar { gap: 2px; }
 }
 
-.recurrence-form { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; }
+.recurrence-form { margin-top: 4px; }
 .recurrence-form fieldset { border: 0; padding: 0; margin: 0 0 15px; min-width: 0; }
 .recurrence-form legend { margin-bottom: 7px; }
 .recurrence-options { display: flex; flex-wrap: wrap; gap: 6px; }
