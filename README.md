@@ -151,3 +151,10 @@ To enable live sync and account storage on an existing Supabase project
 3. Deploy the function with `npx supabase functions deploy dsa-sync --project-ref PROJECT_REF`.
 
 Replace `PROJECT_REF` with the project reference from the Supabase dashboard. The function requires a signed-in Taskflow session. No platform passwords or API keys are needed. Until the table is configured, practice changes are kept on the device. Pending device changes are uploaded when cloud storage becomes available.
+
+
+### Recurring tasks and app updates
+
+Apply `supabase/task-recurrence.sql` to existing databases before deploying the updated app. Deploy `send-reminders` with its shared recurrence module for background notifications. The task form supports daily, weekly, monthly and yearly schedules, intervals, selected months, weekday patterns and an optional end date. Dates absent from a month are skipped. Each occurrence has a separate completion record.
+
+The workspace refreshes when opened, focused or brought back online, and every two minutes while visible. The header refresh button fetches workspace data on demand. Installed web apps check for updates when focused. A new version reloads automatically when no form is open and the focus view is inactive. The update banner lets you reload when ready.

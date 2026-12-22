@@ -1,3 +1,4 @@
+import { isRecurring, recurrenceMatches, occurrenceDone } from '../_shared/task-recurrence.js';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { sendNotification } from 'npm:web-push-neo@0.1.2';
 
@@ -44,15 +45,15 @@ Deno.serve(async req=>{
     if(!allowedEndpoint(sub.endpoint))continue;
     let today:string;
     try{today=parts(new Date(now),sub.timezone).day;}catch{continue;}
-    const {data:tasks,error:taskError}=await db.from('tasks').select('id,title,kind,completed,due_date,reminder_time,reminder_lead,activity,course').eq('user_id',sub.user_id).not('reminder_time','is',null).not('due_date','is',null);
+    const {data:tasks,error:taskError}=await db.from('tasks').select('id,title,kind,completed,due_date,reminder_time,reminder_lead,activity,course,recurrence').eq('user_id',sub.user_id).not('reminder_time','is',null).not('due_date','is',null);
     if(taskError){failed++;continue;}
     for(const t of tasks||[]) {
       if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t.reminder_time))continue;
       const kind=t.kind||'task';
-      if(kind==='task'&&t.completed||kind==='course'&&completedCourse(t))continue;
-      const days=kind==='task'?[t.due_date]:[shift(today,-1),today,shift(today,1)].filter(d=>d>=t.due_date);
+      if(kind==='task'&&!isRecurring(t)&&t.completed||kind==='course'&&completedCourse(t))continue;
+      const days=isRecurring(t)?[shift(today,-1),today,shift(today,1)].filter(d=>recurrenceMatches(t.recurrence,t.due_date,d)):kind==='task'?[t.due_date]:[shift(today,-1),today,shift(today,1)].filter(d=>d>=t.due_date);
       for(const day of days) {
-        if(kind==='habit'&&t.activity?.[day])continue;
+        if(kind==='habit'&&t.activity?.[day]||isRecurring(t)&&occurrenceDone(t,day))continue;
         let at:number;
         try{at=zoned(day,t.reminder_time,sub.timezone)-Math.min(1440,Math.max(0,t.reminder_lead||0))*60000;}catch{continue;}
         if(now<at||now>=at+300000)continue;

@@ -1,4 +1,4 @@
-const CACHE='taskflow-v4';
+const CACHE='taskflow-v5';
 const BASE=new URL('./',self.location.href).href;
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{

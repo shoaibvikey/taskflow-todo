@@ -1,9 +1,10 @@
+import { isRecurring, recurrenceMatches, occurrenceDone } from './task-recurrence.js';
 import { dateKey, shiftDate, kindOf, logsOf, habitStatus } from './planning.js';
 
 export const FOCUS_MINUTES = 25;
 export const BREAK_MINUTES = 5;
 export function overdueTasks(tasks, today = dateKey()) {
-  return tasks.filter(t => kindOf(t) === 'task' && !t.completed && /^\d{4}-\d{2}-\d{2}$/.test(t.due_date || '') && t.due_date < today);
+  return tasks.filter(t => kindOf(t) === 'task' && !isRecurring(t) && !t.completed && /^\d{4}-\d{2}-\d{2}$/.test(t.due_date || '') && t.due_date < today);
 }
 export function remainingMs(timer, now = Date.now()) {
   return timer?.endsAt ? Math.max(0, timer.endsAt - now) : Math.max(0, timer?.remainingMs || 0);
@@ -35,6 +36,10 @@ export function activitySeries(tasks, sessions, days, today = dateKey()) {
     const logs = logsOf(task);
     const kind = kindOf(task);
     if (kind === 'task') {
+      if (isRecurring(task)) {
+        for (const [day, log] of Object.entries(logs)) if (series.has(day) && log?.status==='success') series.get(day).tasks++;
+        continue;
+      }
       const { day } = taskCompletion(task);
       if (series.has(day)) series.get(day).tasks++;
     } else if (kind === 'habit') {
@@ -61,7 +66,9 @@ export function taskWeek(tasks, today = dateKey()) {
   const days = weekDays(shiftDate(today, 6));
   const byDate = new Map(days.map(day => [day, []]));
   for (const task of tasks) {
-    if (kindOf(task) === 'task' && !task.completed) byDate.get(task.due_date)?.push(task);
+    if (isRecurring(task)) {
+      for (const day of days) if (recurrenceMatches(task.recurrence,task.due_date,day) && !occurrenceDone(task,day)) byDate.get(day).push(task);
+    } else if (kindOf(task) === 'task' && !task.completed) byDate.get(task.due_date)?.push(task);
   }
   return days.map(day => ({ day, tasks: byDate.get(day) }));
 }

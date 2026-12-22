@@ -1,3 +1,4 @@
+import { isRecurring, nextOccurrence } from './task-recurrence.js';
 import {
   assignmentDone, courseStats, dateKey, doneOn, dueVideoAssignments, kindOf,
   matchesTaskPeriod, scheduledOn,
@@ -14,6 +15,7 @@ function compareTasks(a, b, sort) {
 
 function matchesProject(task, view, tab, day) {
   if (!view.startsWith('project:') || task.project_id !== view.slice(8)) return false;
+  if (isRecurring(task) && (tab==='Open' || tab==='Completed')) return tab==='Completed' ? matchesTaskPeriod(task,'Completed',day) : !!nextOccurrence(task.recurrence,task.due_date,day);
   if (tab !== 'Open' && tab !== 'Completed') return true;
   const complete = kindOf(task) === 'course' ? courseStats(task).done : doneOn(task, day, day);
   return tab === 'Completed' ? complete : !complete;
@@ -30,7 +32,7 @@ export function taskListModel(tasks, {
     // Count the same assignments that appear in Today, even on other tabs.
     const entries = kindOf(task) === 'course'
       ? dueVideoAssignments(task, day).map(video => ({ task, video }))
-      : scheduledOn(task, day) ? [{ task }] : [];
+      : scheduledOn(task, day) ? [{ task, ...(isRecurring(task)?{occurrence:day}:{}) }] : [];
     for (const entry of entries) {
       const complete = entry.video ? assignmentDone(task, entry.video) : doneOn(task, day, day);
       total++;
@@ -42,10 +44,26 @@ export function taskListModel(tasks, {
       // Editing acts on the course itself, once per course.
       if (editMode && entries.length) rows.push({ task });
     } else if (view === 'all' && matchesTaskPeriod(task, tab, day)) {
-      if (tab === 'All tasks' && !editMode && entries.length) rows.push(...entries);
+      if (isRecurring(task) && !editMode) {
+        if (tab==='Completed') {
+          for (const [occurrence, log] of Object.entries(task.activity || {}))
+            if (log?.status==='success') rows.push({task,occurrence});
+        } else {
+          const occurrence=nextOccurrence(task.recurrence,task.due_date,tab==='Upcoming' ? new Date(Date.parse(day+'T12:00:00Z')+86400000).toISOString().slice(0,10) : day);
+          if (occurrence) rows.push({task,occurrence});
+        }
+      } else if (tab === 'All tasks' && !editMode && entries.length) rows.push(...entries);
       else rows.push({ task });
     } else if (matchesProject(task, view, tab, day)) {
-      rows.push({ task });
+      if (isRecurring(task) && !editMode) {
+        if (tab==='Completed') {
+          for (const [occurrence, log] of Object.entries(task.activity || {}))
+            if (log?.status==='success') rows.push({task,occurrence});
+        } else {
+          const occurrence=nextOccurrence(task.recurrence,task.due_date,day);
+          if (occurrence) rows.push({task,occurrence});
+        }
+      } else rows.push({ task });
     }
   }
 

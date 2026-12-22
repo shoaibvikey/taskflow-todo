@@ -34,9 +34,11 @@ export function readLocal() {
 export function writeLocal(data) {
   try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch { /* Storage may be disabled. */ }
 }
-export async function loadRemote(userId) {
-  const seed = await supabase.from('projects').upsert(defaultProjects.map(p => ({ ...p, user_id: userId })), { onConflict: 'user_id,id', ignoreDuplicates: true });
-  if (seed.error) throw seed.error;
+export async function loadRemote(userId, { seedDefaults = true } = {}) {
+  if (seedDefaults) {
+    const seed = await supabase.from('projects').upsert(defaultProjects.map(p => ({ ...p, user_id: userId })), { onConflict: 'user_id,id', ignoreDuplicates: true });
+    if (seed.error) throw seed.error;
+  }
   const [projects, tasks] = await Promise.all([
     supabase.from('projects').select('*').eq('user_id', userId).is('archived_at', null).order('created_at'),
     supabase.from('tasks').select('*').eq('user_id', userId).order('created_at'),

@@ -1,3 +1,4 @@
+import { isRecurring, recurrenceMatches, nextOccurrence } from './task-recurrence.js';
 export function dateKey(offset = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
@@ -98,9 +99,11 @@ export function habitProgress(task, today = dateKey()) {
 export function doneOn(t, day = dateKey(), today = dateKey()) {
   if (kindOf(t)==='habit') return habitStatus(t, day, today) === 'success';
   if (kindOf(t)==='course') { const s=courseStats(t); return s.done || s.today >= s.target; }
+  if (isRecurring(t)) return t.activity?.[day]?.status === 'success';
   return !!t.completed;
 }
 export function scheduledOn(t, day = dateKey()) {
+  if (isRecurring(t)) return recurrenceMatches(t.recurrence, t.due_date, day);
   if (kindOf(t)==='habit') return !t.due_date || t.due_date <= day;
   if (kindOf(t)==='course') return (!t.due_date || t.due_date <= day) && !courseStats(t).done;
   return t.due_date === day;
@@ -108,6 +111,11 @@ export function scheduledOn(t, day = dateKey()) {
 export function matchesTaskPeriod(t, period, day=dateKey()) {
   const kind=kindOf(t);
   if (period==='Today') return kind==='course' ? dueVideoAssignments(t,day).length>0 : scheduledOn(t,day);
+  if (isRecurring(t)) {
+    if (period==='Upcoming') return !!nextOccurrence(t.recurrence,t.due_date,shiftDate(day,1));
+    if (period==='Completed') return Object.values(t.activity || {}).some(log=>log?.status==='success');
+    return true;
+  }
   if (period==='Upcoming') {
     if (kind==='course') return videoSchedule(t).some(a=>a.day>day&&!assignmentDone(t,a));
     return !!t.due_date && t.due_date>day && !t.completed;

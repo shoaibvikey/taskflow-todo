@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   AlertCircle, Bell, Check, CheckCircle2, CirclePlay, Code2, Info, ListChecks, LogOut,
-  Menu, PanelLeftClose, Pencil, Plus, Repeat2, Target, Trash2, X,
+  Menu, PanelLeftClose, Pencil, Plus, RefreshCw, Repeat2, Target, Trash2, X,
 } from 'lucide-react';
 import { supabase, colors, dateKey, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal, OptionalMark } from './ui';
@@ -13,6 +13,8 @@ import { accountSession, authCallbackError, profileDetails } from './account';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
 import { kindOf, scheduledOn, withLog, toggleHabit, toggleAssignment } from './planning';
 import { taskListModel } from './task-list';
+import { RecurrenceForm } from './recurrence-form';
+import { isRecurring, occurrenceDone, nextOccurrence } from './task-recurrence';
 import { TaskPanel, QuickAdd } from './task-panel';
 import { VideoWatchModal } from './video-player';
 import { useReminders, removePush } from './reminders';
@@ -60,12 +62,13 @@ function TaskForm({ task, projects, onSave, onClose, busy }) {
   const [form, setForm] = useState(task);
   const change = e => setForm(v => ({ ...v, [e.target.name]: e.target.value }));
   return <Modal title={task.id ? 'Edit task' : 'New task'} className="task-form-modal" onClose={onClose}>
-    <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), project_id: form.project_id || null, due_date: form.due_date || null, reminder_time: form.reminder_time || null, reminder_lead: Number(form.reminder_lead)||0 }); }}>
+    <form onSubmit={e => { e.preventDefault(); if (form.title.trim()) onSave({ ...form, title: form.title.trim(), ...(form.recurrence ? {completed:false} : {}), project_id: form.project_id || null, due_date: form.due_date || null, reminder_time: form.reminder_time || null, reminder_lead: Number(form.reminder_lead)||0 }); }}>
       <label>Task name<input name="title" value={form.title} onChange={change} placeholder="e.g. Review project proposal" maxLength={200} required/></label>
       <div className="form-grid"><label>Project <OptionalMark/><select name="project_id" value={form.project_id || ''} onChange={change}><option value="">No project</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label>Priority<select name="priority" value={form.priority} onChange={change}>{['Low','Medium','High'].map(p => <option key={p}>{p}</option>)}</select></label></div>
       <label>Notes <OptionalMark/><textarea name="notes" value={form.notes || ''} onChange={change} rows="3" placeholder="Add context or next steps"/></label>
-      <label>Due date <OptionalMark/><input type="date" name="due_date" value={form.due_date || ''} onChange={change}/></label>
+      <label>{form.recurrence ? 'Start date' : 'Due date'} {!form.recurrence && <OptionalMark/>}<input type="date" name="due_date" required={!!form.recurrence} value={form.due_date || ''} onChange={change}/></label>
+      <RecurrenceForm rule={form.recurrence} start={form.due_date} onChange={recurrence=>setForm(v=>({...v,recurrence, due_date:recurrence ? v.due_date || dateKey() : v.due_date}))}/>
       <div className="form-grid"><label>Reminder time <OptionalMark/><input type="time" name="reminder_time" value={form.reminder_time||''} onChange={change}/></label>
       <label>Remind before<select name="reminder_lead" value={form.reminder_lead||0} onChange={change}><option value="0">At time</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label></div>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : task.id ? 'Save' : 'Add task'}</button></div>
@@ -131,7 +134,13 @@ function App() {
 }
 
 function Workspace({ user }) {
-  const [data, setData] = useState({ tasks: [], projects: [] });
+  const [data, setDataState] = useState({ tasks: [], projects: [] });
+  const revision = useRef(0);
+  const writing = useRef(false);
+  const setData = React.useCallback(update => { revision.current++; setDataState(update); }, []);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshFlight = useRef(false);
+  const [appUpdate, setAppUpdate] = useState(false);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState('all');
@@ -141,7 +150,8 @@ function Workspace({ user }) {
   const [adding, setAdding] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [drawer, setDrawer] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  function setBusy(value) { writing.current = value; if (value) revision.current++; setBusyState(value); }
   const [toast, setToast] = useState(() => authCallbackError(window.location) === 'expired' ? {
     tone: 'error', title: 'This email link has expired or was already used.',
     description: 'Open My profile to request a new password reset link.',
@@ -179,6 +189,62 @@ function Workspace({ user }) {
     }).catch(() => { if (alive) setLoadError(true); });
     return () => { alive = false; };
   }, [user.id]);
+  async function refreshWorkspace(manual = false) {
+    if (refreshFlight.current || writing.current || !navigator.onLine) return;
+    const version = revision.current;
+    refreshFlight.current = true;
+    if (manual) setRefreshing(true);
+    try {
+      const remote = await loadRemote(user.id, { seedDefaults: false });
+      if (revision.current === version && !writing.current) {
+        setData(remote); setLoadError(false); setReady(true);
+        if (manual) notify('Workspace is up to date.', 'success');
+      }
+    } catch {
+      if (manual) notify('Could not refresh. Your current workspace is still available.', 'error');
+    } finally { refreshFlight.current = false; if (manual) setRefreshing(false); }
+  }
+  const refreshRef = useRef(refreshWorkspace);
+  refreshRef.current = refreshWorkspace;
+  useEffect(() => {
+    if (!ready) return;
+    const refresh = () => { if (document.visibilityState === 'visible') refreshRef.current(); };
+    const interval = setInterval(refresh, 120000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [ready, user.id]);
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    let controlled = !!navigator.serviceWorker.controller;
+    const changed = () => {
+      if (controlled) setAppUpdate(true);
+      controlled = true;
+    };
+    const check = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine)
+        navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', changed);
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', changed);
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  useEffect(() => {
+    if (appUpdate && !modal && !adding && !busy && view !== 'focus') window.location.reload();
+  }, [appUpdate, modal, adding, busy, view]);
   useEffect(() => {
     const handler = e => {
       if (e.key === 'Escape') { setDrawer(false); }
@@ -223,7 +289,7 @@ function Workspace({ user }) {
       if (!keepOpen) setModal(null);
       const name=kindOf(item)==='habit'?'Habit':kindOf(item)==='course'?'Course':'Task';
       if (previous) {
-        notify({tone: 'success', title: name === 'Task' ? (item.completed ? 'Task completed' : 'Task reopened') : 'Activity saved',
+        notify({tone: 'success', title: name === 'Task' ? (isRecurring(item) ? 'Occurrence updated' : item.completed ? 'Task completed' : 'Task reopened') : 'Activity saved',
           undo: { before: previous, after: item, owner: user?.id }});
       } else {
         notify({tone:'success',title:form.id?(keepOpen?'Activity saved':name+' updated'):name+' created'});
@@ -250,8 +316,14 @@ function Workspace({ user }) {
     const today = dateKey();
     if (!busy && scheduledOn(task, today)) return saveTask(toggleHabit(task, today, status), true, task);
   }
-  async function toggleTask(task, video) {
+  async function toggleTask(task, video, occurrence) {
     if (busy) return;
+    if (isRecurring(task)) {
+      occurrence ||= nextOccurrence(task.recurrence, task.due_date, day);
+      if (!occurrence) return;
+      const complete = !occurrenceDone(task, occurrence);
+      return saveTask(withLog({ ...task, completed: false }, occurrence, complete ? { status: 'success' } : null), true, task);
+    }
     if (video) return saveTask(toggleAssignment(task, video), true, task);
     const kind = kindOf(task);
     if (kind === 'course') return openTask(task);
@@ -355,6 +427,8 @@ function Workspace({ user }) {
           </time>
           <h1>{title}</h1>
         </div>
+        <button className="secondary header-action header-icon" aria-label="Refresh workspace" title="Refresh workspace"
+          disabled={refreshing || busy || !ready} onClick={()=>refreshWorkspace(true)}><RefreshCw size={19} className={refreshing?'refresh-spinning':''}/></button>
         {view === 'dsa' && <>
           <button className="secondary dsa-goal" aria-label="Edit daily activity goal" title="Edit daily activity goal"
             disabled={dsa.status === 'loading'} onClick={() => openPracticeEditor({ type: 'goal' })}>
@@ -375,6 +449,7 @@ function Workspace({ user }) {
           onClick={() => setAdding(open => !open)}><Plus size={17}/>Add task</button>}
       </header>
       <div className="content workspace-content list-content">
+        {appUpdate && <div className="load-error" role="status">A Taskflow update is ready. <button onClick={()=>window.location.reload()}>Reload app</button></div>}
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {view === 'habits' && <div className="feature-grid">
           {collection.map(task => <HabitCard key={task.id} task={task} busy={busy} editMode={editMode}

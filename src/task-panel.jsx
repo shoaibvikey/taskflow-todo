@@ -4,6 +4,7 @@ import {
   ClipboardList, Clock3, Flag, History, Pencil, Play, Plus, Repeat2, SlidersHorizontal, Trash2, X,
 } from 'lucide-react';
 import { assignmentDone, assignmentKey, dateKey, dateLabel, doneOn, formatDuration, habitStatus, kindOf, scheduledOn } from './planning';
+import { isRecurring } from './task-recurrence';
 import { isPlayable } from './video-utils';
 
 export function QuickAdd({ busy, onSave, onDetails, onCancel }) {
@@ -32,7 +33,7 @@ function TodayProgress({ done, total, today }) {
   </div>;
 }
 
-function Details({ task, video, showPriority }) {
+function Details({ task, video, occurrence, showPriority }) {
   const kind = kindOf(task);
   if (video) return <span className="task-meta">
     <CirclePlay size={14}/>
@@ -40,7 +41,8 @@ function Details({ task, video, showPriority }) {
       {formatDuration(video.end - video.start)}{video.start > 0 || video.end < video.seconds ? ' segment' : ''}</span>
   </span>;
   if (kind === 'course') return <span className="task-meta"><CirclePlay size={14}/>Course challenge</span>;
-  const overdue = task.due_date && task.due_date < dateKey() && !task.completed;
+  const due = occurrence || task.due_date;
+  const overdue = !isRecurring(task) && task.due_date && task.due_date < dateKey() && !task.completed;
   const time = task.reminder_time && new Date('2000-01-01T' + task.reminder_time)
     .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
   if (kind === 'habit') return <span className="task-meta"><Repeat2 size={14}/>
@@ -49,7 +51,8 @@ function Details({ task, video, showPriority }) {
   return <span className="task-meta">
     {time ? <Clock3 size={14}/> : <CalendarDays size={14}/>}
     <span className={overdue ? 'overdue' : ''}>
-      {time && task.due_date === dateKey() ? time : [dateLabel(task.due_date), time].filter(Boolean).join(' · ')}
+      {isRecurring(task) && <Repeat2 size={14}/>}
+      {time && due === dateKey() ? time : [dateLabel(due), time].filter(Boolean).join(' · ')}
     </span>
     {(showPriority || task.priority === 'High') && task.priority &&
       <span className={'task-flag' + (task.priority === 'High' ? ' high' : '')}><Flag size={12}/>{task.priority}</span>}
@@ -57,8 +60,8 @@ function Details({ task, video, showPriority }) {
 }
 
 function TaskRow({ entry, project, busy, editMode, showPriority, onToggle, onMark, onPlay, onEdit, onHistory, onDelete }) {
-  const { task, video } = entry;
-  const complete = video ? assignmentDone(task, video) : doneOn(task);
+  const { task, video, occurrence } = entry;
+  const complete = video ? assignmentDone(task, video) : doneOn(task, occurrence || dateKey());
   const title = video ? video.title : task.title;
   const futureHabit = kindOf(task) === 'habit' && !scheduledOn(task);
   const missLabel = task.habit_mode === 'quit' ? 'Slip' : 'Missed';
@@ -69,10 +72,10 @@ function TaskRow({ entry, project, busy, editMode, showPriority, onToggle, onMar
   </span>;
   const copy = <span className="task-details">
     <span className="task-name">{title}</span>
-    <Details task={task} video={video} showPriority={showPriority}/>
+    <Details task={task} video={video} occurrence={occurrence} showPriority={showPriority}/>
   </span>;
   const tag = project && <span className={'project-tag ' + project.color}><span className="tag-dot"/>{project.name}</span>;
-  const toggle = () => onToggle(task, video);
+  const toggle = () => onToggle(task, video, occurrence);
   return <div className={'task-row' + (complete ? ' is-complete' : '') + (editMode ? ' editing' : '')}>
     {editMode ? <>
       <button className="task-check" disabled={busy || futureHabit} aria-label={action + title} onClick={toggle}>{check}</button>
@@ -98,7 +101,7 @@ function TaskRow({ entry, project, busy, editMode, showPriority, onToggle, onMar
 export function TaskPanel({ model, projects, view, tab, onTab, sort, onSort, onNew, onMark, ...actions }) {
   const { rows, completedRows, done, total } = model;
   const periods = view === 'all' ? ['Today','Upcoming','Completed','All tasks'] : ['All tasks','Open','Completed'];
-  const renderRow = entry => <TaskRow key={entry.task.id + (entry.video ? ':' + assignmentKey(entry.video) : '')}
+  const renderRow = entry => <TaskRow key={entry.task.id + (entry.video ? ':' + assignmentKey(entry.video) : entry.occurrence ? ':' + entry.occurrence : '')}
     entry={entry} project={projects.find(p => p.id === entry.task.project_id)}
     onMark={tab === 'Today' ? onMark : undefined}
     showPriority={actions.editMode || sort === 'Priority'} {...actions}/>;

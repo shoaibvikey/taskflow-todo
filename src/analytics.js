@@ -1,3 +1,4 @@
+import { isRecurring, nextOccurrence, occurrenceDone } from './task-recurrence.js';
 import { dateKey, shiftDate, dayDiff, kindOf, logsOf, streak, habitProgress, courseStats } from './planning.js';
 import { taskCompletion, weekDays } from './workspace-tools.js';
 
@@ -23,6 +24,17 @@ export function taskSnapshot(tasks, today = dateKey()) {
   let completed = 0, pending = 0, overdue = 0, estimated = 0, undated = 0;
   for (const task of tasks) {
     if (kindOf(task) !== 'task') continue;
+    if (isRecurring(task)) {
+      const logs=Object.entries(logsOf(task)).filter(([day,log])=>log?.status==='success' && day<=today);
+      for (const [day] of logs) {
+        completed++;
+        if (!byDate.has(day)) byDate.set(day, []);
+        byDate.get(day).push({day, id:task.id, title:task.title, estimated:false});
+      }
+      const next=nextOccurrence(task.recurrence,task.due_date,today);
+      if (next && !occurrenceDone(task,next)) pending++;
+      continue;
+    }
     if (!task.completed) {
       if (task.due_date && task.due_date < today) overdue++;
       else pending++;

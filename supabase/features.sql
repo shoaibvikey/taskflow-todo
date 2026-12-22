@@ -30,3 +30,6 @@ grant select,insert,update,delete on public.push_subscriptions to authenticated;
 -- Delivery records are accessible only to the server-side service role.
 
 grant all on public.push_subscriptions, public.notification_deliveries to service_role;
+
+-- Recurring task schedules
+alter table public.tasks add column if not exists recurrence jsonb;
