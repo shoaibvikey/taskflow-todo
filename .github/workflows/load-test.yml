@@ -35,3 +35,9 @@ jobs:
         with:
           name: taskflow-postgres-load-report
           path: load-report.json
+      - name: Rehearse synthetic backup and restore
+        shell: bash
+        run: bash scripts/verify-restore-ci.sh
+        env:
+          TASKFLOW_EPHEMERAL_DB: '1'
+          TASKFLOW_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
