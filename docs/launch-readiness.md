@@ -24,7 +24,7 @@ The app spreads automatic workspace refreshes over 90–150 seconds and backs of
 
 ## Operations
 
-- In Supabase, review Security and Performance Advisors, confirm email verification and MFA settings, and test a backup restore in a separate project. Confirm backup retention and recovery targets for the current plan.
+- In Supabase, review Security and Performance Advisors, confirm email verification and MFA settings, and test a backup restore in a separate project. The public RLS auto-enable function is an event trigger. The authenticated assurance function is intentionally callable by the policies. Server-only tables have RLS enabled without client policies. Review leaked-password protection against the available plan. Confirm backup retention and recovery targets for the current plan.
 - Configure alerts for Auth failures, database resource saturation, connection pressure, Edge Function errors and external API quota exhaustion. Assign an on-call owner and test alert delivery.
 - Protect `main` with required verification checks and review access to GitHub and Supabase. Keep service-role, VAPID and cron secrets in the appropriate secret stores.
 - Review the hourly health workflow failures and investigate through service logs. Roll back the frontend by reverting the relevant commit. Review database migrations before rollback and preserve user data.

@@ -30,7 +30,7 @@ before(async()=>{
     grant usage on schema auth to anon,authenticated,service_role;
     grant execute on function auth.jwt(), auth.uid() to anon,authenticated,service_role;
   `);
-  for(const file of ['schema.sql','features.sql','project-removal.sql','workspace-tools.sql','dsa-practice.sql','security-hardening.sql'])
+  for(const file of ['schema.sql','features.sql','project-removal.sql','workspace-tools.sql','dsa-practice.sql','security-hardening.sql','rls-performance.sql'])
     await db.exec(await readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));
   await db.query('insert into auth.users values ($1),($2)',[alice,bob]);
   await db.query("insert into public.tasks(id,user_id,title) values ($1,$2,'Private task')",[task,alice]);
@@ -96,4 +96,36 @@ test('YouTube import operations share a global quota across users',async()=>{
   assert.equal(await scalar("select public.taskflow_consume_budget($1,'youtube-playlist')",[alice]),false);
   assert.equal(await scalar("select public.taskflow_consume_budget($1,'youtube-video')",[bob]),true);
   assert.equal(await scalar("select public.taskflow_consume_budget($1,'youtube-video')",[alice]),false);
+});
+
+test('optimized policies preserve isolation on every client workspace table',async()=>{
+  const owner='66666666-6666-4666-8666-666666666666';
+  const other='77777777-7777-4777-8777-777777777777';
+  await db.exec('reset role');
+  await db.query('insert into auth.users values ($1),($2)',[owner,other]);
+  const fixtures=[
+    ['projects',"insert into public.projects(user_id,id,name,color) values ($1,'p','Private','blue')"],
+    ['tasks',"insert into public.tasks(user_id,title) values ($1,'Private')"],
+    ['focus_sessions',"insert into public.focus_sessions(id,user_id,duration_seconds,started_at,completed_at) values ('88888888-8888-4888-8888-888888888888',$1,60,now(),now())"],
+    ['workspace_settings',"insert into public.workspace_settings(user_id) values ($1)"],
+    ['dsa_practice',"insert into public.dsa_practice(user_id) values ($1)"],
+    ['push_subscriptions',`insert into public.push_subscriptions(user_id,endpoint,keys) values ($1,'https://fcm.googleapis.com/fcm/send/private',jsonb_build_object('p256dh',repeat('A',87),'auth',repeat('B',22)))`]
+  ];
+  for(const [table,insert] of fixtures) {
+    await role('authenticated',owner);
+    await db.query(insert,[owner]);
+    assert.equal(await scalar('select count(*)::int from public.'+table+' where user_id=$1',[owner]),1,table);
+    await role('authenticated',other);
+    assert.equal(await scalar('select count(*)::int from public.'+table+' where user_id=$1',[owner]),0,table);
+    await assert.rejects(db.query(insert,[owner]),table);
+    assert.equal((await db.query('delete from public.'+table+' where user_id=$1',[owner])).affectedRows,0,table);
+  }
+  await db.exec('reset role');
+  const policies=(await db.query(`select tablename, qual, with_check from pg_policies
+    where schemaname='public' and policyname like 'Own %'`)).rows;
+  for(const [table] of fixtures) {
+    const policy=policies.find(p=>p.tablename===table);
+    assert.ok(policy.qual.includes('SELECT auth.uid()'),table);
+    assert.ok(policy.with_check.includes('SELECT auth.uid()'),table);
+  }
 });

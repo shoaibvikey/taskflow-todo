@@ -63,7 +63,7 @@ try {
     grant execute on function auth.jwt(),auth.uid() to anon,authenticated,service_role;
   `);
   for (const file of ['schema.sql','features.sql','project-removal.sql','workspace-tools.sql',
-    'dsa-practice.sql','security-hardening.sql']) {
+    'dsa-practice.sql','security-hardening.sql','rls-performance.sql']) {
     await pool.query(await readFile(new URL('../supabase/' + file, import.meta.url),'utf8'));
   }
   await pool.query("insert into auth.users select md5('user'||n)::uuid from generate_series(1,$1::int) n",[users]);
