@@ -269,3 +269,8 @@
 .refresh-spinning { animation: taskflow-refresh .8s linear infinite; }
 @keyframes taskflow-refresh { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .refresh-spinning { animation: none; } }
+
+.recurrence-date-options { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin-bottom:8px; }
+.recurrence-date-options button { min-height:36px; border:1px solid var(--line); border-radius:8px; }
+.recurrence-date-options button[aria-pressed=true] { color:var(--purple-dark); background:#efecff; border-color:var(--purple); font-weight:700; }
+.recurrence-date-options + .recurrence-help { margin-bottom:0; }

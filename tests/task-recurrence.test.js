@@ -45,3 +45,21 @@ test('invalid dates and empty rules do not create occurrences',()=>{
   assert.equal(nextOccurrence(null,'2026-01-01','2026-01-01'),null);
   assert.equal(matches({frequency:'daily',interval:3},'2026-01-01','2026-01-04'),true);
 });
+
+test('multiple monthly dates recur independently and skip dates absent from a month',()=>{
+  const r={frequency:'monthly',days:[25,7,31],interval:1};
+  assert.equal(matches(r,'2026-01-01','2026-01-07'),true);
+  assert.equal(matches(r,'2026-01-01','2026-01-25'),true);
+  assert.equal(matches(r,'2026-01-01','2026-01-08'),false);
+  assert.equal(nextOccurrence(r,'2026-01-01','2026-01-08'),'2026-01-25');
+  assert.equal(nextOccurrence(r,'2026-01-01','2026-01-26'),'2026-01-31');
+  assert.equal(nextOccurrence(r,'2026-01-01','2026-02-26'),'2026-03-07');
+  assert.equal(nextOccurrence({...r,until:'2026-02-10'},'2026-01-01','2026-02-08'),null);
+});
+test('multiple dates respect yearly months and legacy single dates still work',()=>{
+  const r={frequency:'yearly',months:[3,6],days:[2,15]};
+  assert.equal(nextOccurrence(r,'2026-01-01','2026-03-03'),'2026-03-15');
+  assert.equal(nextOccurrence(r,'2026-01-01','2026-03-16'),'2026-06-02');
+  assert.equal(nextOccurrence({frequency:'monthly',day:12},'2026-01-01','2026-01-13'),'2026-02-12');
+  assert.equal(nextOccurrence({frequency:'monthly',days:[1,10],monthMode:'weekday',ordinal:2,weekday:3},'2026-01-01','2026-01-02'),'2026-01-08');
+});

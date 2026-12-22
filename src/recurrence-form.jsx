@@ -7,7 +7,7 @@ export function RecurrenceForm({ rule, start, onChange }) {
   const weekday = (date.getUTCDay()+6)%7;
   const toggle = (field, value, defaults=[]) => {
     const current=rule?.[field]?.length ? rule[field] : defaults;
-    if (field==='weekdays' && current.length===1 && current.includes(value)) return;
+    if ((field==='weekdays' || field==='days') && current.length===1 && current.includes(value)) return;
     update({[field]:current.includes(value) ? current.filter(v=>v!==value) : [...current,value].sort((a,b)=>a-b)});
   };
   return <div className="recurrence-form">
@@ -33,7 +33,14 @@ export function RecurrenceForm({ rule, start, onChange }) {
           <label>Weekday<select value={rule.weekday ?? weekday} onChange={e=>update({weekday:Number(e.target.value)})}>
             {weekdays.map((d,i)=><option key={d} value={i}>{d}</option>)}
           </select></label>
-        </div> : <label>Day of month<input type="number" min="1" max="31" required value={rule.day ?? date.getUTCDate()} onChange={e=>update({day:Number(e.target.value)})}/></label>}
+        </div> : <fieldset><legend>Dates of the month</legend>
+          <div className="recurrence-date-options">{Array.from({length:31},(_,i)=>i+1).map(n=>{
+            const selected=rule.days?.length ? rule.days : [Number(rule.day)||date.getUTCDate()];
+            return <button type="button" key={n} aria-label={'Day '+n} aria-pressed={selected.includes(n)}
+              onClick={()=>toggle('days',n,[Number(rule.day)||date.getUTCDate()])}>{n}</button>;
+          })}</div>
+          <p className="recurrence-help">Select one or more dates to repeat on each month.</p>
+        </fieldset>}
       </>}
       <fieldset><legend>Months (leave empty for every month)</legend><div className="recurrence-options">
         {months.map((month,i)=><button type="button" key={month} aria-label={month} aria-pressed={!!rule.months?.includes(i+1)}

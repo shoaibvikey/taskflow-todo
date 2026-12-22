@@ -34,7 +34,10 @@ export function recurrenceMatches(rule, start, day) {
         const last=new Date(Date.UTC(b.year,b.month,0)).getUTCDate();
         return b.weekday===weekday && (ordinal===-1 ? b.date+7>last : Math.ceil(b.date/7)===ordinal);
       }
-      return b.date===(Number(rule.day)||a.date);
+      const dates = Array.isArray(rule.days) && rule.days.length
+        ? rule.days.filter(n => Number.isInteger(n) && n >= 1 && n <= 31)
+        : [Number(rule.day) || a.date];
+      return dates.includes(b.date);
     }
     default: return false;
   }
@@ -48,14 +51,17 @@ export function nextOccurrence(rule, start, from) {
     for (let i=0;i<=1200;i++) {
       const year=date.getUTCFullYear(), month=date.getUTCMonth()+1;
       const last=new Date(Date.UTC(year,month,0)).getUTCDate();
-      let n=Number(rule.day)||anchor.date;
+      let candidates = Array.isArray(rule.days) && rule.days.length
+        ? [...new Set(rule.days)].filter(n => Number.isInteger(n) && n >= 1 && n <= last).sort((a,b) => a-b)
+        : [Number(rule.day) || anchor.date];
       if (rule.monthMode==='weekday') {
         const weekday=rule.weekday ?? anchor.weekday, ordinal=rule.ordinal || Math.ceil(anchor.date/7);
         const first=(new Date(Date.UTC(year,month-1,1)).getUTCDay()+6)%7;
         const final=(new Date(Date.UTC(year,month-1,last)).getUTCDay()+6)%7;
-        n=ordinal===-1 ? last-(final-weekday+7)%7 : 1+(weekday-first+7)%7+(ordinal-1)*7;
+        candidates=[ordinal===-1 ? last-(final-weekday+7)%7 : 1+(weekday-first+7)%7+(ordinal-1)*7];
       }
-      if (n>=1 && n<=last) {
+      for (const n of candidates) {
+        if (n<1 || n>last) continue;
         const candidate=[year,String(month).padStart(2,'0'),String(n).padStart(2,'0')].join('-');
         if (candidate>=day && recurrenceMatches(rule,start,candidate)) return candidate;
       }
