@@ -20,4 +20,27 @@ function versionServiceWorker() {
   };
 }
 
-export default defineConfig({ base: './', plugins: [react(), versionServiceWorker()] });
+function productionSecurityPolicy() {
+  const policy = [
+    "default-src 'self'", "base-uri 'self'", "object-src 'none'",
+    "script-src 'self' https://www.youtube.com https://s.ytimg.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://i.ytimg.com https://img.youtube.com https://*.googleusercontent.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.youtube.com",
+    "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
+    "worker-src 'self'", "form-action 'self' https://*.supabase.co https://accounts.google.com"
+  ].join('; ');
+  return {
+    name: 'taskflow-production-security-policy',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler() {
+        return [{tag:'meta',attrs:{'http-equiv':'Content-Security-Policy',content:policy},injectTo:'head-prepend'},
+          {tag:'meta',attrs:{name:'referrer',content:'strict-origin-when-cross-origin'},injectTo:'head-prepend'}];
+      }
+    }
+  };
+}
+
+export default defineConfig({ base: './', plugins: [react(), versionServiceWorker(), productionSecurityPolicy()] });

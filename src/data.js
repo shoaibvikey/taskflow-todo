@@ -3,6 +3,16 @@ import { createClient } from '@supabase/supabase-js';
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const supabase = url && key ? createClient(url, key) : null;
+export async function verifyCurrentPassword(credentials) {
+  if (!url || !key) throw new Error('Authentication is unavailable.');
+  // Keep password verification separate from the active MFA-authenticated session.
+  const verifier = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'taskflow-password-check' }
+  });
+  const result = await verifier.auth.signInWithPassword(credentials);
+  if (result.data?.session) await verifier.auth.signOut({ scope: 'local' });
+  return result;
+}
 export const colors = ['violet', 'blue', 'amber', 'rose', 'teal', 'slate'];
 export const defaultProjects = [
   { id: 'work', name: 'Work', color: 'violet' },

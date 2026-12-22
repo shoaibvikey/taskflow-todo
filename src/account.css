@@ -74,3 +74,12 @@
   text-underline-offset: 3px;
 }
 .privacy-link:hover { color: var(--purple-dark); }
+
+.mfa-screen { min-height:100dvh; display:grid; place-items:center; padding:16px; }
+.mfa-card { width:min(100%,420px); display:grid; gap:14px; }
+.mfa-card h1 { font-size:24px; }
+.mfa-card p, .profile-modal p { line-height:1.5; }
+.mfa-qr { width:180px; height:180px; display:block; margin:12px auto; background:white; }
+.mfa-secret { display:block; overflow-wrap:anywhere; margin:8px 0; }
+.mfa-factor { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.mfa-factor span { flex:1; }

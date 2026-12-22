@@ -1,3 +1,4 @@
+import { allowedPushEndpoint, equalSecret } from '../_shared/security.js';
 import { isRecurring, recurrenceMatches, occurrenceDone } from '../_shared/task-recurrence.js';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { sendNotification } from 'npm:web-push-neo@0.1.2';
@@ -16,13 +17,6 @@ function zoned(day:string,time:string,zone:string) {
   for(let i=0;i<3;i++)guess+=want-parts(new Date(guess),zone).stamp;
   return guess;
 }
-function allowedEndpoint(s:string) {
-  try {
-    const u=new URL(s), h=u.hostname;
-    return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&
-      (h==='fcm.googleapis.com'||h==='updates.push.services.mozilla.com'||h==='web.push.apple.com'||h.endsWith('.notify.windows.com'));
-  }catch{return false;}
-}
 function completedCourse(t:any) {
   const items=t.course?.items||[], logs=Object.values(t.activity||{}) as any[];
   const ids=new Set(logs.flatMap(l=>l.video_ids||[]));
@@ -33,7 +27,7 @@ function completedCourse(t:any) {
 Deno.serve(async req=>{
   if(req.method!=='POST')return Response.json({error:'Method not allowed'}, {status:405});
   const secret=Deno.env.get('CRON_SECRET');
-  if(!secret||req.headers.get('x-cron-secret')!==secret)return Response.json({error:'Unauthorized'}, {status:401});
+  if(!await equalSecret(req.headers.get('x-cron-secret'),secret))return Response.json({error:'Unauthorized'}, {status:401});
   const publicKey=Deno.env.get('VAPID_PUBLIC_KEY'),privateKey=Deno.env.get('VAPID_PRIVATE_KEY'),subject=Deno.env.get('VAPID_SUBJECT');
   if(!publicKey||!privateKey||!subject)return Response.json({error:'Push is not configured'}, {status:503});
   const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
@@ -42,7 +36,7 @@ Deno.serve(async req=>{
   if(error)return Response.json({error:'Could not load subscriptions'}, {status:500});
   let sent=0,failed=0;
   for(const sub of subs||[]) {
-    if(!allowedEndpoint(sub.endpoint))continue;
+    if(!allowedPushEndpoint(sub.endpoint))continue;
     let today:string;
     try{today=parts(new Date(now),sub.timezone).day;}catch{continue;}
     const {data:tasks,error:taskError}=await db.from('tasks').select('id,title,kind,completed,due_date,reminder_time,reminder_lead,activity,course,recurrence').eq('user_id',sub.user_id).not('reminder_time','is',null).not('due_date','is',null);

@@ -1,11 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const reply = (data: unknown, status = 200) => Response.json(data, {status,headers:cors});
+import { secureRequest, checkBudget, requestFailure } from '../_shared/edge-security.ts';
+import { readJson, readTextLimited } from '../_shared/security.js';
 function parse(raw: string): {type:string,id:string} {
   const u=new URL(raw);
   const host=u.hostname.toLowerCase().replace(/^www[.]/,'');
@@ -21,23 +15,24 @@ function duration(value:string):number {
   return m?Number(m[1]||0)*86400+Number(m[2]||0)*3600+Number(m[3]||0)*60+Number(m[4]||0):0;
 }
 Deno.serve(async req=>{
-  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
-  if(req.method!=='POST')return reply({error:'Method not allowed'},405);
-  const token=req.headers.get('Authorization')?.replace(/^Bearer\s+/i,'');
-  if(!token)return reply({error:'Sign in first.'},401);
-  const client=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_ANON_KEY')!);
-  const {data:{user},error:authError}=await client.auth.getUser(token);
-  if(authError||!user)return reply({error:'Invalid session.'},401);
+  const auth = await secureRequest(req);
+  if (auth.response) return auth.response;
+  const {userId,reply} = auth;
+  let body;
+  try { body = await readJson(req); } catch (e) { return requestFailure(e,reply); }
+  if(typeof body.url!=='string'||body.url.length>2048)return reply({error:'Invalid URL.'},400);
+  let ref;
+  try { ref=parse(body.url); } catch { return reply({error:'Use a valid public YouTube URL.'},400); }
   const key=Deno.env.get('YOUTUBE_API_KEY');
   if(!key)return reply({error:'YouTube API is not configured.'},503);
   async function api(resource:string,params:Record<string,string>) {
     const url=new URL('https://www.googleapis.com/youtube/v3/'+resource);
     for(const [k,v] of Object.entries({...params,key:key!}))url.searchParams.set(k,v);
     let res:Response;
-    try { res=await fetch(url,{signal:AbortSignal.timeout(15000)}); }
+    try { res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000)}); }
     catch { throw new Error('Could not reach YouTube. Please retry.'); }
     if(!res.ok) {
-      const details=await res.json().catch(()=>null);
+      const details=await readTextLimited(res.body,500000).then(t=>JSON.parse(t)).catch(()=>null);
       const reasons=(details?.error?.errors||[]).map((e:any)=>e.reason);
       if(reasons.some((r:string)=>['quotaExceeded','dailyLimitExceeded','rateLimitExceeded'].includes(r)))
         throw new Error('YouTube API quota was reached. Try again later.');
@@ -45,20 +40,20 @@ Deno.serve(async req=>{
         throw new Error('YouTube rejected the API request. Check the API key and YouTube Data API settings.');
       throw new Error('YouTube is unavailable. Please retry.');
     }
-    return await res.json();
+    return JSON.parse(await readTextLimited(res.body,2000000));
   }
   try {
-    const {url}=await req.json();
-    if(typeof url!=='string'||url.length>2048) return reply({error:'Invalid URL.'},400);
-    const ref=parse(url);
+    const denied=await checkBudget(userId!,ref.type==='playlist'?'youtube-playlist':'youtube-video',reply);
+    if(denied)return denied;
     let title='', ids:string[]=[];
     if(ref.type==='playlist') {
       const p=await api('playlists',{part:'snippet,contentDetails',id:ref.id});
       if(!p.items?.length)return reply({error:'Playlist not found or not public.'},404);
       title=p.items[0].snippet.title;
       if(p.items[0].contentDetails.itemCount>1000)return reply({error:'Playlists are limited to 1,000 videos.'},400);
-      let pageToken='';
+      let pageToken='', pages=0;
       do {
+        if(++pages>20)return reply({error:'Playlists are limited to 1,000 videos.'},400);
         const p=await api('playlistItems',{part:'contentDetails',playlistId:ref.id,maxResults:'50',...(pageToken?{pageToken}:{})});
         ids.push(...(p.items||[]).map((i:any)=>i.contentDetails.videoId).filter(Boolean));
         if(ids.length>1000)return reply({error:'Playlists are limited to 1,000 videos.'},400);
@@ -66,6 +61,7 @@ Deno.serve(async req=>{
       }while(pageToken);
       ids=[...new Set(ids)];
     } else ids=[ref.id];
+    ids=ids.filter(id=>typeof id==='string' && /^[A-Za-z0-9_-]{11}$/.test(id));
     const byId=new Map<string,any>();
     for(let i=0;i<ids.length;i+=50) {
       const r=await api('videos',{part:'snippet,contentDetails',id:ids.slice(i,i+50).join(','),maxResults:'50'});
@@ -75,5 +71,5 @@ Deno.serve(async req=>{
     if(!items.length)return reply({error:'No accessible, completed videos with known duration were found.'},404);
     if(!title)title=items[0].title;
     return reply({title:title.slice(0,200),items,omitted:ids.length-items.length});
-  }catch(e){return reply({error:e instanceof Error?e.message:'Import failed.'},400);}
+  }catch(e){return reply({error:e instanceof Error && ['Could not reach YouTube. Please retry.','YouTube API quota was reached. Try again later.','YouTube rejected the API request. Check the API key and YouTube Data API settings.','YouTube is unavailable. Please retry.'].includes(e.message)?e.message:'YouTube import failed. Please retry.'},502);}
 });

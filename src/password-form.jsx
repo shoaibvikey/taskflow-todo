@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { changePassword, minPasswordLength, requestPasswordReset, validatePassword } from './account';
+import { verifyCurrentPassword } from './data';
 
 export function PasswordField({ label, value, onChange, autoComplete, disabled, placeholder, minLength }) {
   const id = useId();
@@ -64,7 +65,7 @@ export function PasswordForm({ auth, user, recovery = false, onSuccess, onCancel
         const result = await auth.updateUser({ password });
         if (result.error) throw result.error;
       } else {
-        await changePassword(auth, user, current, password);
+        await changePassword(auth, user, current, password, verifyCurrentPassword);
       }
       onSuccess();
     } catch (e) {

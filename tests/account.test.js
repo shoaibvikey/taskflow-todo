@@ -69,7 +69,7 @@ test('session handles early recovery, updated profiles, sign-out and switching a
   emit('SIGNED_IN', {user:{id:'another'}});
   assert.equal(session.getSnapshot().recovering, false);
   emit('SIGNED_OUT', null);
-  assert.deepEqual(session.getSnapshot(), {loading:false,user:null,recovering:false});
+  assert.deepEqual(session.getSnapshot(), {loading:false,user:null,recovering:false,assurance:null});
   unsubscribe();
   emit('SIGNED_IN', {user});
   assert.equal(renders, 6);
@@ -99,7 +99,7 @@ test('Google and GitHub use the app path without forwarding parameters or reques
 test('a Google session opens the workspace with the Google name unless a display name is saved', () => {
   const google = {...user, app_metadata:{providers:['google']}, user_metadata:{full_name:'Maya Patel'}};
   const store = accountSession({onAuthStateChange(cb) { cb('SIGNED_IN', {user:google}); }});
-  assert.deepEqual(store.getSnapshot(), {loading:false, user:google, recovering:false});
+  assert.deepEqual(store.getSnapshot(), {loading:false, user:google, recovering:false, assurance:null});
   assert.equal(profileDetails(google).label, 'Maya Patel');
   assert.equal(profileDetails({...google, user_metadata:{...google.user_metadata, display_name:'May'}}).label, 'May');
 });

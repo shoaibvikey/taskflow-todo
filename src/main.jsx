@@ -9,6 +9,7 @@ import { Modal, OptionalMark } from './ui';
 import { Brand, BrandLoader } from './brand';
 import { AuthScreen } from './auth-screen';
 import { Profile } from './profile';
+import { MfaChallenge, MfaUnavailable, useMfaGate } from './mfa';
 import { accountSession, authCallbackError, profileDetails } from './account';
 import { HabitForm, HabitCard, DayForm, CourseForm, CourseCard, CourseDetail, ActivityDetail, PlanForm } from './features';
 import { kindOf, scheduledOn, withLog, toggleHabit, toggleAssignment } from './planning';
@@ -121,7 +122,9 @@ const session = accountSession(supabase?.auth);
 if (import.meta.hot) import.meta.hot.dispose(session.dispose);
 
 function App() {
-  const { loading, user, recovering } = React.useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const { loading, user, recovering, assurance } = React.useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const gate = useMfaGate(supabase?.auth, user, assurance);
+  const signOut = () => supabase?.auth.signOut({scope:'local'});
   useEffect(() => {
     if (loading || !authCallbackError(window.location)) return;
     const url = new URL(window.location.href);
@@ -129,7 +132,9 @@ function App() {
     url.hash = '';
     window.history.replaceState(window.history.state, '', url);
   }, [loading]);
-  if (loading) return <BrandLoader/>;
+  if (loading || (user && gate.status === 'loading')) return <BrandLoader/>;
+  if (user && gate.status === 'error') return <MfaUnavailable retry={gate.retry} onSignOut={signOut}/>;
+  if (user && gate.status === 'challenge') return <MfaChallenge auth={supabase.auth} onVerified={gate.retry} onSignOut={signOut}/>;
   if (!user || recovering) return <AuthScreen key={user?.id || 'guest'} supabase={supabase}
     recoveryUser={recovering ? user : null} onRecovered={session.finishRecovery}/>;
   return <Workspace key={user.id} user={user}/>;

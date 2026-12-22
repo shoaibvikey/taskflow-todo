@@ -18,9 +18,9 @@ export function validatePassword(password, confirm, current) {
   return '';
 }
 
-export async function changePassword(auth, user, current, password) {
+export async function changePassword(auth, user, current, password, verify = credentials => auth.signInWithPassword(credentials)) {
   // Reauthenticate even on projects that don't enforce current_password.
-  const { data, error } = await auth.signInWithPassword({ email: user.email, password: current });
+  const { data, error } = await verify({ email: user.email, password: current });
   if (error?.code === 'invalid_credentials') throw new Error('Your current password is incorrect.');
   if (error) throw error;
   if (!data.session || data.user?.id !== user.id) throw new Error('Your account changed. Sign in again to continue.');
@@ -49,7 +49,7 @@ export function requestPasswordReset(auth, email, location = window.location) {
 // Subscribe before React mounts so an email-link callback can't be missed.
 // Only a Supabase recovery event can open the new-password screen.
 export function accountSession(auth) {
-  let state = { loading: !!auth, user: null, recovering: false };
+  let state = { loading: !!auth, user: null, recovering: false, assurance: null };
   const listeners = new Set();
   function publish(next) {
     state = next;
@@ -59,7 +59,13 @@ export function accountSession(auth) {
     const user = session?.user || null;
     const recovering = !!user && (event === 'PASSWORD_RECOVERY' ||
       (state.recovering && user.id === state.user?.id));
-    publish({ loading: false, user, recovering });
+    // This claim only triggers a fresh server-backed MFA check in the UI.
+    let assurance = null;
+    try {
+      const payload = session?.access_token?.split('.')[1];
+      if (payload) assurance = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))).aal || null;
+    } catch { /* An invalid token must still pass the MFA check. */ }
+    publish({ loading: false, user, recovering, assurance });
   });
   return {
     getSnapshot: () => state,

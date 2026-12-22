@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:security": "node --test tests/security-*.test.js tests/mfa.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",
@@ -16,6 +17,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.4"
   }

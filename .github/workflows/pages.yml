@@ -11,7 +11,25 @@ concurrency:
   group: github-pages
   cancel-in-progress: true
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check --no-lock --node-modules-dir=none supabase/functions/dsa-sync/index.ts supabase/functions/music-search/index.ts supabase/functions/youtube-import/index.ts supabase/functions/send-reminders/index.ts
+      - run: deno test --no-lock --node-modules-dir=none tests/push.test.ts
+      - run: deno test --no-lock --node-modules-dir=none --allow-env tests/edge-security.test.ts
   build:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
