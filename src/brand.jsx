@@ -5,6 +5,8 @@ export function Brand() {
 }
 
 export function BrandLoader() {
-  return <div className="startup-screen" role="status" aria-label="Loading Taskflow"><Brand/></div>;
+  return <div className="startup-screen" role="status" aria-label="Loading Taskflow">
+    <div className="startup-loading"><Brand/><span className="skeleton-bone" aria-hidden="true"/></div>
+  </div>;
 }
 

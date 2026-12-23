@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { LoadingSkeleton } from './loading-skeleton';
 import {
   CalendarDays, CalendarRange, Check, ChevronLeft, ChevronRight, CircleCheck,
   CirclePlay, Flame, Repeat2, Timer, X,
@@ -193,7 +194,7 @@ function ActivityHistory({ rows, practice, dsaSync, label, today }) {
         ['Videos completed', sum(rows, 'videos')], ['Focus time', formatDuration(60 * sum(rows, 'focusMinutes'))],
       ].map(([title, value]) => <div key={title}><span>{title}</span><strong>{value}</strong></div>)}
     </div>
-    {loading ? <p role="status" className="tool-muted">Loading coding activity…</p> :
+    {loading ? <LoadingSkeleton variant="rows" label="Loading coding activity"/> :
       <div className="coding-breakdown">{platforms.map(({id, name}) => {
         const active = rows.filter(day => day[id] > 0).length;
         const current = streak(activityDays(practice.state, id), today);

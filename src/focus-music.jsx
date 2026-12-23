@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { LoadingSkeleton } from './loading-skeleton';
 import {
   AudioLines, Check, ChevronRight, CloudRain, ExternalLink, Headphones, ListMusic,
   Moon, Pause, Play, Plus, Search, SkipBack, SkipForward, Trash2, Volume2, X,
@@ -40,7 +41,7 @@ function Transport({ player, queue }) {
         disabled={!ready} onChange={event => player.setVolume(Number(event.target.value))}/>
     </div>
     {error ? <div className="music-note" role="alert">{error} <button onClick={() => select(selection)}>Retry</button></div>
-      : !ready && <p className="music-note" role="status">Loading player…</p>}
+      : !ready && <LoadingSkeleton variant="rows" label="Loading music player"/>}
   </div>;
 }
 
@@ -141,7 +142,7 @@ export default function FocusMusic({ userId, timer }) {
           maxLength={2048} value={query} onChange={e => setQuery(e.target.value)} disabled={busy}/>
         <button className="primary" aria-label="Search music" disabled={busy || !query.trim()}><Search size={18}/></button>
       </form>
-      {busy ? <p className="music-note" role="status">Searching YouTube…</p> : !results && !searchError && <>
+      {busy ? <LoadingSkeleton variant="rows" label="Searching YouTube"/> : !results && !searchError && <>
         <h3>Try a search</h3>
         <div className="music-moods">{suggestions.map(([Icon, label, term]) =>
           <button key={term} onClick={() => search(term)}>

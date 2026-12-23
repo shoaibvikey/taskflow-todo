@@ -1,6 +1,7 @@
 import { ActivityCalendar } from './activity-calendar';
 import React, { useState } from 'react';
-import { CalendarDays, Check, CircleAlert, CirclePlay, Flame, History, Import, LoaderCircle, Play, Plus, Repeat2, Pencil, Trash2 } from 'lucide-react';
+import { CalendarDays, Check, CircleAlert, CirclePlay, Flame, History, Import, Play, Plus, Repeat2, Pencil, Trash2 } from 'lucide-react';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Modal, OptionalMark } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
@@ -173,10 +174,11 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
           <div className="course-url-input">
             <input id="course-youtube-url" type="url" value={url} onChange={e=>{setUrl(e.target.value);setItems(null);setTitle('');setError('');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(!loading&&url.trim()) fetchCourse();}}} disabled={loading} required placeholder="https://youtube.com/playlist?list=…"/>
             <button type="button" className="course-import-icon" aria-label={loading?'Importing from YouTube':items?'Import from YouTube again':'Import from YouTube'} title={items?'Import again':'Import from YouTube'} disabled={loading||!url.trim()} onClick={fetchCourse}>
-              {loading?<LoaderCircle size={18} className="spin"/>:<Import size={18}/>}
+              <Import size={18}/>
             </button>
           </div>
         </div>
+        {loading&&<LoadingSkeleton variant="rows" label="Importing course from YouTube"/>}
         {items&&<p className="muted">{items.length} videos · {formatDuration(items.reduce((n,i)=>n+i.seconds,0))}</p>}
       </>}
       {(manual||items)&&<label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label>}

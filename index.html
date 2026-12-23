@@ -4,9 +4,12 @@
   body{margin:0;background:#f7f7fb}
   .startup-screen{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#f7f7fb;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
   .startup-screen .brand{display:flex;align-items:center;gap:12px;font-size:32px;font-weight:770;letter-spacing:-1.5px;color:#25213d}
-  .startup-screen .brand-mark{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#806af5,#5644cd);box-shadow:0 4px 10px #6753d92b;animation:taskflow-pulse 1.4s ease-in-out infinite}
+  .startup-screen .brand-mark{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#806af5,#5644cd);box-shadow:0 4px 10px #6753d92b}
   .startup-screen .brand-mark svg{width:33px;height:33px}
   .startup-screen .brand-period{color:#705ce4}
-  @keyframes taskflow-pulse{0%,100%{transform:scale(1);box-shadow:0 4px 10px #6753d92b}50%{transform:scale(1.07);box-shadow:0 6px 20px #6753d94d}}
-  @media(prefers-reduced-motion:reduce){.startup-screen .brand-mark{animation:none}}
-</style></head><body><div id="root"><div class="startup-screen" role="status" aria-label="Loading Taskflow"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 16.5l5.4 5.2L24 10.5" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h8" stroke="white" stroke-opacity=".65" stroke-width="2.5" stroke-linecap="round"/></svg></span><span>Taskflow<span class="brand-period">.</span></span></div></div></div><script type="module" src="/src/main.jsx"></script></body></html>
+  .startup-loading{display:grid;justify-items:center;gap:20px}
+  .startup-loading .skeleton-bone{width:130px;height:6px;border-radius:8px;background:#e9e8f3;position:relative;overflow:hidden}
+  .startup-loading .skeleton-bone::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 15%,#ffffffa8 48%,transparent 80%);transform:translateX(-100%);animation:taskflow-shimmer 1.6s ease-in-out infinite}
+  @keyframes taskflow-shimmer{65%,100%{transform:translateX(100%)}}
+  @media(prefers-reduced-motion:reduce){.startup-loading .skeleton-bone::after{animation:none}}
+</style></head><body><div id="root"><div class="startup-screen" role="status" aria-label="Loading Taskflow"><div class="startup-loading"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 16.5l5.4 5.2L24 10.5" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h8" stroke="white" stroke-opacity=".65" stroke-width="2.5" stroke-linecap="round"/></svg></span><span>Taskflow<span class="brand-period">.</span></span></div><span class="skeleton-bone" aria-hidden="true"></span></div></div></div><script type="module" src="/src/main.jsx"></script></body></html>

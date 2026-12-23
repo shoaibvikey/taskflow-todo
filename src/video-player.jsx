@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Play, RotateCcw, LoaderCircle } from 'lucide-react';
+import { Check, Play, RotateCcw } from 'lucide-react';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Modal } from './ui';
 import { assignmentDone, formatDuration } from './planning';
 import { isPlayable, videoEmbedUrl, playerErrorMessage } from './video-utils';
@@ -39,7 +40,7 @@ function EmbeddedVideo({video}) {
   return <>
     <div className="embedded-player">
       <div className="embedded-player-host" ref={host}/>
-      {status==='loading'&&<div className="player-overlay" role="status"><LoaderCircle className="player-spinner" size={25}/> Loading video…</div>}
+      {status==='loading'&&<div className="player-skeleton"><LoadingSkeleton variant="media" label="Loading video"/></div>}
       {status==='error'&&<div className="player-overlay" role="alert">{error}</div>}
     </div>
     {['slow','unverified','error'].includes(status)&&<div className="player-message" role="status">

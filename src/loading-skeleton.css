@@ -1,0 +1,54 @@
+.loading-skeleton { width: 100%; min-width: 0; }
+.skeleton-content { display: grid; gap: 16px; min-width: 0; }
+.skeleton-bone {
+  display: block; position: relative; overflow: hidden; isolation: isolate;
+  background: #e9e8f3; border-radius: 7px;
+}
+.skeleton-bone::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 15%, #ffffffa8 48%, transparent 80%);
+  transform: translateX(-100%); animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer { 65%, 100% { transform: translateX(100%); } }
+.skeleton-line { height: 16px; max-width: 100%; }
+.skeleton-small { height: 11px; }
+.skeleton-line.width-0 { width: 74%; }
+.skeleton-line.width-1 { width: 56%; }
+.skeleton-line.width-2 { width: 34%; }
+.skeleton-circle { width: 24px; height: 24px; border-radius: 50%; flex: none; }
+.skeleton-square { width: 40px; height: 40px; flex: none; border-radius: 11px; }
+.skeleton-action { width: 56px; height: 27px; flex: none; }
+.skeleton-copy { display: grid; gap: 9px; flex: 1; min-width: 0; }
+.skeleton-card, .skeleton-summary {
+  border: 1px solid var(--line, #e7e7f0); border-radius: 15px; background: white;
+  padding: 20px; min-width: 0; display: grid; gap: 18px;
+}
+.skeleton-summary { background: #f0eefb; gap: 11px; }
+.skeleton-summary .skeleton-bone { background: #dedaf2; }
+.skeleton-progress { height: 7px; width: 100%; border-radius: 10px; }
+.skeleton-row, .skeleton-heading { display: flex; align-items: center; gap: 12px; }
+.skeleton-rows { display: grid; }
+.skeleton-row { padding: 16px 0; border-top: 1px solid var(--line, #e7e7f0); }
+.skeleton-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.skeleton-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.skeleton-metrics > div { display: grid; gap: 10px; padding: 12px; background: #f6f5fa; border-radius: 10px; }
+.skeleton-heatmap { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 4px; }
+.skeleton-heatmap .skeleton-bone { aspect-ratio: 1; border-radius: 3px; }
+.skeleton-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
+.skeleton-calendar .skeleton-bone { min-height: clamp(28px, 6vw, 80px); }
+.skeleton-media { width: 100%; height: 100%; min-height: 100px; border-radius: inherit; }
+.skeleton-media .skeleton-content { height: 100%; }
+.player-skeleton { position: absolute; inset: 0; pointer-events: none; }
+.player-skeleton .skeleton-media { border-radius: 0; }
+.skeleton-rows .skeleton-line { max-width: 260px; }
+.startup-screen .startup-loading { display: grid; justify-items: center; gap: 20px; }
+.startup-loading .skeleton-bone { width: 130px; height: 6px; border-radius: 8px; }
+@media (max-width: 760px) {
+  .skeleton-cards { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .skeleton-card, .skeleton-summary { padding: 14px; }
+  .skeleton-action { width: 36px; }
+  .skeleton-content { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bone::after { animation: none; }
+}

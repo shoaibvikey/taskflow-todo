@@ -7,6 +7,7 @@ import { dateKey, dateLabel, fullDateLabel, kindOf } from './planning';
 import { focusTotals, overdueTasks, taskWeek } from './workspace-tools';
 import { localDay, practiceDateLabel } from './dsa-practice';
 import { EmptyList, PanelHeading } from './ui';
+import { LoadingSkeleton } from './loading-skeleton';
 
 const FocusMusic = React.lazy(() => import('./focus-music.jsx').catch(() => ({
   default: () => <section className="tool-card" role="status">Focus music is unavailable. Reconnect and refresh to try again.</section>,
@@ -91,7 +92,7 @@ export function FocusView({ tools, tasks, userId }) {
         </div>
       </div>
     </section>
-    <React.Suspense fallback={<section className="tool-card" role="status">Loading focus music…</section>}>
+    <React.Suspense fallback={<LoadingSkeleton variant="rows" label="Loading focus music"/>}>
       <FocusMusic key={userId} userId={userId} timer={timer}/>
     </React.Suspense>
     <SessionHistory sessions={tools.sessions} cloud={tools.cloud}/>

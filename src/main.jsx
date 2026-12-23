@@ -7,6 +7,7 @@ import {
 import { supabase, colors, dateKey, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
 import { Modal, OptionalMark } from './ui';
 import { Brand, BrandLoader } from './brand';
+import { LoadingSkeleton, skeletonForView } from './loading-skeleton';
 import { AuthScreen } from './auth-screen';
 import { Profile } from './profile';
 import { MfaChallenge, MfaUnavailable, useMfaGate } from './mfa';
@@ -35,6 +36,7 @@ import './dsa-practice.css';
 import './mobile.css';
 import './task-panel.css';
 import './account.css';
+import './loading-skeleton.css';
 
 const uid = () => crypto.randomUUID();
 const navItems = [
@@ -56,7 +58,7 @@ function NavGroup({ label, items, view, navigate, remaining }) {
         <button key={id} aria-current={view === id ? 'page' : undefined}
           className={'nav-item' + (view === id ? ' active' : '')} onClick={() => navigate(id)}>
           <Icon size={17}/><span>{label}</span>
-          {id === 'all' && <span className="nav-count" aria-label={remaining + ' remaining today'}>{remaining}</span>}
+          {id === 'all' && remaining != null && <span className="nav-count" aria-label={remaining + ' remaining today'}>{remaining}</span>}
         </button>)}
     </nav>
   </>;
@@ -401,7 +403,7 @@ function Workspace({ user }) {
     ? data.tasks.filter(task => kindOf(task) === (view === 'habits' ? 'habit' : 'course')) : null;
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = length => new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: length, day: 'numeric', month: length });
-  if (!ready && !loadError) return <BrandLoader/>;
+  const contentPending = !ready || (['focus','schedule','analytics'].includes(view) && !tools.loaded);
   const { label, firstName, initials } = profileDetails(user);
   const openProfile = () => { setDrawer(false); setModal({type:'profile'}); };
   // Only offer Undo until another change replaces this exact saved item.
@@ -414,9 +416,9 @@ function Workspace({ user }) {
     <aside id="workspace-navigation" className={'sidebar' + (drawer ? ' sidebar-open' : '')}>
       <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
       <div className="sidebar-scroll">
-        <NavGroup label="Workspace" items={navItems} view={view} navigate={navigate} remaining={model.total - model.done}/>
+        <NavGroup label="Workspace" items={navItems} view={view} navigate={navigate} remaining={ready ? model.total - model.done : null}/>
         <NavGroup label="Tools" items={toolsNav} view={view} navigate={navigate}/>
-        <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
+        <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" disabled={!ready} onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-edit icon-button" aria-label={'Edit project ' + p.name} title={'Edit ' + p.name} onClick={() => setModal({ type: 'project', project: p })}><Pencil size={16}/></button></div>)}</nav>
       </div>
       <div className="sidebar-footer">
@@ -468,6 +470,7 @@ function Workspace({ user }) {
       <div className="content workspace-content list-content">
         {appUpdate && <div className="load-error" role="status">A Taskflow update is ready. <button onClick={()=>window.location.reload()}>Reload app</button></div>}
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
+        {contentPending ? (!loadError && <LoadingSkeleton variant={skeletonForView(view)}/>) : <>
         {view === 'calendar' && <TaskCalendarView tasks={data.tasks} projects={data.projects} today={day} busy={busy}
           onAdd={date => setModal({type:'task', task:{...taskDraft(), due_date:date}})}
           onOpen={(entry, date) => {
@@ -491,7 +494,7 @@ function Workspace({ user }) {
             <strong>No courses yet</strong><span>Import a YouTube playlist or add a course manually.</span></div>}
         </div>}
         {view==='reminders' && <ReminderPage reminders={reminders} tasks={data.tasks}/>}
-        {view === 'dsa' && (dsa.status === 'loading' ? <p role="status">Loading practice data…</p> :
+        {view === 'dsa' && (dsa.status === 'loading' ? <LoadingSkeleton variant="coding" label="Loading coding activity"/> :
           <DsaPracticeView key={user.id} practice={dsa} dsaSync={dsaSync} editor={modal?.type === 'dsa' ? modal.editor : null}
             setEditor={openPracticeEditor} closeEditor={closeModal}/>)}
         {view==='focus' && <FocusView userId={user.id} tools={tools} tasks={data.tasks}/>}
@@ -503,6 +506,7 @@ function Workspace({ user }) {
             sort={sort} onSort={setSort} onNew={() => newTask()} busy={busy} editMode={editMode}
             onToggle={toggleTask} onMark={markHabit} onPlay={openVideo} onEdit={editItem} onDelete={deleteItem}
             onHistory={task => setModal({type:'activity', taskId:task.id})}/>
+        </>}
         </>}
       </div>
     </main>
