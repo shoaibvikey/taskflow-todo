@@ -1,0 +1,74 @@
+/* Short, restrained transitions keep navigation responsive on slower devices. */
+:root {
+  --motion-fast: 140ms;
+  --motion-page: 240ms;
+  --motion-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+@keyframes taskflow-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes taskflow-card-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes taskflow-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes taskflow-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes taskflow-sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes taskflow-nav-in {
+  from { background-color: #f7f5ff; }
+  to { background-color: #eeebff; }
+}
+
+/* The content key changes on navigation, so timer ticks and background sync
+   never replay the page animation. */
+.page-enter { animation: taskflow-page-in var(--motion-page) var(--motion-ease); }
+.page-enter .feature-grid > .collection-card,
+.page-enter .tools-page > .tool-card {
+  animation: taskflow-card-in 220ms var(--motion-ease) backwards;
+}
+.page-enter .feature-grid > :nth-child(2),
+.page-enter .tools-page > :nth-child(2) { animation-delay: 35ms; }
+.page-enter .feature-grid > :nth-child(3),
+.page-enter .tools-page > :nth-child(3) { animation-delay: 70ms; }
+.page-enter .feature-grid > :nth-child(n+4),
+.page-enter .tools-page > :nth-child(n+4) { animation-delay: 100ms; }
+
+.nav-item.active { animation: taskflow-nav-in 180ms ease-out; }
+.overlay, .drawer-backdrop { animation: taskflow-overlay-in 160ms ease-out; }
+.overlay .modal { animation: taskflow-dialog-in 200ms var(--motion-ease); }
+.toast { animation: taskflow-dialog-in 180ms var(--motion-ease); }
+
+:is(.primary, .secondary, .icon-button, .check-button) {
+  transition: background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) var(--motion-ease);
+}
+:is(.primary, .secondary, .icon-button, .check-button):not(:disabled):active {
+  transform: scale(.96);
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary:not(:disabled):hover { transform: translateY(-1px); }
+  .primary:not(:disabled):active { transform: scale(.96); }
+}
+@media (max-width: 760px) {
+  .overlay .modal { animation: taskflow-sheet-in 220ms var(--motion-ease); }
+  .sidebar { transition: transform 220ms var(--motion-ease); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .page-enter .feature-grid > .collection-card,
+  .page-enter .tools-page > .tool-card, .nav-item.active, .overlay,
+  .overlay .modal, .drawer-backdrop, .toast { animation: none; }
+  :is(.primary, .secondary, .icon-button, .check-button):not(:disabled):active,
+  .primary:not(:disabled):hover { transform: none; }
+}

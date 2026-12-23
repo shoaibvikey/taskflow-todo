@@ -37,6 +37,7 @@ import './mobile.css';
 import './task-panel.css';
 import './account.css';
 import './loading-skeleton.css';
+import './motion.css';
 
 const uid = () => crypto.randomUUID();
 const navItems = [
@@ -467,7 +468,8 @@ function Workspace({ user }) {
         {!featureView && <button className="primary list-add" aria-expanded={adding} disabled={!ready || busy}
           onClick={() => setAdding(open => !open)}><Plus size={17}/>Add task</button>}
       </header>
-      <div className="content workspace-content list-content">
+      <span className="sr-only" role="status" aria-live="polite">{title}</span>
+      <div key={view} className="content workspace-content list-content page-enter">
         {appUpdate && <div className="load-error" role="status">A Taskflow update is ready. <button onClick={()=>window.location.reload()}>Reload app</button></div>}
         {loadError && <div className="load-error" role="alert">Could not load your Supabase workspace. Check the database setup. <button onClick={retryLoad}>Retry</button></div>}
         {contentPending ? (!loadError && <LoadingSkeleton variant={skeletonForView(view)}/>) : <>
