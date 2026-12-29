@@ -37,8 +37,9 @@ function Details({ task, video, occurrence, showPriority }) {
   const kind = kindOf(task);
   if (video) return <span className="task-meta">
     <CirclePlay size={14}/>
+    {task.course?.type==='coding' ? <span>{task.title}{video.day !== dateKey() && ' · ' + dateLabel(video.day)}</span> :
     <span>{task.title} · {video.day !== dateKey() && dateLabel(video.day) + ' · '}
-      {formatDuration(video.end - video.start)}{video.start > 0 || video.end < video.seconds ? ' segment' : ''}</span>
+      {formatDuration(video.end - video.start)}{video.start > 0 || video.end < video.seconds ? ' segment' : ''}</span>}
   </span>;
   if (kind === 'course') return <span className="task-meta"><CirclePlay size={14}/>Course challenge</span>;
   const due = occurrence || task.due_date;
@@ -65,7 +66,7 @@ function TaskRow({ entry, project, busy, editMode, showPriority, onToggle, onMar
   const title = video ? video.title : task.title;
   const futureHabit = kindOf(task) === 'habit' && !scheduledOn(task);
   const missLabel = task.habit_mode === 'quit' ? 'Slip' : 'Missed';
-  const action = video ? (complete ? 'Mark unwatched: ' : 'Mark watched: ')
+  const action = video ? (task.course?.type==='coding' ? (complete?'Mark unsolved: ':'Mark solved: ') : (complete ? 'Mark unwatched: ' : 'Mark watched: '))
     : kindOf(task) === 'course' ? 'Open course ' : futureHabit ? 'Not scheduled today: ' : complete ? 'Reopen ' : 'Complete ';
   const check = <span className={'check-button' + (complete ? ' checked' : '')} aria-hidden="true">
     {complete && <Check size={14} strokeWidth={3}/>}

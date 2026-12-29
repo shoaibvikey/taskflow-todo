@@ -173,7 +173,7 @@ function CourseList({ courses }) {
           <div style={{width: stats.percent + '%'}}/>
         </div>
         <div className="course-numbers">
-          <span>{stats.byVideos ? stats.videos + ' of ' + stats.items.length + ' videos' :
+          <span>{stats.byVideos ? stats.videos + ' of ' + stats.items.length + (task.course?.type==='coding'?' questions':' videos') :
             formatDuration(stats.seconds) + ' of ' + formatDuration(stats.totalSeconds)}
             {stats.byVideos && stats.seconds > 0 && ' · ' + formatDuration(stats.seconds)}
           </span>
@@ -191,7 +191,7 @@ function ActivityHistory({ rows, practice, dsaSync, label, today }) {
     <div className="history-totals">
       {[
         ['Tasks completed', sum(rows, 'tasks')], ['Habit successes', sum(rows, 'habits')], ['Logged misses', sum(rows, 'slips')],
-        ['Videos completed', sum(rows, 'videos')], ['Focus time', formatDuration(60 * sum(rows, 'focusMinutes'))],
+        ['Videos completed', sum(rows, 'videos')], ['Questions solved', sum(rows, 'questions')], ['Focus time', formatDuration(60 * sum(rows, 'focusMinutes'))],
       ].map(([title, value]) => <div key={title}><span>{title}</span><strong>{value}</strong></div>)}
     </div>
     {loading ? <LoadingSkeleton variant="rows" label="Loading coding activity"/> :
@@ -209,11 +209,11 @@ function ActivityHistory({ rows, practice, dsaSync, label, today }) {
     <details className="analytics-details">
       <summary><ChevronRight size={16}/>Daily breakdown</summary>
       <div className="breakdown">
-        <div className="breakdown-header"><span>Day</span><span>Tasks</span><span>Habits</span><span>Missed</span><span>Videos</span><span>Focus</span><span>CodeChef</span><span>LeetCode</span></div>
+        <div className="breakdown-header"><span>Day</span><span>Tasks</span><span>Habits</span><span>Missed</span><span>Videos</span><span>Questions</span><span>Focus</span><span>CodeChef</span><span>LeetCode</span></div>
         {rows.map(row => <div key={row.day}>
           <strong>{shortDate(row.day)}</strong>
           <span><small>Tasks</small>{row.tasks}</span><span><small>Habits</small>{row.habits}</span>
-          <span><small>Missed</small>{row.slips}</span><span><small>Videos</small>{row.videos}</span>
+          <span><small>Missed</small>{row.slips}</span><span><small>Videos</small>{row.videos}</span><span><small>Questions</small>{row.questions}</span>
           <span><small>Focus</small>{row.focusMinutes} min</span>
           {platforms.map(({id,name}) => <span key={id}><small>{name}</small>{loading ? '—' : row[id]}</span>)}
         </div>)}

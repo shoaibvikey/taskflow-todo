@@ -493,7 +493,7 @@ function Workspace({ user }) {
           {collection.map(task => <CourseCard key={task.id} task={task} editMode={editMode}
             onOpen={openTask} onEdit={editItem} onDelete={deleteItem}/>)}
           {!collection.length && <div className="tool-card empty"><CirclePlay size={25}/>
-            <strong>No courses yet</strong><span>Import a YouTube playlist or add a course manually.</span></div>}
+            <strong>No courses yet</strong><span>Import a YouTube playlist, add a coding course, or enter a course manually.</span></div>}
         </div>}
         {view==='reminders' && <ReminderPage reminders={reminders} tasks={data.tasks}/>}
         {view === 'dsa' && (dsa.status === 'loading' ? <LoadingSkeleton variant="coding" label="Loading coding activity"/> :

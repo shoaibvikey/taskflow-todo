@@ -1,5 +1,5 @@
 export function isPlayable(task,video) {
-  return !task.course?.estimated && /^[A-Za-z0-9_-]{11}$/.test(video.id);
+  return task.course?.type !== 'coding' && !task.course?.estimated && /^[A-Za-z0-9_-]{11}$/.test(video.id);
 }
 
 export function videoEmbedUrl(id,start=0,end=0,duration=0,origin='') {

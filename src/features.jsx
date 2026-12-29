@@ -6,6 +6,10 @@ import { Modal, OptionalMark } from './ui';
 import { supabase } from './data';
 import { importErrorMessage } from './function-errors';
 import { VideoAssignmentRow } from './video-player';
+import { CODING_PLATFORMS, codingCoursePlan, codingFinishDate } from './coding-course';
+import { CodingCourseDetail, CodingPlanForm, CodingScheduleFields } from './coding-course-view';
+import codechefLogo from './assets/codechef.svg';
+import leetcodeLogo from './assets/leetcode.svg';
 import { dateKey, fullDateLabel, habitProgress, habitStatus, logsOf, withLog, courseStats, formatDuration, parseYoutubeUrl, manualItems, videoSchedule, assignmentKey } from './planning';
 
 function Heatmap({ task, onDay }) {
@@ -25,6 +29,11 @@ function Heatmap({ task, onDay }) {
     if (habit && day < task.due_date) return { level: 0, label: 'Not started' };
     if (habit && task.due_date && day === today) return { level: 0, label: 'Pending until midnight' };
     if (stats && log) {
+      if (task.course?.type === 'coding') {
+        const count = (log.video_ids || []).length;
+        if (count) return { level: Math.min(4, Math.ceil(count / Math.max(1, stats.target) * 4)), label: count + (count === 1 ? ' question' : ' questions') };
+        return { level: 0, label: 'No activity' };
+      }
       const seconds = (log.seconds || 0) + (log.video_ids || []).reduce((sum, id) => sum + (durations.get(id) || 0), 0);
       const goal = stats.byVideos ? stats.target * stats.totalSeconds / Math.max(1, stats.items.length) : stats.target;
       if (seconds) return { level: Math.min(4, Math.ceil(seconds / Math.max(1, goal) * 4)), label: formatDuration(seconds) };
@@ -39,8 +48,9 @@ function CollectionHeading({ task, editMode, onEdit, onDelete, children }) {
   const course = task.kind === 'course';
   const Icon = course ? CirclePlay : Repeat2;
   const type = course ? 'course' : 'habit';
+  const platform = task.course?.type === 'coding' ? task.course.platform : null;
   return <div className="collection-heading">
-    <span className="tool-icon"><Icon size={19}/></span>
+    <span className="tool-icon">{platform ? <img className="course-platform-logo" src={platform==='codechef'?codechefLogo:leetcodeLogo} alt=""/> : <Icon size={19}/>}</span>
     <div><h2>{task.title}</h2><p>{children}</p></div>
     {editMode && <div className="card-tools">
       <button className="icon-button" aria-label={'Edit ' + type + ': ' + task.title} title={'Edit ' + type}
@@ -125,7 +135,8 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
   const [count,setCount]=useState(10), [hours,setHours]=useState(5);
   const [pace,setPace]=useState('days'), [target,setTarget]=useState(50), [start,setStart]=useState(dateKey());
   const [time,setTime]=useState(''), [project,setProject]=useState(projects[0]?.id||''), [error,setError]=useState(''), [loading,setLoading]=useState(false);
-  const manual=source==='manual';
+  const manual=source==='manual', coding=Object.hasOwn(CODING_PLATFORMS,source);
+  const [codingMode,setCodingMode]=useState('end'), [end,setEnd]=useState(()=>codingFinishDate(dateKey(),10,1)), [daily,setDaily]=useState(2);
   function changeSource(value) {
     setSource(value); setUrl(''); setTitle(''); setItems(null); setError('');
   }
@@ -145,6 +156,11 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
     e.preventDefault(); setError('');
     try {
       if(!source) throw new Error('Select a course source.');
+      if(coding) {
+        const course=codingCoursePlan({platform:source,title,count,start,mode:codingMode,end,daily});
+        onSave({title:course.title,kind:'course',course,project_id:project||null,priority:'Medium',due_date:start,completed:false,activity:{},notes:'',reminder_time:time||null,reminder_lead:0});
+        return;
+      }
       if(!manual) parseYoutubeUrl(url.trim());
       else if(url.trim()) {
         let link;
@@ -165,8 +181,9 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
   return <Modal title="New course" className="course-form-modal" onClose={onClose}>
     <form onSubmit={submit}>
       <div className="course-form-source">
-      <label>Import<select value={source} onChange={e=>changeSource(e.target.value)} disabled={loading} required>
+      <label>Course source<select value={source} onChange={e=>changeSource(e.target.value)} disabled={loading} required>
         <option value="" disabled>Select a source</option><option value="youtube">YouTube</option><option value="manual">Other platforms</option>
+        {Object.entries(CODING_PLATFORMS).map(([id,p])=><option key={id} value={id}>{p.name}</option>)}
       </select></label>
       {source==='youtube'&&<>
         <div className="course-url-field">
@@ -181,7 +198,8 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
         {loading&&<LoadingSkeleton variant="rows" label="Importing course from YouTube"/>}
         {items&&<p className="muted">{items.length} videos · {formatDuration(items.reduce((n,i)=>n+i.seconds,0))}</p>}
       </>}
-      {(manual||items)&&<label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label>}
+      {(manual||items||coding)&&<label>Course name<input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label>}
+      {coding&&<label>Number of questions<input type="number" min="1" max="1000" step="1" value={count} onChange={e=>setCount(e.target.value)} required/></label>}
       {manual&&<>
         <div className="form-grid"><label>Video count<input type="number" min="1" max="1000" value={count} onChange={e=>setCount(e.target.value)} required/></label>
         <label>Total hours<input type="number" min=".01" max="100000" step="any" value={hours} onChange={e=>setHours(e.target.value)} required/></label></div>
@@ -189,14 +207,16 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
       </>}
       </div>
       <div className="course-form-schedule">
+      {coding ? <CodingScheduleFields {...{start,setStart,end,setEnd,daily,setDaily,mode:codingMode,setMode:setCodingMode}} count={count}/> : <>
       <fieldset className="course-pace"><legend>Plan by</legend>
         <div className="pace-options">{[['days','Finish in days'],['videos','Videos per day'],['hours','Hours per day']].map(([value,label])=>
           <label key={value}><input type="radio" name="course-pace" value={value} checked={pace===value}
             onChange={()=>{setPace(value);setTarget(value==='days'?50:value==='hours'?1:2);}}/><span>{label}</span></label>)}</div>
       </fieldset>
       <label>{pace==='days'?'Number of days':pace==='videos'?'Daily videos':'Daily hours'}<input type="number" min={pace==='hours'?'.01':'1'} max={pace==='days'?'3650':pace==='videos'?'1000':'24'} step={pace==='hours'?'any':'1'} value={target} onChange={e=>setTarget(e.target.value)} required/></label>
-      <div className="form-grid"><label>Start date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label>
-      <label>Daily reminder <OptionalMark/><input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div>
+      <label>Start date<input type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label>
+      </>}
+      <div className="form-grid"><label>Daily reminder <OptionalMark/><input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div>
       <label>Project <OptionalMark/><select value={project} onChange={e=>setProject(e.target.value)}><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       </div>
       {error&&<p className="form-error" role="alert">{error}</p>}
@@ -207,15 +227,17 @@ export function CourseForm({projects,onSave,onClose,busy,user}) {
 
 export function CourseCard({ task, onOpen, ...actions }) {
   const s = courseStats(task);
+  const coding=task.course?.type==='coding';
   const videos = s.byVideos ? s.target : Math.ceil(s.items.length / s.days);
-  const pace = task.course?.pace === 'hours' ? formatDuration(s.target) : videos + (videos === 1 ? ' video' : ' videos');
+  const pace = coding ? (task.course.pace==='questions'?s.target:Math.ceil(s.items.length/s.days))+' questions' : task.course?.pace === 'hours' ? formatDuration(s.target) : videos + (videos === 1 ? ' video' : ' videos');
   return <article className="tool-card collection-card course-card">
     <div className="collection-info">
-      <CollectionHeading task={task} {...actions}>{s.items.length} {s.items.length === 1 ? 'video' : 'videos'} · {formatDuration(s.totalSeconds)} · {pace}/day</CollectionHeading>
-      <div className="summary-metrics">
+      <CollectionHeading task={task} {...actions}>{coding ? CODING_PLATFORMS[task.course.platform]?.name+' · '+s.items.length+' questions · '+pace+'/day' :
+        <>{s.items.length} {s.items.length === 1 ? 'video' : 'videos'} · {formatDuration(s.totalSeconds)} · {pace}/day</>}</CollectionHeading>
+      <div className={"summary-metrics" + (coding?" coding-metrics":"")}>
         <div><strong>{s.percent}%</strong><span>Complete</span></div>
-        <div><strong>{s.videos}</strong><span>Videos done</span></div>
-        <div><strong>{formatDuration(s.seconds)}</strong><span>Watched</span></div>
+        <div><strong>{s.videos}</strong><span>{coding?'Questions solved':'Videos done'}</span></div>
+        {!coding&&<div><strong>{formatDuration(s.seconds)}</strong><span>Watched</span></div>}
       </div>
       <div className="course-progress" role="progressbar" aria-label={task.title + ' progress'} aria-valuenow={s.percent}>
         <span style={{width:s.percent+'%'}}/>
@@ -229,7 +251,11 @@ export function CourseCard({ task, onOpen, ...actions }) {
   </article>;
 }
 
-export function CourseDetail({task,onUpdate,onEdit,onClose,onPlay,onToggle,busy}) {
+export function CourseDetail(props) {
+  return props.task.course?.type==='coding' ? <CodingCourseDetail {...props}/> : <VideoCourseDetail {...props}/>;
+}
+
+function VideoCourseDetail({task,onUpdate,onEdit,onClose,onPlay,onToggle,busy}) {
   const s=courseStats(task);
   const [minutes,setMinutes]=useState(30), [day,setDay]=useState(dateKey());
   const [planDay,setPlanDay]=useState(dateKey()<s.start?s.start:dateKey()>s.end?s.end:dateKey());
@@ -262,7 +288,11 @@ export function ActivityDetail({task,onClose}) {
   return <Modal title={task.title} subtitle="Recent activity" onClose={onClose}><Heatmap task={task}/><div className="modal-actions"><button className="secondary" onClick={onClose}>Close</button></div></Modal>;
 }
 
-export function PlanForm({task,onSave,onClose,busy}) {
+export function PlanForm(props) {
+  return props.task.course?.type==='coding' ? <CodingPlanForm {...props}/> : <VideoPlanForm {...props}/>;
+}
+
+function VideoPlanForm({task,onSave,onClose,busy}) {
   const [target,setTarget]=useState(task.course.target);
   const [title,setTitle]=useState(task.title);
   return <Modal title="Edit course" className="course-form-modal" onClose={onClose}>

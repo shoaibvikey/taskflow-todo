@@ -95,7 +95,7 @@
 .learning-track div { border-radius: inherit; height: 100%; background: #745cde; }
 .course-numbers b { color: #247b68; font-weight: 600; }
 .analytics-page .activity-history { padding-bottom: 0; }
-.history-totals { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 14px; margin: 18px 0; }
+.history-totals { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 14px; margin: 18px 0; }
 .history-totals > div { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
 .history-totals strong { font-size: 21px; font-weight: 650; letter-spacing: -.6px; }
 .coding-breakdown { border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; padding-block: 16px; }
@@ -108,7 +108,7 @@
 .analytics-details summary::-webkit-details-marker { display: none; }
 .analytics-details[open] summary svg { transform: rotate(90deg); }
 .analytics-details summary:focus-visible { outline: 2px solid var(--purple); }
-.breakdown > div { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
+.breakdown > div { display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
 .breakdown small { display: none; }
 .breakdown .breakdown-header { color: var(--quiet); font-size: 12px; }
 @container workspace (max-width: 910px) {

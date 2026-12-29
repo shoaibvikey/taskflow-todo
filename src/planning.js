@@ -32,11 +32,13 @@ export function courseStats(t) {
   const c = t.course || {};
   const items = c.items || [];
   const logs = Object.values(logsOf(t));
+  const coding = c.type === 'coding';
+  // Course assignments share the existing video_ids storage format for compatibility with reminders.
   const watched = new Set(logs.flatMap(l => l.video_ids || []));
   const totalSeconds = items.reduce((n,i)=>n+(i.seconds||0),0);
   const seconds = Math.min(totalSeconds, logs.reduce((n,l)=>n+(l.seconds||0),0) + items.filter(i=>watched.has(i.id)).reduce((n,i)=>n+(i.seconds||0),0));
   const videos = items.filter(i=>watched.has(i.id)).length;
-  const byVideos = c.pace === 'videos';
+  const byVideos = coding || c.pace === 'videos';
   const total = byVideos ? items.length : totalSeconds;
   const progress = byVideos ? videos : seconds;
   const days = c.pace === 'days' ? Math.max(1, Math.ceil(c.target || 1)) : Math.max(1, Math.ceil(total / Math.max(1, (c.target||1)*(byVideos?1:3600))));
@@ -195,7 +197,7 @@ export function videoSchedule(task) {
   const s=courseStats(task), pace=task.course?.pace;
   const result=[];
   let position=0;
-  const perDay=pace==='videos'?Math.max(1,Math.ceil(task.course.target||1)):null;
+  const perDay=pace==='videos'||pace==='questions'?Math.max(1,Math.ceil(task.course.target||1)):null;
   const secondsPerDay=pace==='hours'?Math.max(1,Math.round((task.course.target||1)*3600)):null;
   for(let i=0;i<s.items.length;i++) {
     const item=s.items[i], duration=Math.max(0,Math.round(item.seconds||0));

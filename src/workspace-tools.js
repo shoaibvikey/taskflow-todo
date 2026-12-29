@@ -31,7 +31,7 @@ export function taskCompletion(task) {
 }
 
 export function activitySeries(tasks, sessions, days, today = dateKey()) {
-  const series = new Map(days.map(day => [day, { day, tasks: 0, habits: 0, slips: 0, videos: 0, focusMinutes: 0 }]));
+  const series = new Map(days.map(day => [day, { day, tasks: 0, habits: 0, slips: 0, videos: 0, questions: 0, focusMinutes: 0 }]));
   for (const task of tasks) {
     const logs = logsOf(task);
     const kind = kindOf(task);
@@ -50,7 +50,11 @@ export function activitySeries(tasks, sessions, days, today = dateKey()) {
       }
     } else if (kind === 'course') {
       for (const [day, log] of Object.entries(logs)) {
-        if (series.has(day)) series.get(day).videos += (log?.video_ids || []).length;
+        if (series.has(day)) {
+          const count = (log?.video_ids || []).length;
+          if (task.course?.type === 'coding') series.get(day).questions += count;
+          else series.get(day).videos += count;
+        }
       }
     }
   }
