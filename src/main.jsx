@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  AlertCircle, Bell, CalendarDays, Check, CheckCircle2, CirclePlay, Code2, Info, ListChecks, LogOut,
+  AlertCircle, Bell, CalendarDays, Check, CheckCircle2, CirclePlay, Code2, HeartPulse, Info, ListChecks, LogOut,
   Menu, PanelLeftClose, Pencil, Plus, RefreshCw, Repeat2, Target, Trash2, X,
 } from 'lucide-react';
 import { supabase, colors, dateKey, loadRemote, saveRemote, deleteRemote, removeProjectRemote } from './data';
@@ -27,6 +27,7 @@ import { useWorkspaceTools } from './use-workspace-tools';
 import { useDsaPractice } from './use-dsa-practice';
 import { useDsaSync } from './use-dsa-sync';
 import { DsaPracticeView } from './dsa-practice-view';
+import { HealthView } from './health-view';
 import { useSmartScheduling } from './use-smart-scheduling';
 import { toolItems, FocusView, ScheduleView, AnalyticsView } from './workspace-tools-view';
 import './style.css';
@@ -46,6 +47,7 @@ const navItems = [
   { id: 'habits', label: 'Habits', icon: Repeat2 },
   { id: 'courses', label: 'Courses', icon: CirclePlay },
   { id: 'dsa', label: 'Coding platform', icon: Code2 },
+  { id: 'health', label: 'Health', icon: HeartPulse },
 ];
 const toolsNav = [{ id: 'reminders', label: 'Reminders', icon: Bell }, ...toolItems];
 const navigation = [...navItems, ...toolsNav];
@@ -398,7 +400,7 @@ function Workspace({ user }) {
   }
   const modalTask = modal?.taskId ? data.tasks.find(t=>t.id===modal.taskId) : null;
   const toolView = toolItems.some(item => item.id === view);
-  const featureView=['calendar','habits','courses','reminders','dsa'].includes(view) || toolView;
+  const featureView=['calendar','habits','courses','reminders','dsa','health'].includes(view) || toolView;
   const openPracticeEditor = editor => setModal({ type: 'dsa', editor });
   const collection = view === 'habits' || view === 'courses'
     ? data.tasks.filter(task => kindOf(task) === (view === 'habits' ? 'habit' : 'course')) : null;
@@ -495,6 +497,7 @@ function Workspace({ user }) {
           {!collection.length && <div className="tool-card empty"><CirclePlay size={25}/>
             <strong>No courses yet</strong><span>Import a YouTube playlist, add a coding course, or enter a course manually.</span></div>}
         </div>}
+        {view==='health' && <HealthView user={user}/>}
         {view==='reminders' && <ReminderPage reminders={reminders} tasks={data.tasks}/>}
         {view === 'dsa' && (dsa.status === 'loading' ? <LoadingSkeleton variant="coding" label="Loading coding activity"/> :
           <DsaPracticeView key={user.id} practice={dsa} dsaSync={dsaSync} editor={modal?.type === 'dsa' ? modal.editor : null}

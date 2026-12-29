@@ -30,7 +30,7 @@ before(async()=>{
     grant usage on schema auth to anon,authenticated,service_role;
     grant execute on function auth.jwt(), auth.uid() to anon,authenticated,service_role;
   `);
-  for(const file of ['schema.sql','features.sql','project-removal.sql','workspace-tools.sql','dsa-practice.sql','security-hardening.sql','rls-performance.sql','foreign-key-indexes.sql'])
+  for(const file of ['schema.sql','features.sql','project-removal.sql','workspace-tools.sql','dsa-practice.sql','security-hardening.sql','rls-performance.sql','foreign-key-indexes.sql','health-journal.sql'])
     await db.exec(await readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));
   await db.query('insert into auth.users values ($1),($2)',[alice,bob]);
   await db.query("insert into public.tasks(id,user_id,title) values ($1,$2,'Private task')",[task,alice]);
@@ -128,4 +128,30 @@ test('optimized policies preserve isolation on every client workspace table',asy
     assert.ok(policy.qual.includes('SELECT auth.uid()'),table);
     assert.ok(policy.with_check.includes('SELECT auth.uid()'),table);
   }
+});
+
+test('health backups are private, bounded, and require enrolled MFA',async()=>{
+  const owner='99999999-9999-4999-8999-999999999999';
+  const other='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const mfa='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const rev='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  await db.exec('reset role');
+  await db.query('insert into auth.users values ($1),($2)',[owner,other]);
+  await role('authenticated',owner);
+  await db.query("insert into public.health_journals(user_id,journal,revision) values ($1,'{}',$2)",[owner,rev]);
+  await assert.rejects(db.query("update public.health_journals set journal=jsonb_build_object('x',repeat('x',1000001)) where user_id=$1",[owner]));
+  await role('authenticated',other);
+  assert.equal(await scalar('select count(*)::int from public.health_journals'),0);
+  assert.equal((await db.query('delete from public.health_journals where user_id=$1',[owner])).affectedRows,0);
+  await assert.rejects(db.query("insert into public.health_journals(user_id,journal,revision) values ($1,'{}',$2)",[owner,rev]));
+  await role('anon');
+  await assert.rejects(db.query('select * from public.health_journals'));
+  await db.exec('reset role');
+  await db.query("insert into auth.mfa_factors values ($1,$2,'verified')",[mfa,owner]);
+  await role('authenticated',owner,'aal1');
+  assert.equal(await scalar('select count(*)::int from public.health_journals'),0);
+  await role('authenticated',owner,'aal2');
+  assert.equal(await scalar('select count(*)::int from public.health_journals'),1);
+  assert.equal((await db.query('delete from public.health_journals where user_id=$1',[owner])).affectedRows,1);
+  await db.exec('reset role');
 });

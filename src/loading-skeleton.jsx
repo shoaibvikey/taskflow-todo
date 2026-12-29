@@ -54,6 +54,6 @@ export function skeletonForView(view) {
   if (view === 'calendar') return 'calendar';
   if (view === 'habits' || view === 'courses') return 'cards';
   if (view === 'dsa') return 'coding';
-  if (['focus','schedule','analytics','reminders'].includes(view)) return 'dashboard';
+  if (['focus','schedule','analytics','reminders','health'].includes(view)) return 'dashboard';
   return 'tasks';
 }

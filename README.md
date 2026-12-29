@@ -161,3 +161,11 @@ Replace `PROJECT_REF` with the project reference from the Supabase dashboard. Th
 Apply `supabase/task-recurrence.sql` to existing databases before deploying the updated app. Deploy `send-reminders` with its shared recurrence module for background notifications. The task form supports daily, weekly, monthly and yearly schedules, intervals, selected months, weekday patterns and an optional end date. Dates absent from a month are skipped. Each occurrence has a separate completion record.
 
 The workspace refreshes when opened, focused or brought back online, and every two minutes while visible. The header refresh button fetches workspace data on demand. Installed web apps check for updates when focused. A new version reloads automatically when no form is open and the focus view is inactive. The update banner lets you reload when ready.
+
+### Health journal
+
+Open Health to log meals by calories or calculate them from protein, carbohydrates and fat. Select a date to compare logged intake with your own target and, optionally, an adult maintenance estimate. Health settings also set the fasting timer goal. Start and end a fast from the timer, or edit its timestamps in the history.
+
+The estimate uses the Mifflin–St Jeor resting-energy equation and an approximate activity multiplier. It is not a medical recommendation or a measurement of calories burned. Fasting may be unsafe for some people. Consult a healthcare professional before starting if you have a relevant medical condition or take medication.
+
+Health entries are stored locally per account by default. Export and import create and restore a JSON file. For optional account backups, apply `supabase/health-journal.sql` after `supabase/security-hardening.sql`. Backups require explicit confirmation and can be deleted separately. Local journal data and exported files are not encrypted by Taskflow.
