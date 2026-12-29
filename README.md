@@ -164,8 +164,12 @@ The workspace refreshes when opened, focused or brought back online, and every t
 
 ### Health journal
 
-Open Health to log meals by calories or calculate them from protein, carbohydrates and fat. Select a date to compare logged intake with your own target and, optionally, an adult maintenance estimate. Health settings also set the fasting timer goal. Start and end a fast from the timer, or edit its timestamps in the history.
+Open Health → Health settings and enter age, equation option, height, weight and activity level. BMI, estimated maintenance and an intake target are calculated automatically. The editable starting deficit is 250 kcal/day. Choose 0 for maintenance or select a personal target if preferred. Estimates can be paused in settings.
 
-The estimate uses the Mifflin–St Jeor resting-energy equation and an approximate activity multiplier. It is not a medical recommendation or a measurement of calories burned. Fasting may be unsafe for some people. Consult a healthcare professional before starting if you have a relevant medical condition or take medication.
+Log meals by searching foods and entering portion weights in grams, or enter calories or macronutrients manually. The food lookup uses the bundled [USDA FoodData Central SR Legacy](https://fdc.nal.usda.gov/download-datasets/) data. Food values are estimates and recipes can vary. The catalog loads when the meal search is opened. Rebuild it with `python3 scripts/build-food-catalog.py PATH_TO_USDA_CSV_ZIP`.
+
+Select a date to see its estimated balance. Mark a day complete after logging all meals to include it in the seven-day balance. Editing a meal reopens the day. Weight check-ins update BMI and future estimates. Saved daily estimates remain available when settings change. Older days without a saved estimate use current settings.
+
+The estimate uses the [Mifflin–St Jeor](https://ajcn.nutrition.org/article/S0002-9165%2823%2916698-6/fulltext) resting-energy equation and an approximate activity multiplier. [BMI is a screening measure](https://www.cdc.gov/bmi/about/index.html). These estimates do not measure calories burned or provide a medical recommendation. Fasting may be unsafe for some people. Consult a healthcare professional before starting if you have a relevant medical condition or take medication. Start and end a fast from the timer, or edit its timestamps in the history.
 
 Health entries are stored locally per account by default. Export and import create and restore a JSON file. For optional account backups, apply `supabase/health-journal.sql` after `supabase/security-hardening.sql`. Backups require explicit confirmation and can be deleted separately. Local journal data and exported files are not encrypted by Taskflow.

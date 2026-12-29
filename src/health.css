@@ -18,6 +18,28 @@
 .health-compare-row span,.health-entry small { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
 .health-compare-row b { font-size:13px; color:var(--purple-dark); }
 .health-comparison > .muted { margin-top:10px; }
+.health-body-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:16px 0; }
+.health-body-stats > div { display:grid; gap:3px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#f7f6fc; }
+.health-body-stats span,.health-body-stats small { color:var(--muted); font-size:12px; }
+.health-body-stats strong { font-size:30px; letter-spacing:-.05em; }
+.health-body > .muted { margin-top:12px; }
+.health-progress { height:8px; margin:12px 0; border-radius:8px; background:#eeecf7; overflow:hidden; }
+.health-progress span { display:block; height:100%; background:var(--purple); border-radius:inherit; }
+.health-day-balances { display:grid; gap:4px; margin-top:10px; }
+.health-day-balances button { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; text-align:left; font-size:12px; color:var(--muted); }
+.health-day-balances strong { color:var(--ink); text-align:right; }
+.modal form .health-check { display:flex; align-items:flex-start; gap:9px; }
+.modal form .health-check input { width:18px; height:18px; min-height:0; margin:2px 0 0; padding:0; flex:none; }
+.health-food-results { max-height:190px; overflow:auto; border:1px solid var(--line); border-radius:9px; margin-bottom:12px; }
+.health-food-results button { display:flex; align-items:center; gap:8px; width:100%; padding:9px; text-align:left; border-bottom:1px solid var(--line); }
+.health-food-results button span { flex:1; min-width:0; font-size:13px; }
+.health-food-results button small { color:var(--muted); white-space:nowrap; }
+.health-food-results button:disabled { opacity:.5; }
+.health-portion { display:grid; grid-template-columns:minmax(0,1fr) 85px 32px; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); }
+.health-portion > span { font-size:13px; overflow-wrap:anywhere; }
+.modal form .health-portion label { margin:0; }
+.health-food-total { margin:12px 0; }
+.health-food-picker > .muted { margin:10px 0; }
 .health-entry > div { flex:1; min-width:0; overflow-wrap:anywhere; }
 .health-meal-toolbar { margin:15px 0; align-items:end; }
 .health-meal-toolbar label { display:grid; gap:5px; color:var(--muted); font-size:13px; }

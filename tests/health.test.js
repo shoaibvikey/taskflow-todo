@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   emptyHealth, normalizeHealth, validHealthSettings, energyEstimate, macroCalories,
+  bodyMassIndex, bmiCategory, caloriePlan, dailyBalance, planForDay, snapshotHealthDay, weightForDay, reopenHealthDay,
   validateMeal, daySummary, calorieDifference, fastElapsed, durationLabel, validHealthDay, shiftHealthDay,
 } from '../src/health.js';
 
@@ -46,4 +47,45 @@ test('journal imports reject invalid data and discard unknown fields',()=>{
     {...j,settings:{...j.settings,age:15}},
   ]) assert.equal(normalizeHealth(bad),null);
   assert.ok(validateMeal({...meal,calories:10001}));
+});
+
+test('BMI and automatic targets use profile settings with conservative review states',()=>{
+  const s={...emptyHealth().settings,age:30,sex:'male',heightCm:180,weightKg:80,activity:'moderate'};
+  const p=caloriePlan(s);
+  assert.equal(p.bmi.toFixed(1),'24.7');
+  assert.equal(p.category,'Healthy weight');
+  assert.equal(p.maintenance,2759);
+  assert.equal(p.target,2509);
+  assert.equal(p.goalDeficit,250);
+  assert.equal(bmiCategory(p.bmi,19),null);
+  assert.equal(bodyMassIndex('',180),null);
+  assert.equal(caloriePlan({...s,weightKg:55}).target,null);
+  assert.equal(caloriePlan({...s,excludeEnergyEstimate:true}).maintenance,null);
+  assert.equal(caloriePlan({...s,deficitGoal:0}).target,2759);
+});
+test('daily plans retain historical estimates and balances exclude unlogged days',()=>{
+  const j=emptyHealth();
+  j.settings={...j.settings,age:30,sex:'male',heightCm:180,weightKg:80,activity:'moderate'};
+  const saved=snapshotHealthDay(j,'2026-12-21');
+  const changed={...saved,settings:{...saved.settings,weightKg:75},weightLogs:[{day:'2026-12-22',weightKg:75}]};
+  assert.equal(planForDay(changed,'2026-12-21').maintenance,2759);
+  assert.equal(weightForDay(changed,'2026-12-22'),75);
+  assert.deepEqual(dailyBalance(2000,planForDay(changed,'2026-12-21')),{deficit:759,remaining:509});
+  assert.deepEqual(dailyBalance(3000,planForDay(changed,'2026-12-21')),{deficit:-241,remaining:-491});
+  assert.equal(dailyBalance(0,planForDay(changed,'2026-12-21'),false),null);
+  const complete={...saved,completedDays:['2026-12-21']};
+  assert.deepEqual(reopenHealthDay(complete,'2026-12-21').completedDays,[]);
+  assert.ok(normalizeHealth(complete));
+  assert.equal(planForDay({...changed,settings:{...changed.settings,excludeEnergyEstimate:true}},'2026-12-21').maintenance,null);
+});
+test('older journals upgrade to automatic planning without losing meal history',()=>{
+  const old={version:1,settings:{age:30,sex:'male',heightCm:180,weightKg:80,activity:'moderate',targetCalories:2000,fastHours:12},
+    meals:[meal],fasts:[],activeFast:null};
+  const upgraded=normalizeHealth(old);
+  assert.equal(upgraded.settings.targetMode,'auto');
+  assert.equal(upgraded.settings.targetCalories,2000);
+  assert.deepEqual(upgraded.weightLogs,[]);
+  assert.equal(upgraded.meals[0].calories,400);
+  assert.equal(normalizeHealth({...upgraded,weightLogs:[{day:'2026-12-22',weightKg:-1}]}),null);
+  assert.equal(normalizeHealth({...upgraded,completedDays:['bad']}),null);
 });
