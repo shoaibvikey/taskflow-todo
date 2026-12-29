@@ -1,0 +1,143 @@
+:root {
+  --ink:#20243a; --muted:#646982; --line:#e4e6ef; --side:white; --canvas:#f6f7fb;
+  --purple:#5948ce; --purple-dark:#4436aa; --wash:#eeecff;
+  --panel-shadow:0 2px 4px #21244204,0 7px 20px #30345d04;
+  background:var(--canvas);color:var(--ink);
+}
+.app-shell .sidebar-scroll {padding:12px 14px 22px;scrollbar-width:thin}
+.sidebar .side-label {font-size:10.5px;letter-spacing:1.4px;color:#72778c}
+.sidebar .nav-item {font-size:14px;color:#535972;min-height:40px;gap:11px;padding-inline:12px}
+.sidebar .nav-item.active {background:var(--wash);color:var(--purple-dark)}
+.sidebar .nav-count {background:#ffffffc9;min-width:22px;text-align:center;border-radius:6px;line-height:21px}
+.sidebar .sidebar-footer {margin-inline:12px;padding:15px 3px}
+.sidebar .account-avatar {background:#e5e2ff;color:#4739b5}
+.sidebar .project-edit {width:30px;height:34px}
+@media(hover:hover) {
+  .project-nav-row:not(:hover):not(:focus-within) .project-edit {opacity:0}
+}
+@media(min-width:761px){
+  :root {--workspace-gutter:clamp(24px,3.4vw,56px)}
+  .app-shell .sidebar {width:clamp(211px,17vw,248px);flex-basis:clamp(211px,17vw,248px)}
+  .sidebar .sidebar-brand {padding-inline:24px;height:82px}
+  .main-area .list-topbar,.main-area .workspace-content.list-content {max-width:1400px;margin-inline:auto}
+  .main-area .topbar.workspace-topbar.list-topbar {padding-block:32px 24px}
+  .list-topbar .workspace-header-title {display:flex;flex-direction:column-reverse;gap:5px}
+  .list-topbar .workspace-header-title time {margin:0}
+  .workspace-topbar.list-topbar .header-action {width:40px;height:40px;min-height:40px}
+}
+.main-area .list-topbar .refresh-action {background:transparent;box-shadow:none;border-color:transparent;color:var(--muted)}
+.main-area .list-topbar .refresh-action:hover {background:var(--wash);color:var(--purple)}
+.main-area .primary,.auth-page .primary,.modal-actions .primary {
+  background:var(--purple);box-shadow:0 2px 4px #31248921;font-weight:600;
+}
+.main-area .primary:hover,.auth-page .primary:hover,.modal-actions .primary:hover {background:var(--purple-dark)}
+.main-area :is(.tool-card,.task-panel,.calendar-month,.calendar-agenda,.calendar-week-section),.auth-form-wrap {
+  border:1px solid var(--line);border-radius:17px;box-shadow:var(--panel-shadow)
+}
+.main-area .tool-card-heading h2,.main-area .collection-heading h2,.main-area .dsa-recent-heading h2 {font-size:18px;letter-spacing:-.55px}
+.main-area .tool-icon {background:var(--wash);color:var(--purple-dark);border-radius:11px}
+.main-area .tool-card-heading p,.main-area .tool-muted {font-size:13px;line-height:1.5}
+.main-area .summary-metrics {font-variant-numeric:tabular-nums}
+.main-area .calendar-toolbar {background:transparent;border:0;padding:0}
+.main-area .calendar-switch,.main-area .trend-toggle,.main-area .dsa-platform-filter {background:#eaeaf4;border-radius:11px}
+.main-area .calendar-cell.selected {box-shadow:inset 0 0 0 2px #9387ed}
+.main-area .focus-card {background:linear-gradient(#f0efff,white 58%)}
+.main-area .focus-clock {font-variant-numeric:tabular-nums}
+.main-area .analytics-page .insight {border-radius:15px}
+.main-area .analytics-page .insight:first-child {background:linear-gradient(120deg,#f3f0ff,#fff)}
+.main-area .health-backup summary,.main-area .install-help summary {cursor:pointer;font-weight:600;color:var(--muted);font-size:14px}
+.health-toolbar label {display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.health-toolbar input,.task-search {background:white;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);min-height:42px}
+.health-page .health-week {grid-column:1/-1}
+.health-page .health-bars .health-bar-track {max-width:46px}
+.health-page .health-grid {align-items:start}
+.health-page .health-body > .muted {display:block;font-size:13px;line-height:1.55}
+.health-page .health-history {font-size:14px}
+.health-page .health-comparison button {margin-top:12px}
+.health-page .health-body-stats>div {border:0;background:#f2f1fc}
+.health-page .health-safety {border-left:3px solid #ebbb71;background:#fffaef}
+@container(min-width:790px){
+  .health-page .health-week {display:grid;grid-template-columns:1.6fr 1fr;gap:0 32px}
+  .health-week .health-day-balances {grid-column:2;grid-row:1/5;margin:0}
+  .health-week .health-day-balances button {min-height:34px;border-bottom:1px solid var(--line)}
+}
+.main-area .today-progress {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;align-items:center;
+  background:#ebeaff url('./assets/dawn.svg') right bottom / auto 100% no-repeat;
+  padding:23px max(50%, 30px) 23px 26px;border-radius:17px;color:#474778;margin-bottom:18px
+}
+.progress-caption {display:flex;flex-direction:column;gap:3px}
+.progress-caption strong {font-size:19px;letter-spacing:-.6px}
+.main-area .progress-value {font-size:25px;letter-spacing:-1px}
+.today-progress [role=progressbar] {grid-row:2;grid-column:1/-1;background:#d5d2f2;height:7px}
+.main-area .list-toolbar {min-height:68px;gap:8px}
+.main-area .task-periods {gap:3px}
+.main-area .task-periods button {padding:0 13px;min-height:36px;border-radius:9px}
+.main-area .task-periods button[aria-pressed=true] {background:var(--wash);color:var(--purple-dark)}
+.main-area .task-periods button::after {display:none}
+.task-search-toggle {margin-left:auto}
+.task-search-toggle[aria-expanded=true] {background:var(--wash);color:var(--purple)}
+.task-search {display:flex;align-items:center;gap:8px;padding:3px 8px;margin:12px 0;background:#f8f9fc}
+.task-search input {flex:1;min-width:0;border:none;background:none;color:inherit;font-size:16px}
+.task-search:focus-within {border-color:var(--purple)}
+.task-search input:focus {outline:0}
+.main-area .task-sort {border:1px solid var(--line);border-radius:9px;padding-inline:11px;min-height:36px}
+.main-area .task-toggle .check-button {align-self:center;margin:0}
+.main-area .task-name {font-weight:590}
+.main-area .task-row:hover {border-radius:8px}
+.main-area .task-meta {flex-wrap:wrap;row-gap:3px}
+.main-area .task-panel .empty {padding-block:42px}
+.main-area .task-panel .empty>svg {color:var(--purple)}
+.main-area .quick-add {padding:8px;background:white;border:1px solid var(--line);border-radius:13px}
+.modal .modal-heading h2 {letter-spacing:-.75px}
+.modal form :is(input,select,textarea):focus-visible {outline:2px solid #dbd8ff;outline-offset:1px}
+.modal .modal-actions {padding-top:16px;border-top:1px solid var(--line)}
+.auth-page .auth-form-wrap {background:white;box-shadow:0 14px 50px #25294b0c}
+@media(min-width:761px){
+  .auth-page {background:linear-gradient(110deg,#eeedff, #fafbff 75%)}
+  .auth-story .auth-preview {padding-top:120px;background:white url('./assets/dawn.svg') center top / 100% auto no-repeat;box-shadow:var(--panel-shadow);overflow:hidden}
+}
+.mobile-dock {display:none}
+@container(max-width:850px){
+ .main-area .today-progress {background-size:58% auto;padding:18px 47% 18px 18px}
+ .main-area .today-progress .progress-caption strong {font-size:16px}
+ .main-area .task-periods button {padding-inline:8px}
+}
+@container(max-width:620px){
+ .main-area .list-toolbar {display:grid;grid-template-columns:1fr 40px 40px;gap:0;min-height:54px}
+ .main-area .task-periods {grid-row:2;grid-column:1/-1;display:flex;justify-content:space-between;padding-bottom:9px}
+ .main-area .task-periods button {flex:auto;padding-inline:3px;min-height:40px}
+ .main-area .task-search-toggle {grid-column:2;height:44px;width:40px}
+ .main-area .task-sort {border:0;width:40px;min-height:44px}
+ .main-area .task-sort span {display:none}
+ .main-area .list-toolbar::before {content:attr(data-summary);font-size:16px;font-weight:650;letter-spacing:-.4px}
+ .main-area .today-progress {padding:17px 40% 17px 16px;background-size:auto 100%;background-position:left 46% bottom;position:relative;isolation:isolate;gap:9px}
+ .main-area .today-progress::before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#ebeaff 42%,#ebeaffcc 58%,transparent 75%);z-index:-1;border-radius:inherit}
+ .main-area .progress-value {font-size:18px}
+ .main-area .progress-caption strong {font-size:15px;line-height:1.2}
+ .main-area .progress-caption span {font-size:12px}
+ .main-area .health-toolbar label,.main-area .health-toolbar button {flex:1 1 auto;justify-content:space-between}
+ .main-area .health-toolbar button {justify-content:center}
+}
+@container(max-width:480px){
+ .main-area .health-toolbar label {flex:1;min-width:0}
+ .main-area .health-toolbar input {min-width:0;flex:1}
+ .main-area .health-toolbar button {flex:none;width:44px;padding:0}
+ .main-area .health-toolbar button span {display:none}
+}
+@media(max-width:760px){
+  .mobile-dock {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;inset:auto 0 0;z-index:6;background:white;border-top:1px solid var(--line);padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px))}
+  .mobile-dock button {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font-size:11px;color:var(--muted);height:49px;font-weight:550;border-radius:11px}
+  .mobile-dock button:is([aria-current],.current) {color:var(--purple-dark);background:var(--wash)}
+  .app-shell:has(.overlay) .mobile-dock {display:none}
+  .app-shell .toast,.app-shell .sync-prompt {bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+  .app-shell .main-area .list-content {padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  .main-area .topbar.workspace-topbar.list-topbar {padding-top:calc(16px + env(safe-area-inset-top,0px));min-height:0;gap:5px}
+  .main-area .list-topbar .workspace-header-title h1 {font-size:22px;white-space:normal;line-height:1.15}
+  .main-area .list-topbar .workspace-header-title time {font-size:11px}
+  .main-area .list-topbar .header-icon {width:40px}
+  .main-area .list-topbar .list-add {padding-inline:10px}
+  .app-shell .sidebar .nav-item {min-height:44px}
+  .main-area .health-toolbar input {font-size:16px}
+  .main-area .task-panel,.main-area .tool-card {border-radius:14px}
+}

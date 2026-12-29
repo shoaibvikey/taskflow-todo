@@ -156,7 +156,7 @@ function WeightForm({day,weight,existingDays,editing,onSave,onClose}) {
   </Modal>;
 }
 
-function BodyOverview({plan,weight,day,logs,onLog,onDelete,onSettings,locked}) {
+function BodyOverview({plan,weight,day,logs,onLog,onDelete,locked}) {
   const [history,setHistory]=useState(false);
   return <section className="tool-card health-body">
     <PanelHeading icon={Scale} title="Body overview" subtitle={dayLabel(day)+' · latest available weight'}/>
@@ -164,8 +164,8 @@ function BodyOverview({plan,weight,day,logs,onLog,onDelete,onSettings,locked}) {
       <div><span>Body mass index</span><strong>{plan.bmi===null?'—':plan.bmi.toFixed(1)}</strong><small>{plan.category||'Screening estimate'}</small></div>
       <div><span>Weight</span><strong>{weight?Number(weight).toLocaleString():'—'}</strong><small>kg</small></div>
     </div>
-    <div className="health-actions"><button className="secondary" disabled={locked} onClick={onLog}><Plus size={16}/> Weight check-in</button>
-      <button className="secondary" onClick={onSettings}><Settings2 size={16}/> Height and settings</button></div>
+    <div className="health-actions"><button className="secondary" disabled={locked} onClick={()=>onLog()}><Plus size={16}/> Weight check-in</button>
+</div>
     <p className="muted">BMI is a screening measure. Adult categories are shown from age 20. It does not measure body fat. <a href="https://www.cdc.gov/bmi/about/index.html" target="_blank" rel="noreferrer">CDC guidance</a></p>
     {logs.length>0&&<details className="health-history" onToggle={e=>setHistory(e.currentTarget.open)}><summary>Weight history ({logs.length})</summary>
       {history&&[...logs].sort((a,b)=>b.day.localeCompare(a.day)).map(w=><div className="health-entry" key={w.day}>
@@ -196,7 +196,7 @@ function Comparison({summary,plan,settings,stored,complete,onToggle,onSettings,l
     {plan.resting!==null&&<p className="muted">Estimated resting energy · {fmt(plan.resting)} kcal/day. Maintenance includes an activity estimate.</p>}
     {plan.maintenance===null&&!settings.excludeEnergyEstimate&&<button className="secondary" onClick={onSettings}><Settings2 size={16}/> Set up estimates</button>}
     {balance?.deficit!=null&&<button className="secondary" disabled={locked} onClick={onToggle}>{complete?'Reopen day':'Mark day complete'}</button>}
-    <p className="muted">Balance compares estimated maintenance with food logged so far. {complete?'This day is marked complete.':'It is provisional until you mark the day complete.'} {!stored&&'No saved estimate exists for this day, so current settings are used.'}</p>
+    <details className="health-history"><summary>How estimates work</summary><p className="muted">Balance compares estimated maintenance with food logged so far. Only completed days count toward weekly totals. {!stored&&'This day uses your current settings.'}</p></details>
   </section>;
 }
 
@@ -318,12 +318,17 @@ export function HealthView({user}) {
   return <div className="health-page">
     {error&&<p className="form-error" role="alert">{error}</p>}
     {notice&&<p className="muted" role="status">{notice}</p>}
-    <div className="health-toolbar"><p className="muted">Private journal · saved on this device</p>
-      <button className="secondary" onClick={()=>setModal({type:'settings'})}><Settings2 size={17}/> Health settings</button></div>
+    <div className="health-toolbar"><label>Journal date<input type="date" value={day} max={localDate()} onChange={e=>{if(e.target.value)selectDay(e.target.value);}}/></label>
+      <button className="secondary" aria-label="Health settings" title="Health settings" onClick={()=>setModal({type:'settings'})}><Settings2 size={17}/><span>Health settings</span></button></div>
     <div className="health-grid">
-      <BodyOverview plan={bodyPlan} weight={weight} day={day} logs={journal.weightLogs||[]} locked={locked}
-        onLog={entry=>setModal({type:'weight',entry:entry||journal.weightLogs.find(w=>w.day===day)})}
-        onDelete={date=>setModal({type:'delete-weight',id:date})} onSettings={()=>setModal({type:'settings'})}/>
+      <section className="tool-card health-meals"><PanelHeading icon={Utensils} title="Daily meals"/>
+        <div className="health-meal-toolbar">
+          <button className="primary" disabled={locked} onClick={()=>setModal({type:'meal'})}><Plus size={17}/> Log meal</button></div>
+        {summary.rows.length?summary.rows.map(m=><div className="health-entry" key={m.id}><div><strong>{m.name}</strong><small>{m.type} · {fmt(m.calories)} kcal</small></div>
+          <button className="icon-button" aria-label={'Edit '+m.name} disabled={locked} onClick={()=>setModal({type:'meal',meal:m})}><Pencil size={16}/></button>
+          <button className="icon-button" aria-label={'Delete '+m.name} disabled={locked} onClick={()=>setModal({type:'delete-meal',id:m.id})}><Trash2 size={16}/></button>
+        </div>):<p className="muted">No meals logged for this day.</p>}
+      </section>
       <Comparison summary={summary} plan={plan} settings={journal.settings} stored={journal.dayPlans.some(p=>p.day===day)}
         complete={journal.completedDays.includes(day)} onToggle={toggleDay} onSettings={()=>setModal({type:'settings'})} locked={locked}/>
       <section className="tool-card health-fast"><PanelHeading icon={Clock3} title="Fasting timer" subtitle={active?'Fast in progress':'Ready when you are'}/>
@@ -341,17 +346,12 @@ export function HealthView({user}) {
             <button className="icon-button" aria-label="Delete fast" disabled={locked} onClick={()=>setModal({type:'delete-fast',id:f.id})}><Trash2 size={16}/></button></div>):<p className="muted">No completed fasts yet.</p>)}
         </details>
       </section>
-      <section className="tool-card health-meals"><PanelHeading icon={Utensils} title="Daily meals" subtitle="Track what you consumed"/>
-        <div className="health-meal-toolbar"><label>Journal date<input type="date" value={day} max={localDate()} onChange={e=>{if(e.target.value)selectDay(e.target.value);}}/></label>
-          <button className="primary" disabled={locked} onClick={()=>setModal({type:'meal'})}><Plus size={17}/> Log meal</button></div>
-        {summary.rows.length?summary.rows.map(m=><div className="health-entry" key={m.id}><div><strong>{m.name}</strong><small>{m.type} · {fmt(m.calories)} kcal</small></div>
-          <button className="icon-button" aria-label={'Edit '+m.name} disabled={locked} onClick={()=>setModal({type:'meal',meal:m})}><Pencil size={16}/></button>
-          <button className="icon-button" aria-label={'Delete '+m.name} disabled={locked} onClick={()=>setModal({type:'delete-meal',id:m.id})}><Trash2 size={16}/></button>
-        </div>):<p className="muted">No meals logged for this day.</p>}
-      </section>
+      <BodyOverview plan={bodyPlan} weight={weight} day={day} logs={journal.weightLogs||[]} locked={locked}
+        onLog={entry=>setModal({type:'weight',entry:entry||journal.weightLogs.find(w=>w.day===day)})}
+        onDelete={date=>setModal({type:'delete-weight',id:date})}/>
       <WeekComparison journal={journal} day={day} setDay={setDay} weekEnd={weekEnd} setWeekEnd={setWeekEnd}/>
     </div>
-    <section className="tool-card health-backup"><PanelHeading icon={Download} title="Journal storage" subtitle="Your journal is saved on this device. Export a file to keep a copy."/>
+    <details className="tool-card health-backup"><summary>Storage and backups · saved on this device</summary>
       <div className="health-actions"><button className="secondary" disabled={locked} onClick={exportJournal}><Download size={16}/> Export file</button>
         <button className="secondary" onClick={()=>fileInput.current?.click()}>Import file</button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={importJournal}/>
@@ -368,7 +368,7 @@ export function HealthView({user}) {
         {pending.row&&<p className="muted">Backup updated {dateTime(pending.row.updated_at)}</p>}
         <div className="health-actions"><button className="secondary" onClick={()=>setPending(null)}>Cancel</button>
           <button className="primary" disabled={busy} onClick={confirmBackup}>Confirm</button></div></div>}
-    </section>
+    </details>
     {modal?.type==='settings'&&<SettingsForm settings={{...journal.settings,weightKg:weightForDay(journal,localDate())}} onClose={close} onSave={saveSettings}/>}
     {modal?.type==='meal'&&<MealForm meal={modal.meal} day={day} onClose={close} onSave={saveMeal}/>}
     {modal?.type==='weight'&&<WeightForm day={modal.entry?.day||day} weight={modal.entry?.weightKg||weight} existingDays={journal.weightLogs.map(w=>w.day)}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowDownUp, CalendarDays, Check, ChevronRight, CircleCheck, CirclePlay,
-  ClipboardList, Clock3, Flag, History, Pencil, Play, Plus, Repeat2, SlidersHorizontal, Trash2, X,
+  ClipboardList, Clock3, Flag, History, Pencil, Play, Plus, Repeat2, Search, SlidersHorizontal, Trash2, X,
 } from 'lucide-react';
 import { assignmentDone, assignmentKey, dateKey, dateLabel, doneOn, formatDuration, habitStatus, kindOf, scheduledOn } from './planning';
 import { isRecurring } from './task-recurrence';
@@ -22,10 +22,11 @@ export function QuickAdd({ busy, onSave, onDetails, onCancel }) {
   </form>;
 }
 
-function TodayProgress({ done, total, today }) {
+function TodayProgress({ done, total }) {
   const percent = total ? Math.round(done / total * 100) : 0;
   return <div className="today-progress">
-    <span>{!today && 'Today · '}<strong>{done} of {total}</strong> complete</span>
+    <div className="progress-caption"><strong>Today’s progress</strong>
+      <span>{total ? done+' of '+total+' complete' : 'No tasks scheduled'}</span></div>
     <div role="progressbar" aria-label="Today's progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
       <span style={{width: percent + '%'}}/>
     </div>
@@ -100,19 +101,28 @@ function TaskRow({ entry, project, busy, editMode, showPriority, onToggle, onMar
 }
 
 export function TaskPanel({ model, projects, view, tab, onTab, sort, onSort, onNew, onMark, ...actions }) {
-  const { rows, completedRows, done, total } = model;
+  const [query,setQuery]=useState('');
+  const [searching,setSearching]=useState(false);
+  const filter=query.trim().toLowerCase();
+  const matches=({task,video})=>!filter || [task.title,video?.title,projects.find(p=>p.id===task.project_id)?.name]
+    .some(value=>value?.toLowerCase().includes(filter));
+  const rows=model.rows.filter(matches), completedRows=model.completedRows.filter(matches);
+  const count=rows.length + completedRows.length;
+  function clearSearch(){setQuery('');setSearching(false);}
   const periods = view === 'all' ? ['Today','Upcoming','Completed','All tasks'] : ['All tasks','Open','Completed'];
   const renderRow = entry => <TaskRow key={entry.task.id + (entry.video ? ':' + assignmentKey(entry.video) : entry.occurrence ? ':' + entry.occurrence : '')}
     entry={entry} project={projects.find(p => p.id === entry.task.project_id)}
     onMark={tab === 'Today' ? onMark : undefined}
     showPriority={actions.editMode || sort === 'Priority'} {...actions}/>;
   return <>
-    <TodayProgress done={done} total={total} today={tab === 'Today'}/>
+    {tab==='Today' && <TodayProgress done={model.done} total={model.total}/>}
     <section className="task-panel" aria-label="Task list">
-      <div className="list-toolbar">
+      <div className="list-toolbar" data-summary={count + (count===1 ? " item" : " items")}>
         <div className="task-periods" role="group" aria-label={view === 'all' ? 'Task period' : 'Task status'}>
           {periods.map(t => <button key={t} aria-pressed={tab === t} onClick={() => onTab(t)}>{t}</button>)}
         </div>
+        <button className="icon-button task-search-toggle" aria-expanded={searching} aria-label="Search this list"
+          title="Search this list" onClick={()=>searching?clearSearch():setSearching(true)}><Search size={17}/></button>
         <label className="task-sort" title={'Sort by ' + sort}>
           <ArrowDownUp size={15} aria-hidden="true"/><span>{sort}</span>
           <select aria-label="Sort tasks" value={sort} onChange={e => onSort(e.target.value)}>
@@ -120,15 +130,20 @@ export function TaskPanel({ model, projects, view, tab, onTab, sort, onSort, onN
           </select>
         </label>
       </div>
+      {searching&&<div className="task-search"><Search size={17}/>
+        <input autoFocus type="search" aria-label="Find task or project" placeholder="Find a task or project" value={query}
+          onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')clearSearch();}}/>
+        <button className="icon-button" aria-label="Close search" onClick={clearSearch}><X size={16}/></button></div>}
       <div className="task-list">
-        {rows.length ? rows.map(renderRow) : completedRows.length ?
+        {rows.length ? rows.map(renderRow) : filter ? (!completedRows.length && <div className="empty"><strong>No matches in this list</strong>
+            <button className="secondary" onClick={clearSearch}>Clear search</button></div>) : completedRows.length ?
           <div className="caught-up"><CircleCheck size={18}/> All caught up for today</div> :
           <div className="empty"><ClipboardList size={28}/><strong>No tasks found</strong>
             <span>Add a task or change your filters.</span>
             <button className="secondary" onClick={onNew}><Plus size={16}/>Add task</button>
           </div>}
       </div>
-      {completedRows.length > 0 && <details className="completed-group">
+      {completedRows.length > 0 && <details key={Boolean(filter)} open={filter?true:undefined} className="completed-group">
         <summary><ChevronRight size={16}/>Completed ({completedRows.length})</summary>
         <div className="task-list">{completedRows.map(renderRow)}</div>
       </details>}

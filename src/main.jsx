@@ -39,6 +39,7 @@ import './task-panel.css';
 import './account.css';
 import './loading-skeleton.css';
 import './motion.css';
+import './workspace-design.css';
 
 const uid = () => crypto.randomUUID();
 const navItems = [
@@ -52,6 +53,10 @@ const navItems = [
 const toolsNav = [{ id: 'reminders', label: 'Reminders', icon: Bell }, ...toolItems];
 const navigation = [...navItems, ...toolsNav];
 const blankTask = () => ({ kind: 'task', activity: {}, reminder_time: null, reminder_lead: 0, title: '', project_id: 'work', priority: 'Medium', due_date: dateKey(), notes: '', completed: false });
+
+const dailyNav = ['all','calendar','focus','reminders','schedule'].map(id=>navigation.find(item=>item.id===id));
+const progressNav = navigation.filter(item=>!dailyNav.includes(item));
+const shortcuts = ['all','calendar','habits','focus'].map(id=>navigation.find(item=>item.id===id));
 
 function NavGroup({ label, items, view, navigate, remaining }) {
   return <>
@@ -407,20 +412,20 @@ function Workspace({ user }) {
   const closeModal = React.useCallback(() => setModal(null), []);
   const displayDate = length => new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: length, day: 'numeric', month: length });
   const contentPending = !ready || (['focus','schedule','analytics'].includes(view) && !tools.loaded);
-  const { label, firstName, initials } = profileDetails(user);
+  const { label, initials } = profileDetails(user);
   const openProfile = () => { setDrawer(false); setModal({type:'profile'}); };
   // Only offer Undo until another change replaces this exact saved item.
   const undo = toast?.undo;
   const canUndo = undo && undo.owner === user.id && data.tasks.includes(undo.after);
-  const menu = <button className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={drawer}
-    aria-controls="workspace-navigation" onClick={() => setDrawer(true)}><Menu size={21}/></button>;
+  const menu = <button className={shortcuts.some(item=>item.id===view)?"":"current"} aria-label="Open navigation" aria-expanded={drawer}
+    aria-controls="workspace-navigation" onClick={() => setDrawer(true)}><Menu size={20}/>More</button>;
   return <div className="app-shell">
     {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}/>}
     <aside id="workspace-navigation" className={'sidebar' + (drawer ? ' sidebar-open' : '')}>
       <div className="sidebar-brand"><Brand/><button className="icon-button drawer-close" onClick={() => setDrawer(false)} aria-label="Close navigation"><PanelLeftClose size={20}/></button></div>
       <div className="sidebar-scroll">
-        <NavGroup label="Workspace" items={navItems} view={view} navigate={navigate} remaining={ready ? model.total - model.done : null}/>
-        <NavGroup label="Tools" items={toolsNav} view={view} navigate={navigate}/>
+        <NavGroup label="Plan" items={dailyNav} view={view} navigate={navigate} remaining={ready ? model.total - model.done : null}/>
+        <NavGroup label="Track" items={progressNav} view={view} navigate={navigate}/>
         <div className="side-label projects-label"><span>PROJECTS</span><button className="side-add" aria-label="Add project" disabled={!ready} onClick={() => setModal({ type: 'project' })}><Plus size={17}/></button></div>
         <nav aria-label="Projects" className="nav-list">{data.projects.map(p => <div key={p.id} className="project-nav-row"><button className={'nav-item project-nav' + (view === 'project:' + p.id ? ' active' : '')} onClick={() => navigate('project:' + p.id)}><span className={'project-dot ' + p.color}/><span>{p.name}</span></button><button className="project-edit icon-button" aria-label={'Edit project ' + p.name} title={'Edit ' + p.name} onClick={() => setModal({ type: 'project', project: p })}><Pencil size={16}/></button></div>)}</nav>
       </div>
@@ -434,13 +439,6 @@ function Workspace({ user }) {
       </div>
     </aside>
     <main className="main-area">
-      <div className="mobile-list-header">
-        {menu}<Brand/>
-        <button className="profile-trigger" aria-haspopup="dialog" aria-label={'Open profile for ' + label}
-          title="My profile" onClick={openProfile}>
-          <strong>{firstName}</strong><span className="account-avatar" aria-hidden="true">{initials}</span>
-        </button>
-      </div>
       <header className={'topbar workspace-topbar list-topbar' + (view === 'dsa' ? ' dsa-topbar' : '')}>
         <div className="workspace-header-title">
           <time dateTime={day}>
@@ -449,7 +447,7 @@ function Workspace({ user }) {
           </time>
           <h1>{title}</h1>
         </div>
-        <button className="secondary header-action header-icon" aria-label="Refresh workspace" title="Refresh workspace"
+        <button className="secondary header-action header-icon refresh-action" aria-label="Refresh workspace" title="Refresh workspace"
           disabled={refreshing || busy || !ready} onClick={()=>refreshWorkspace(true)}><RefreshCw size={19} className={refreshing?'refresh-spinning':''}/></button>
         {view === 'dsa' && <>
           <button className="secondary dsa-goal" aria-label="Edit daily activity goal" title="Edit daily activity goal"
@@ -461,14 +459,14 @@ function Workspace({ user }) {
             <Plus size={17}/><span>Log<span className="dsa-action-label"> practice</span></span>
           </button>
         </>}
-        {view!=='calendar'&&view!=='reminders'&&view!=='dsa'&&!toolView&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
+        {(!featureView || collection)&&<button className="secondary header-action header-icon edit-mode-button" aria-label={editMode?'Done editing':'Edit'} title={editMode?'Done editing':'Edit'} aria-pressed={editMode} disabled={!ready} onClick={()=>setEditMode(v=>!v)}>{editMode?<Check size={19}/>:<Pencil size={19}/>}</button>}
         {(view === 'courses' || view === 'habits') && <button className="primary list-add"
           disabled={!ready}
           onClick={() => setModal({type: view === 'courses' ? 'course-form' : 'habit'})}>
           <Plus size={17}/>{view === 'courses' ? 'Add course' : 'Add habit'}
         </button>}
         {!featureView && <button className="primary list-add" aria-expanded={adding} disabled={!ready || busy}
-          onClick={() => setAdding(open => !open)}><Plus size={17}/>Add task</button>}
+          onClick={() => setAdding(open => !open)}>{adding?<X size={17}/>:<Plus size={17}/>}{adding?'Close':'Add task'}</button>}
       </header>
       <span className="sr-only" role="status" aria-live="polite">{title}</span>
       <div key={view} className="content workspace-content list-content page-enter">
@@ -515,6 +513,11 @@ function Workspace({ user }) {
         </>}
       </div>
     </main>
+    <nav className="mobile-dock" aria-label="Quick navigation">
+      {shortcuts.map(({id,label,icon:Icon})=><button key={id} aria-current={view===id?'page':undefined}
+        onClick={()=>navigate(id)}><Icon size={20}/>{id==='all'?'Tasks':id==='focus'?'Focus':label}</button>)}
+      {menu}
+    </nav>
     {modal?.type === 'profile' && <Profile user={user} auth={supabase.auth} onClose={closeModal} onSignOut={signOut}/>}
     {modal?.type === 'task' && <TaskForm key={modal.task.id || 'new'} task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}
     {modal?.type==='habit' && <HabitForm task={modal.task} projects={data.projects} onSave={saveTask} onClose={closeModal} busy={busy}/>}

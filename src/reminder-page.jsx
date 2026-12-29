@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, CalendarClock, CheckCircle2, CirclePlay, Download, ListChecks, Repeat2, Send, Smartphone } from 'lucide-react';
+import { Bell, CalendarClock, CheckCircle2, CirclePlay, Download, ListChecks, Repeat2, Send } from 'lucide-react';
 import { dateKey, kindOf } from './planning';
 import { upcomingReminders } from './reminder-times';
 import { PanelHeading, EmptyList } from './ui';
@@ -60,12 +60,11 @@ export function ReminderPage({ reminders, tasks }) {
           <button className="secondary" onClick={reminders.test} disabled={!allowed}><Send size={15}/>Send test</button>
         </div>}
       </section>
-      <section className="tool-card">
-        <PanelHeading icon={Smartphone} title="Home screen"/>
+      <details className="tool-card install-help">
+        <summary>Install Taskflow</summary>
         {reminders.canInstall ? <div className="tool-actions"><button className="secondary" onClick={reminders.install}><Download size={16}/>Install Taskflow</button></div> :
           <p className="tool-muted">Choose <strong>Add to Home Screen</strong> or <strong>Install app</strong> in your browser menu to open Taskflow from a shortcut.</p>}
-        <p className="tool-muted">The Android companion also includes a widget for today’s tasks.</p>
-      </section>
+      </details>
     </div>
   </div>;
 }
